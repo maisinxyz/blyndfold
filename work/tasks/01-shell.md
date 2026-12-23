@@ -6,6 +6,6 @@
 
 1. Package.swift: add `resources: [.process("Resources")]` to the target. Phone orientation: portrait only. Keep iPad's orientations and every other setting as they are. Change nothing else.
 2. Copy `ui-kit/head/blyndfold-head.usdz` into `Resources/` byte for byte. Remove `Resources/.gitkeep`.
-3. `App/AppFiles.swift`: the only place a bundle is named. One function that returns the URL of a resource by name and extension, or nil. It must work in the playground (`Bundle.module`) and not stop a later move to a normal Xcode app (`Bundle.main`). Comment that why in one line.
+3. `App/AppFiles.swift`: the only place a bundle is named. One function that returns the URL of a resource by name and extension, or nil. It must work in the playground and in a later normal Xcode app. (Corrected after round 1: Xcode puts this playground's resources in `Bundle.main` and makes no `Bundle.module`, so both use `Bundle.main`.) Comment that why in one line.
 
 **Done when:** it builds for the iOS Simulator with no warnings; `AppFiles` finds `blyndfold-head.usdz` at run time (a temporary print or a check in the checker's run is fine, do not leave it in); the app is portrait only on iPhone. Package.swift is still readable by Swift Playground (it says it is generated: keep its style).

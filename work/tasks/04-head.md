@@ -1,0 +1,15 @@
+# 04 The head on a plain screen: view, spring, Turn / Lean switch
+
+Plan tasks 04, 05 and 06 in one file, because they touch the same two views.
+
+**Goal:** step 1 "done when": the 3D head turns, nods and leans smoothly when dragged, and springs back when let go, with the neck bending and the shoulders still.
+**Covers:** engineering-spec 3.1 (spring numbers, D-54, D-56), 3.2 manual mode (the detector gets the finger's angle, never the springing head; drag to angle), 4.1 (RealityKit), 4.7 (neck joint [P], full frame rate D-55), 3.11 (Reduce Motion, labels). ui-spec 5.4, 4.8 (head 360 by 360, drag anywhere on the head area, springs back and wobbles a little), 7 (Reduce Motion: the head goes back without wobbling). Decisions 2026-12-23 in work/decisions.md (the Turn / Lean switch).
+**May touch:** new `My App.swiftpm/Screens/HeadView.swift`, `My App.swiftpm/Screens/ContentView.swift`. Use `AppFiles` and `DragAngle` as they are; if they need a change, stop and say so.
+**Pictures:** none (plain screen).
+
+1. **HeadView**: RealityView loads `blyndfold-head.usdz` through `AppFiles` (async, off the main work). Until it loads, the space stays empty (ui-spec 5.4 [P]). If loading fails, show nothing and log it, never crash. Find the `shoulders/neck` joint and set its rotation from pitch, yaw, roll (signs as engineering-spec 4.3, user's own frame; the head faces the user, so check by eye that dragging right turns the head toward the finger's side as a mirror would, and write down which way you chose). `shoulders` stays still. If there is no neck joint, rotate the whole bust ([P] fallback) and log it. Keep the file's own material (already #43454B, roughness 0.58). Camera framed so the bust fills a 360 by 360 area.
+2. **Drag**: a drag anywhere on the head area gives `DragAngle.angles(...)` with the head area's width. The value the finger asks for is kept apart from the drawn value (step 2 will read the finger's value).
+3. **Spring**: while dragging, the head follows with stiffness 420, damping fraction 0.8. On release it springs back to 0 with stiffness 257, mass 1, damping 12.2. Prefer the platform: RealityKit `Entity.animate` with SwiftUI springs, or a SwiftUI animated value fed to the entity. Only if neither works, a small spring step in `Logic/` with a test. Spring numbers live in one settings struct. Reduce Motion on: return to the middle with no overshoot.
+4. **Screen**: ContentView shows the head on a plain dark background (dark only, D-89), and under it a two-way Turn / Lean switch for the sideways drag. Comment on the switch: `shortcut: stands in for the session's turn/lean hint (4.2), remove in step 3.` Delete the Hello-world code. Accessibility: the head area and the switch have spoken names.
+
+**Done when:** builds with no warnings, `swift test` still passes; in the Simulator, dragging turns (switch on Turn), leans (switch on Lean) and nods, the neck bends and shoulders stay still, letting go springs back with a small wobble, none with Reduce Motion; no visible lag. Write the iPhone 13 checks (frame rate, neck, spring feel D-56) into your report for work/vince-checks.md.
