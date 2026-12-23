@@ -29,6 +29,8 @@ Xcode 27 is at /Applications/Xcode.app but not selected: prefix every `xcodebuil
 - Never remove error handling, accessibility labels, tests or comments that explain a decision.
 
 ## The loop
+From module 2 on, checks have two sizes (Vince, 2026-12-23). After each task: the runner builds and runs the automated tests, and the lead reads the change. At the end of the module: one full check by the checker (steps 3 to 5) and one review, before Vince tests.
+
 1. Lead writes `work/tasks/NN-name.md`: goal, sections and D numbers, files it may touch, pictures to match, what done means.
 2. Coder builds it, runs the tests, lists what changed and what it is unsure about.
 3. Checker writes `work/reports/NN-round.md`: pass or fail, each check, exact steps, expected, actual, screenshots, what could not be tested here.

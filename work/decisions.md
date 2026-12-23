@@ -17,3 +17,4 @@ What Vince decided and why, in his words. The lead adds them to the right spec a
 | 2026-12-23 | Models follow difficulty: Opus for code, design and review, Sonnet for checking, Haiku for repeated runs. The main chat leads, decides what it can, and asks when needed | "allocate model usage depending on subagent activities" |
 | 2026-12-23 | At most 3 subagents at the same time, not counting the main chat | "limit to using 3 subagents MAXIMUM" |
 | 2026-12-23 | Use free agent places to clear bottlenecks, still 3 at most | "this is just to speed up any bottle necks. use as needed" |
+| 2026-12-23 | Quick automated check after each task, one full check and one review at the end of each module, from module 2 on | "Yes" to the lead's question |

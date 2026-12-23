@@ -802,7 +802,7 @@ Add-ons that make the app nicer. The app works without them. Start only when mod
 **The Simulator has no AirPods motion, camera, vibration or stem presses.** For those, tests replay recordings, and Vince checks by hand from a short list in `work/vince-checks.md`. The checker must say "not testable here" and never mark one of these as passed.
 
 ## 8. How the coding agents work
-Vince's choice (D-138 to D-141, D-156): coding agents and checking agents in a loop, using subagents fully, with a check after every task. Whoever wrote the code does not grade it.
+Vince's choice (D-138 to D-141, D-156): coding agents and checking agents in a loop, using subagents fully, with a quick check after every task and a full check at the end of every module. Whoever wrote the code does not grade it.
 
 ### 8.1 The two outside repos
 | Repo | Use | Install |
@@ -838,6 +838,8 @@ If a smaller model gets something wrong or is unsure, the lead gives that task t
 Subagents cannot talk to each other directly. The lead carries every report, and each report is a file, so nothing gets lost.
 
 ### 8.3 The loop
+From module 2 on, checks have two sizes (Vince, December 23, 2026) [S]. After each task, the runner builds and runs the automated tests, and the lead reads the change. At the end of the module there is one full check by the checker and one review, before Vince tests. This replaces a full check after every task.
+
 1. The lead writes `work/tasks/NN-name.md`: the goal, the sections and D numbers it covers, files it may touch, pictures to match, and what done means.
 2. The coder builds it, runs the tests and lists what changed and what it is unsure about.
 3. The checker writes `work/reports/NN-round.md`: pass or fail, each check, the exact steps, what was expected, what happened, screenshots, and what could not be tested here.
