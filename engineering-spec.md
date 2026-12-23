@@ -831,6 +831,8 @@ Ponytail must never remove error handling, accessibility labels, tests or the co
 
 If a smaller model gets something wrong or is unsure, the lead gives that task to a bigger one.
 
+**At most 3 subagents run at the same time** (Vince) [S], cloud ones included. The lead does not count.
+
 **Who decides.** The lead is the one point of contact. It answers the agents' questions from the specs, and decides small details and [P] items itself. It writes those decisions in `work/ai-log.md` and the module report. It asks Vince before changing anything marked [S] or an approved picture, adding or dropping a feature, and about anything marked "Open, no default".
 
 Subagents cannot talk to each other directly. The lead carries every report, and each report is a file, so nothing gets lost.

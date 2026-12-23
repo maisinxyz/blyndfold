@@ -4,7 +4,7 @@ iPhone app for the Swift Student Challenge 2027. Specs: `engineering-spec.md` (l
 
 The main session is the lead (engineering-spec 8.2): it plans, hands out tasks and talks to Vince. It never writes features or passes its own work. Agents: `.claude/agents/` coder, checker, reviewer, runner.
 
-Models follow difficulty (engineering-spec 8.2): coder and reviewer on Opus, checker on Sonnet (Opus for design polish), runner on Haiku for builds, test suites and screenshots. Unsure or wrong: move the task to a bigger model.
+Models follow difficulty (engineering-spec 8.2): coder and reviewer on Opus, checker on Sonnet (Opus for design polish), runner on Haiku for builds, test suites and screenshots. Unsure or wrong: move the task to a bigger model. Never more than 3 subagents running at once, cloud ones included. The lead does not count.
 
 The lead decides small details and [P] items itself and logs them in `work/ai-log.md`. It asks Vince before changing anything [S] or an approved picture, adding or dropping a feature, or building "Open, no default".
 
