@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Paste notes</title>
+<style>@font-face{font-family:"Patrick Hand";src:url(assets/patrick-hand.woff2)}body{background:#0a0a0b}</style>
+<style>
+body{margin:0}
+a{color:#c9ccd2}a:hover{color:#ffffff}
+button{font:inherit;cursor:pointer}
+@keyframes viewin{from{opacity:0;transform:translateX(36px)}}@keyframes spark{50%{transform:scale(1.35);opacity:.75}}@keyframes viewfade{from{opacity:0}}@media (prefers-reduced-motion:reduce){*{animation:none !important;transition:none !important}}
+input::placeholder{color:#8b909c}input:focus{outline:none}button:focus-visible,a:focus-visible{outline:2px solid #ffffff;outline-offset:2px}
+</style></head><body>
+<div id="r">
+<div style="position: relative; width: 390px; height: 844px; box-sizing: border-box; overflow: hidden; background: #0a0a0b; color: #c9ccd2; font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', Inter, system-ui, sans-serif">
+<!--BG-->
+<div aria-hidden="true" style="position: absolute; inset: 0; background-image: radial-gradient(circle, #54575f 1px, transparent 1.3px); background-size: 20px 20px; background-position: 5px 6px; -webkit-mask-image: linear-gradient(#000 0, rgba(0,0,0,.5) 38%, rgba(0,0,0,.12) 70%); mask-image: linear-gradient(#000 0, rgba(0,0,0,.5) 38%, rgba(0,0,0,.12) 70%)"></div>
+<!--/BG-->
+<div style="position: relative; height: 100%; display: flex; flex-direction: column">
+<div aria-hidden="true" style="position: absolute; left: 0; right: 0; top: 0; height: 47px; box-sizing: border-box; padding: 15px 30px 0; display: flex; justify-content: space-between; font-size: 15px; font-weight: 650; color: #ffffff"><span>9:41</span><svg width="25" height="13" viewBox="0 0 25 13" fill="none" style="margin-top: 3px"><rect x=".5" y=".5" width="21" height="12" rx="3.500" stroke="#8b909c"></rect><rect x="2" y="2" width="18" height="9" rx="2" fill="#ffffff"></rect><path d="M23 4.500v4c.8-.3 1.300-1.100 1.300-2s-.5-1.700-1.300-2z" fill="#8b909c"></path></svg></div>
+<header style="flex: none; margin-top: 47px; height: 52px; padding: 0 12px 0 8px; display: flex; align-items: center; justify-content: space-between"><a href="SetsFolders.html" aria-label="Back to Sets" style="width: 72px; height: 44px; padding-left: 10px; box-sizing: border-box; display: flex; align-items: center; color: #ffffff"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13.500 4.500L7 11l6.500 6.500"></path></svg></a><span style="font-size: 17px; font-weight: 700; letter-spacing: -.02em; color: #ffffff">Paste notes</span><span style="width: 72px; display: flex; justify-content: flex-end"></span></header><main style="flex: 1; min-height: 0; display: flex; flex-direction: column; box-sizing: border-box; gap: 16px; padding: 14px 20px 40px"><div role="textbox" aria-multiline="true" aria-label="Your notes" contenteditable="true" style="flex: 1; min-height: 0; overflow: auto; box-sizing: border-box; padding: 20px; border: 1px solid #33353c; border-radius: 20px; background: #131417; color: #ffffff; font-size: 18px; line-height: 1.5; letter-spacing: -.015em; outline: none">Osmosis is water moving through a thin membrane.<br><br>Mitochondria make most of the energy a cell needs.<br><br>Red blood cells carry oxygen. White blood cells fight germs.<br><br>Most of your DNA is in the nucleus.</div><p style="margin: 0; text-align: center; font-size: 15px; color: #c9ccd2">You check every card before it is saved.</p><button style="height: 58px; padding: 0; width: 100%; border-radius: 20px; font-size: 19px; border: 0; background: linear-gradient(#e9ebef, #c3c7cf); box-shadow: inset 0 1px 0 #ffffff; color: #0a0a0b; font-weight: 700; letter-spacing: -.02em">Make cards</button></main></div>
+</div>
+</div>
+<script>
+// Small helper so the drawing runs by itself in a browser. Not part of the app.
+
+class DCLogic{constructor(){this.props={}} setState(u){const n=typeof u=='function'?u(this.state):u;Object.assign(this.state,n);draw()}}
+const get=(p,s)=>p.trim().split('.').reduce((a,k)=>a==null?a:a[k],s);const full=/^\{\{([^}]+)\}\}$/;let binds=[],c;
+function walk(el,scope){if(el.nodeType==3){const t=el.data;if(t.includes('{{'))binds.push(v=>{el.data=t.replace(/\{\{([^}]+)\}\}/g,(m,p)=>get(p,scope(v))??'')});return}
+if(el.nodeType!=1)return;if(el.localName=='sc-for'){const l=el.getAttribute('list').match(full)[1],as=el.getAttribute('as'),kids=[...el.childNodes];const f=document.createDocumentFragment();for(let i=0;i<36;i++){const w=document.createElement('span');w.style.display='contents';f.append(w);const sc=v=>({...v,...scope(v),[as]:(get(l,scope(v))||[])[i]});for(const k of kids){const q=k.cloneNode(true);w.append(q);walk(q,sc)}binds.push(v=>{w.style.display=(get(l,scope(v))||[])[i]?'contents':'none'})}el.replaceChildren(f);el.style.display='contents';return}
+if(el.localName=='sc-if'){const l=el.getAttribute('value').match(full)[1];binds.push(v=>{el.style.display=get(l,scope(v))?'contents':'none'})}
+for(const a of [...el.attributes]){const t=a.value;if(!t.includes('{{'))continue;const m=t.match(full);if(a.name=='ref'){el.removeAttribute('ref');get(m[1],c.renderVals())(el);continue}if(/^on/i.test(a.name)){el.removeAttribute(a.name);const ev=a.name.slice(2).toLowerCase();el.addEventListener(ev,e=>get(m[1],scope(c.renderVals()))(e));}else binds.push(v=>{const s=t.replace(/\{\{([^}]+)\}\}/g,(m,p)=>get(p,scope(v))??'');if(el.getAttribute(a.name)!==s)el.setAttribute(a.name,s)})}
+[...el.childNodes].forEach(k=>walk(k,scope))}
+function draw(){const v=c.renderVals();binds.forEach(b=>b(v))}
+
+// The drawing's own logic
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+
+c=new Component();walk(document.getElementById("r"),v=>v);draw();if(c.componentDidMount)c.componentDidMount();
+</script></body></html>

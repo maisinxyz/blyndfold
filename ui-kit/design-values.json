@@ -1,0 +1,193 @@
+{
+  "screen": {
+    "width": 390,
+    "height": 844,
+    "sideMargin": 24,
+    "orientation": "portrait"
+  },
+  "colors": {
+    "background": "#0A0A0B",
+    "card": "#131417",
+    "raised": "#1C1D22",
+    "selected": "#2B2D34",
+    "line": "#2B2C30",
+    "strongLine": "#33353C",
+    "mutedText": "#A4A8B2",
+    "softText": "#C9CCD2",
+    "white": "#FFFFFF",
+    "silverTop": "#E9EBEF",
+    "silverBottom": "#C3C7CF",
+    "darkBlue": "#16235A",
+    "breakGlow": "#1B2A6B",
+    "wrong": "#CF5F66",
+    "wrongText": "#F0A9AD",
+    "skipped": "#6D727E",
+    "innerTile": "#1A1B20",
+    "smallButton": "#26282E",
+    "coverLine": "#3A3C43",
+    "rowDivider": "#26272C",
+    "missedDay": "#3F424B",
+    "flatSilver": "#E3E5EA",
+    "wrongBars": "#B5545A",
+    "wrongAnswerFill": "#4A2226",
+    "wrongTextStats": "#E79A9E",
+    "needsHelpText": "#F3C987",
+    "needsHelpLine": "#8A6A35"
+  },
+  "corners": {
+    "buttonsAndCards": 20,
+    "choices": 16,
+    "smallButtons": 16,
+    "bigCard": 26,
+    "exitCard": 30,
+    "skip": 12,
+    "flashcard": 9,
+    "sheetTop": 30,
+    "typeButton": 11,
+    "typeMenu": 18
+  },
+  "type": {
+    "family": "San Francisco",
+    "sizes": {
+      "heroNumber": [
+        88,
+        800
+      ],
+      "screenTitle": [
+        40,
+        800
+      ],
+      "setName": [
+        44,
+        800
+      ],
+      "question": [
+        24,
+        680
+      ],
+      "answer": [
+        27,
+        720
+      ],
+      "button": [
+        19,
+        700
+      ],
+      "row": [
+        17,
+        400
+      ],
+      "body": [
+        15,
+        400
+      ],
+      "label": [
+        13,
+        500
+      ]
+    }
+  },
+  "head": {
+    "color": "#43454B",
+    "roughness": 0.58,
+    "spring": {
+      "stiffness": 257,
+      "mass": 1,
+      "damping": 12.2
+    },
+    "dragSpring": {
+      "stiffness": 420,
+      "dampingFraction": 0.8
+    },
+    "joints": {
+      "still": "shoulders",
+      "turns": "neck",
+      "neckAt": [
+        0,
+        -0.75,
+        0.25
+      ],
+      "yUp": true
+    },
+    "maxDegrees": {
+      "turn": 52,
+      "nod": 29,
+      "lean": 26
+    }
+  },
+  "break": {
+    "minutesDefault": 10,
+    "minutesMin": 5,
+    "minutesMax": 30,
+    "step": 2.5,
+    "presets": [
+      5,
+      10,
+      15,
+      20
+    ]
+  },
+  "progressBar": {
+    "rowHeight": 64,
+    "pieceHeight": 4,
+    "gap": 4,
+    "done": "#E3E5EA",
+    "current": "#7F8590",
+    "rest": "#2B2C30"
+  },
+  "newSet": {
+    "blankCards": 3,
+    "multipleChoiceAnswers": 4,
+    "types": [
+      "Flashcard",
+      "True or false",
+      "This or that",
+      "Multiple choice"
+    ]
+  },
+  "skip": {
+    "touchHeight": 44,
+    "height": 34,
+    "sidePadding": 15,
+    "text": [
+      15,
+      600
+    ],
+    "fill": "#131417",
+    "line": "#33353C"
+  },
+  "flashcard": {
+    "width": 350,
+    "height": 216,
+    "x": 20,
+    "y": 277.5,
+    "tilt": -1.2,
+    "paper": "#F7F6F1",
+    "redLine": [
+      "#E0888C",
+      1.5,
+      44
+    ],
+    "blueLines": [
+      "#C3D0E6",
+      1,
+      [
+        78,
+        112,
+        146,
+        180
+      ]
+    ],
+    "behind": [
+      "#D9D8D2",
+      "#B5B4AE"
+    ],
+    "ink": "#17181C",
+    "font": "Patrick Hand",
+    "term": 54,
+    "definition": [
+      27,
+      34
+    ]
+  }
+}

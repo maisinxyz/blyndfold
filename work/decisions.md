@@ -10,3 +10,5 @@ What Vince decided and why, in his words. The lead adds them to the right spec a
 | 2026-12-23 | T-10 and T-15 run when their step needs them: T-15 before flashcards in step 3, T-10 before step 7 | "run each step when it needs it" |
 | 2026-12-23 | Step 1 leaning on screen: a Turn / Lean switch under the head stands in for the engine's hint. Removed in step 3 | "go with the recommended fix" |
 | 2026-12-23 | Xcode installed so agents can build and use the Simulator. Vince keeps using Swift Playground | "i just downloaded Xcode" |
+| 2026-12-23 | The cloud session only reviews step 1 and writes the step report. Simulator tests stay on the Mac | "Review and report" |
+| 2026-12-23 | Commit and push the specs, ui-kit and the UI book PDF to GitHub, so the cloud can read them | "Everything" |
