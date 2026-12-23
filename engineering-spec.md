@@ -819,6 +819,19 @@ Ponytail must never remove error handling, accessibility labels, tests or the co
 | Coder | One task at a time, with its tests. Two coders at once only if they touch different files | App code and tests | Changes a test just to make it pass, or edits either spec |
 | Checker | Builds, runs all tests, uses the feature in the Simulator, compares screens, tries to break it | Only `work/reports/` | Edits app code or specs |
 | Reviewer | A fresh agent at the end of each step. Reads the code against the specs. Looks for missed rules, dead code and anything Vince could not explain | Only `work/reports/` | Sees the coder's reasoning first |
+| Runner | Runs fixed commands: builds, test suites, screenshots. Reports raw results | Only `work/reports/` | Judges, fixes or guesses |
+
+**Models** (Vince, December 23, 2026) [S]. The model follows the difficulty of the task:
+
+| Work | Model |
+| --- | --- |
+| Code, design, motion, review, hard bugs | Opus: coder, reviewer |
+| Testing a feature against the specs | Sonnet: checker. The lead uses Opus for a check that needs a careful eye, such as design polish |
+| Repeated commands with a clear pass or fail | Haiku: runner |
+
+If a smaller model gets something wrong or is unsure, the lead gives that task to a bigger one.
+
+**Who decides.** The lead is the one point of contact. It answers the agents' questions from the specs, and decides small details and [P] items itself. It writes those decisions in `work/ai-log.md` and the module report. It asks Vince before changing anything marked [S] or an approved picture, adding or dropping a feature, and about anything marked "Open, no default".
 
 Subagents cannot talk to each other directly. The lead carries every report, and each report is a file, so nothing gets lost.
 
@@ -841,6 +854,7 @@ The lead creates these in `.claude/agents/`.
 ---
 name: coder
 description: Writes one Blyndfold task and its tests from a task file.
+model: opus
 tools: Read, Edit, Write, Bash, Grep, Glob
 ---
 Read the task file, then the sections it names. Build only that. Follow Ponytail.
@@ -854,6 +868,7 @@ Finish with: files changed, how to try it, every [P] you built, what you are uns
 ---
 name: checker
 description: Tests finished Blyndfold work against the specs and reports every mistake. Never edits app code.
+model: sonnet
 tools: Read, Write, Bash, Grep, Glob
 ---
 Write only in work/reports/. Never change app code, tests or specs, also not through Bash.
@@ -866,8 +881,21 @@ Do not fix anything and do not soften a fail.
 
 ```markdown
 ---
+name: runner
+description: Runs fixed, repeatable checks for Blyndfold, such as builds, test suites and screenshots, and reports the raw results. Makes no judgements and edits nothing.
+model: haiku
+tools: Read, Write, Bash, Grep, Glob
+---
+Write only in work/reports/. Never change app code, tests or specs, also not through Bash.
+Run exactly the commands you were given, in order. Report each command, whether it passed, and the exact error lines or counts.
+If a command fails or something is unclear, report it as it is. Do not fix it, work around it or guess the cause.
+```
+
+```markdown
+---
 name: reviewer
 description: Reads a finished Blyndfold step with fresh eyes against both specs.
+model: opus
 tools: Read, Write, Bash, Grep, Glob
 ---
 Write only in work/reports/. Never change app code, tests or specs, also not through Bash.
@@ -898,7 +926,7 @@ blyndfold/
   engineering-spec.md
   ui-spec.md
   CLAUDE.md
-  .claude/agents/        coder.md, checker.md, reviewer.md
+  .claude/agents/        coder.md, checker.md, runner.md, reviewer.md
   My App.swiftpm/        the app, as a playground project
     Package.swift        the shell: name, icon, permission texts, iOS version
     App/                 the start of the app, AppName

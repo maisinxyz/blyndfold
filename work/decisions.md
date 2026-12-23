@@ -14,3 +14,4 @@ What Vince decided and why, in his words. The lead adds them to the right spec a
 | 2026-12-23 | Commit and push the specs, ui-kit and the UI book PDF to GitHub, so the cloud can read them | "Everything" |
 | 2026-12-23 | New build order: 15 modules in a straight line, each testable without a later one (engineering-spec 6) | "works should be linear rather than depending on something that needs to be done later" |
 | 2026-12-23 | Vince is always the last tester. Agents test and polish a module first, then wait for his OK before the next | "I will ALWAYS be the last line of testing" |
+| 2026-12-23 | Models follow difficulty: Opus for code, design and review, Sonnet for checking, Haiku for repeated runs. The main chat leads, decides what it can, and asks when needed | "allocate model usage depending on subagent activities" |

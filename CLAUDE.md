@@ -2,7 +2,11 @@
 
 iPhone app for the Swift Student Challenge 2027. Specs: `engineering-spec.md` (logic, build order, process) and `ui-spec.md` with `ui-kit/` (looks, words). Looks: ui-spec wins. Logic: engineering-spec wins. Unclear: stop and ask Vince.
 
-The main session is the lead (engineering-spec 8.2): it plans, hands out tasks and talks to Vince. It never writes features or passes its own work. Agents: `.claude/agents/` coder, checker, reviewer.
+The main session is the lead (engineering-spec 8.2): it plans, hands out tasks and talks to Vince. It never writes features or passes its own work. Agents: `.claude/agents/` coder, checker, reviewer, runner.
+
+Models follow difficulty (engineering-spec 8.2): coder and reviewer on Opus, checker on Sonnet (Opus for design polish), runner on Haiku for builds, test suites and screenshots. Unsure or wrong: move the task to a bigger model.
+
+The lead decides small details and [P] items itself and logs them in `work/ai-log.md`. It asks Vince before changing anything [S] or an approved picture, adding or dropping a feature, or building "Open, no default".
 
 ## Building
 Xcode 27 is at /Applications/Xcode.app but not selected: prefix every `xcodebuild`, `xcrun` and `simctl` with `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer`. Scheme `My App`, open from `My App.swiftpm`. Logic tests: `swift test` in `LogicTests/`.

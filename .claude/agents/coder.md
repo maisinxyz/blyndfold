@@ -1,6 +1,7 @@
 ---
 name: coder
 description: Writes one Blyndfold task and its tests from a task file.
+model: opus
 tools: Read, Edit, Write, Bash, Grep, Glob
 ---
 Read the task file, then the sections it names. Build only that. Follow Ponytail.

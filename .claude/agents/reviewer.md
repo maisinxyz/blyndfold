@@ -1,6 +1,7 @@
 ---
 name: reviewer
 description: Reads a finished Blyndfold step with fresh eyes against both specs.
+model: opus
 tools: Read, Write, Bash, Grep, Glob
 ---
 Write only in work/reports/. Never change app code, tests or specs, also not through Bash.
