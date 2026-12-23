@@ -2,15 +2,12 @@ import RealityKit
 import SwiftUI
 import os
 
-/// Holds the loaded bust and steps the spring once per rendered frame.
-/// `target` is what the finger asks for (module 2 moves it into `Inputs/`);
-/// `drawn` is the springing head, only for drawing.
+/// Holds the loaded bust and draws it: a spring follows the manual source, one step per rendered frame.
 @MainActor
 final class HeadRig {
     static let log = Logger(subsystem: "Blyndfold", category: "Head")
 
-    var target: (pitch: Double, yaw: Double, roll: Double) = (0, 0, 0)
-    var spring = Spring()  // replaced on the first drag; the head is at rest until then
+    var reduceMotion = false
     private var frameUpdates: EventSubscription?
     private var drawn = [0.0, 0.0, 0.0]      // pitch, yaw, roll
     private var velocity = [0.0, 0.0, 0.0]
@@ -44,16 +41,19 @@ final class HeadRig {
         }
     }
 
-    func stepEveryFrame(of content: RealityViewCameraContent, settings: HeadSettings) {
+    func stepEveryFrame(of content: RealityViewCameraContent, following source: ManualSource, settings: HeadSettings) {
         // weak: the rig owns this subscription, so if it also held the rig, neither would ever be freed.
         frameUpdates = content.subscribe(to: SceneEvents.Update.self) { [weak self] event in
-            self?.step(event.deltaTime, settings: settings)
+            source.frame()  // before step, which stops early when the head is at rest: a still finger must keep counting
+            self?.step(event.deltaTime, following: source, settings: settings)
         }
     }
 
-    private func step(_ dt: TimeInterval, settings: HeadSettings) {
-        let goal = [target.pitch, target.yaw, target.roll]
+    private func step(_ dt: TimeInterval, following source: ManualSource, settings: HeadSettings) {
+        let goal = [source.angles.pitch, source.angles.yaw, source.angles.roll]
         guard drawn != goal || velocity != [0, 0, 0] else { return }  // at rest: nothing to move
+        let spring = source.touching ? settings.dragSpring
+            : reduceMotion ? settings.calmReleaseSpring : settings.releaseSpring
         for i in 0..<3 {
             spring.update(value: &drawn[i], velocity: &velocity[i], target: goal[i], deltaTime: dt)
         }
