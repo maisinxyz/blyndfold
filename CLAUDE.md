@@ -31,7 +31,7 @@ Xcode 27 is at /Applications/Xcode.app but not selected: prefix every `xcodebuil
 4. Fail: back to the same coder, who fixes the cause. Checker retests that and everything before.
 5. Three fails on the same problem: stop and ask Vince, with what was tried.
 6. Pass: lead commits with the D numbers and adds a line to `work/ai-log.md`.
-7. End of a step: reviewer reads it, its list goes through the same loop, Vince tries it on his iPhone. Lead writes the step report: every [P] and default built, and a plain walkthrough of the code.
+7. End of a module (engineering-spec 6): reviewer reads it, its list goes through the same loop. Lead writes the module report: every [P] and default built, and a plain walkthrough of the code. Then hand it to Vince. He is always the last tester: never start the next module before his OK.
 8. Vince's decisions and test results go in `work/decisions.md`, then into the right spec after his yes.
 
 ## Done means

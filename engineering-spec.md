@@ -56,7 +56,7 @@ The code must be easy to maintain and easy to move, so that switching changes on
 - Use only what works in both project types. If something works in just one, such as a capability a playground cannot turn on, stop and ask Vince.
 - Load every file through the `AppFiles` helper. Never write a bundle path anywhere else.
 - Small files with one job each, clear names, and `Logic/` free of screens and sensors, so it can be tested alone.
-- T-07 proves it: the same folders also build in an empty normal Xcode app. Run it in step 1, and again at the end of steps 3, 6 and 9. If it fails, fix that before going on.
+- T-07 proves it: the same folders also build in an empty normal Xcode app. Run it in module 1, and again at the end of modules 5, 9, 11 and 15. If it fails, fix that before going on.
 
 **Where judges run it** is not known. Apple's pages do not say. A note on a past form said that app playgrounds made in Xcode are run in the Simulator, and Swift Playground ones on a real device. Assume a judge has no AirPods and maybe no camera.
 
@@ -622,7 +622,7 @@ Order: the source's default limit, then the head profile, then strictness.
 Tests for manual [P]: a drag to one side, let go at 20, 35 and 52 degrees, slow and fast, must never answer false.
 
 ### 4.7 The 3D head, speed and size
-- **Neck joint, before step 1 passes.** `blyndfold-head.usdz` has two joints, `shoulders` and `neck`, with the weights from `ui-spec.md` 5.4. Turn `neck` in RealityKit and leave `shoulders` still. It was tested in Blender only, not on a phone. Try it in the Simulator and on the iPhone 13. If it does not work or is too slow, turn the whole bust. [P]
+- **Neck joint, before module 1 passes.** `blyndfold-head.usdz` has two joints, `shoulders` and `neck`, with the weights from `ui-spec.md` 5.4. Turn `neck` in RealityKit and leave `shoulders` still. It was tested in Blender only, not on a phone. Try it in the Simulator and on the iPhone 13. If it does not work or is too slow, turn the whole bust. [P]
 - The 3D head runs at the display's full frame rate with no visible lag (D-55). [S]
 - From the end of a movement to the sound: under 0.15 s. [P]
 - Launch to the first warm-up question: under 5 s, including the welcome. [P]
@@ -641,7 +641,7 @@ Tests for manual [P]: a drag to one side, let go at 20, 35 and 52 degrees, slow 
 ### 4.9 Risks
 | Risk | First sign | Plan |
 | --- | --- | --- |
-| Too much for one person | Step 6 is not done by the end of January [P] | Hand in what steps 1 to 6 give. Later steps are extras |
+| Too much for one person | Module 11 is not done by the end of January [P] | Hand in what modules 1 to 11 give. Later modules are extras |
 | The first run is too long | The timed test passes 180 s | Shorten the wait times first, then ask Vince |
 | Head motion stops with the screen dark | T-01 | Plan B in 3.6 |
 | Head motion stops with the microphone on | T-02 | The microphone is only on for flashcards |
@@ -669,37 +669,45 @@ None of these can be assumed. Do not build on one until it has a result written 
 | T-14 | Can the project build, launch and take Simulator screenshots from the command line? Can its logic be tested with `swift test`? | Both work | Run the tests through Xcode instead |
 | T-15 | On a freshly erased device or Simulator that never went online after setup: does speech to text work, is there a voice, is the model there? | A flashcard can be answered by speaking | Knew it and Missed it buttons, and hide Say it |
 
-T-07, T-10, T-14 and T-15 run in the empty project from step 1.
+T-07, T-10, T-14 and T-15 run in the project from module 1.
 
 ## 6. Build order
-Vince's order (December 23, 2026): the basics first, then the add-ons. Nothing is cut (D-153). Judge's path first, and manual, then camera, then AirPods (D-154).
+Vince's order (December 23, 2026, changed the same day): one module at a time, in a straight line. [S] No module needs something from a later one to be built or tested. Nothing is cut (D-153). Judge's path first, and manual, then camera, then AirPods (D-154).
 
-A step starts when the one before it passes its check. Each step runs on the iPhone and in Simulator, and Vince tries it before the next one starts.
+**How a module ends.** The agents build it, test it and fix what they find. Then Vince tests it on his iPhone. He is always the last tester, and the next module starts only after his OK. [S] "Step" elsewhere in section 8 means one module.
 
-**Drawings needed** gives picture numbers from `ui-spec.md`. A screen is built only when its own picture is approved. The step is done when all its pictures are approved and matched.
+**Links to later screens.** A button stays hidden until the screen it opens exists (3.12). The module that builds that screen also turns the button on and tests it.
+
+**Drawings needed** gives picture numbers from `ui-spec.md`. A screen is built only when its own picture is approved. The module is done when all its pictures are approved and matched.
 
 ### Part 1: The core
 Without these there is no app.
 
-| Step | Build | Done when | Drawings needed |
+| Module | Build | Done when | Drawings needed |
 | --- | --- | --- | --- |
-| 1. The head | An empty project, and the 3D head on a plain screen, with its neck joint (4.7). Drag it, let go, it springs back | It turns, nods and leans smoothly | None |
-| 2. Reading movements | Turns a drag into yes, no, lean left, lean right, next, back and repeat. Reads the finger, never the wobble of the head | Tests pass, and letting go never answers by itself | None |
-| 3. One study session | Reads a question aloud, waits for an answer, plays right or wrong, moves on. All four card types, plus repeat, skip, back and pause. A plain screen is fine | A whole set can be done with the head only, and flashcards by speaking | None |
-| 4. Sets that are saved | Cards, sets, the five starter sets, your place in a set, and Set finished | Closing the app loses nothing | 17, 67, 68 |
-| 5. The real screens | The five tabs in the approved design: Study, Sets, Stats, Break, Settings. Simple working versions: basic stats and streak, and the break timer. Also the question screens in manual mode | Every tab works and matches its picture | 01, 02, 03, 13 to 16, 18, 19, 21 to 24, 28, 29, 30, 50 to 53, 64, 65, 69, 70, 76, 78 to 84 |
-| 6. The first run | Welcome, six warm-up questions, walkthrough, a first Biology round of 5 questions. Also fits an iPad and a Mac window, as the phone layout in the middle | A new person finishes in three minutes | 05, 31 to 44, 54, 56 to 60. Parts for add-ons that are not built yet stay hidden |
+| 1. The head | An empty project, and the 3D head on a plain screen, with its neck joint (4.7). Drag it, let go, it springs back. A Turn / Lean switch stands in for the session's hint | It turns, nods and leans smoothly | None |
+| 2. Reading movements | Turns a drag into yes, no, lean left, lean right, next, back and repeat. Reads the finger, never the wobble of the head. The plain screen shows the name of the movement | Tests pass, every drag shows the right name, and letting go never answers by itself | None |
+| 3. Cards and starter sets | The card and set types (4.3), and the five starter sets as a file. A plain list shows every question and answer | All 75 cards load, and Vince has read them | None |
+| 4. Voice, sounds and vibration | `Speaker`, `SoundPlayer` and `Haptics`, on a plain page with a button for each. T-15 | Each one plays, and T-15 has a result | None |
+| 5. A study session | The session engine with multiple choice, true or false and this or that, plus repeat, skip, back and pause, on a plain screen. Removes the Turn / Lean switch | A whole starter set can be done by dragging the head only | None |
+| 6. Spoken flashcards | Listening, `SpeechMatcher` and the flashcard states, with a small set of test flashcards | Flashcards can be answered by speaking, and without a microphone | None |
+| 7. Saving and score | `Store`, your place in a set, card order, practice cards, score, missed cards, sessions, study time and streak. Plain screens show the numbers | Closing the app loses nothing, and the numbers are right | None |
+| 8. The question screens | The approved question screens in manual mode, flashcards, exit card, pause, Set finished, and whole set or missed. A plain start page opens them. See answers stays hidden | Every screen matches its picture | 13 to 17, 28, 50 to 53, 64, 65, 67, 68, 76 |
+| 9. The five tabs | One tab at a time: Study, Sets and the inside of a folder, Stats and One session, Break timer, Settings. Turns on See answers. Making sets and the two first-run rows stay hidden | Every tab works and matches its picture | 01, 02, 03, 18, 19, 21 to 24, 29, 30, 69, 70, 78 to 84 |
+| 10. New set and Edit set | Making and editing a set, the type menu, the cover picker, the saved draft. Turns on Create a new set and Edit | A set made by hand can be saved, edited and studied | 05, 06, 72, 90 |
+| 11. The first run | Welcome, six warm-up questions, walkthrough, a first Biology round of 5 questions. Turns on the two first-run rows in Settings. Also fits an iPad and a Mac window, as the phone layout in the middle | A new person finishes in three minutes | 31 to 44, 54, 56 to 60. Parts for modes and add-ons that are not built yet stay hidden |
 
-**After step 6 there is a version Vince could hand in.** In step 6 the New set screen is only shown inside the walkthrough. Outside it, Create a new set stays hidden until step 7 is done. [P]
+**After module 11 there is a version Vince could hand in.**
 
-| Step | Build | Done when | Drawings needed |
+| Module | Build | Done when | Drawings needed |
 | --- | --- | --- | --- |
-| 7. Making sets | New set with its cards, editing a set, folders, and pasting notes | Notes become a set that can be studied | 05, 06, 71 to 75, 90 |
-| 8. Camera mode | The front camera reads the head. The warm-up saves camera head data | The same session works with the camera | 10, 11, 12, 55, 61, 62, 66 |
-| 9. AirPods mode | AirPods read the head, with eyes closed and the phone in a pocket. The warm-up saves AirPods head data. Needs track A | The same session works without looking | 07, 08, 09, 63 |
+| 12. Folders and pasted notes | Making, renaming and deleting folders, moving sets, and Paste notes to cards. T-10 first | Notes become a set that can be studied | 71, 74, 75 |
+| 13. The recorder and sensor tests | The separate test recorder (A1), then T-05 and the tests at home (A2) | Every result is in section 5 | None |
+| 14. Camera mode | The front camera reads the head. The check for unclear movements. The warm-up saves camera head data | The same session works with the camera | 10, 11, 12, 55, 61, 62, 66 |
+| 15. AirPods mode | AirPods read the head, with eyes closed and the phone in a pocket. Pausing by stem press or by taking an AirPod out. The warm-up saves AirPods head data | The same session works without looking | 07, 08, 09, 63 |
 
 ### Track A: AirPods and bus tests
-Vince does these on the side whenever he has time. They never hold up steps 1 to 7. Step 8 needs T-05, so the recorder with its T-05 page comes before it.
+A1 and A2 are module 13. Vince may do them earlier, but modules 1 to 12 never wait for them. A3 is only for bus mode.
 
 **A1. The test recorder.** A small separate app, not part of Blyndfold.
 - [ ] Shows live head angles from the AirPods.
@@ -728,7 +736,7 @@ Details, so nothing has to be recorded twice [P]:
 
 **Check:** a one-minute recording opens on the Mac and every prompt is in it.
 
-**A2. Tests at home.** Needed before step 9.
+**A2. Tests at home.** Needed before module 15.
 - [ ] T-01, T-02 and T-03 first, because they can change the design. Then T-06 and T-13.
 - [ ] Record 20 of each movement while sitting.
 - [ ] Record 10 minutes of normal behaviour with no prompts: looking around, talking, eating, laughing.
@@ -743,10 +751,10 @@ Details, so nothing has to be recorded twice [P]:
 
 **Check** [P]: 90% right on ride 3, with at most one false answer in 10 minutes of ride 2.
 
-Other tests: T-07 and T-14 in step 1, T-07 again at the end of steps 3, 6 and 9, T-15 before the flashcards in step 3, T-10 before step 7, T-05 before step 8, T-08 with A2, T-12 at the end of step 6 and again in part 3.
+Other tests: T-07 and T-14 in module 1, T-07 again at the end of modules 5, 9, 11 and 15, T-15 in module 4, T-10 at the start of module 12, T-05 in module 13, T-08 with A2, T-12 at the end of module 11 and again in part 3.
 
 ### Part 2: The to-do list for later
-Add-ons that make the app nicer. The app works without them. Start only when steps 1 to 9 are done, in this order unless Vince changes it. [P]
+Add-ons that make the app nicer. The app works without them. Start only when modules 1 to 15 are done, in this order unless Vince changes it. [P]
 
 | Done | Add-on | Drawings needed |
 | --- | --- | --- |
