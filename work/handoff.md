@@ -7,7 +7,7 @@ Updated 2026-12-23. Read this, then `CLAUDE.md`, `work/progress.md` and `work/de
 - **Step 1, the head.** The plan is in `work/tasks/`.
   - **01 shell:** passed and committed (`f13bb94`). It covers resources, iPhone portrait only and `AppFiles`.
   - **02 drag angle:** passed and committed. It covers `Logic/DragAngle.swift` and the `LogicTests` package (8 tests).
-  - **04 head:** built in `Screens/HeadView.swift` and `ContentView.swift`. Its checker round is `work/reports/04-round1.md`. If that report is missing, the round never finished, so run the checker again.
+  - **04 head:** built in `Screens/HeadView.swift` and `ContentView.swift`. Round 1 **failed** (`work/reports/04-round1.md`): a white screen for about 3 s at cold launch in light mode (D-89), and the spring mass is not in `HeadSettings`. A coder was fixing it on 2026-12-23. If the code is still uncommitted and there is no `04-round2.md`, check where the fix stands, then run the checker again.
 
 ## What is left in step 1, in order
 1. **Task 04 checker.**
