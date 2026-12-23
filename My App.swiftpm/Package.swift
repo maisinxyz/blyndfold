@@ -29,7 +29,8 @@ let package = Package(
                 .landscapeRight(.when(deviceFamilies: [.pad])),
                 .landscapeLeft(.when(deviceFamilies: [.pad])),
                 .portraitUpsideDown(.when(deviceFamilies: [.pad]))
-            ]
+            ],
+            additionalInfoPlistContentFilePath: "App/Info.plist"
         )
     ],
     targets: [

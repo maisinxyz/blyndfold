@@ -1,0 +1,27 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {};
+	objectVersion = 56;
+	objects = {
+		A1000000000000000000101 = {isa = PBXBuildFile; fileRef = A1000000000000000000102; };
+		A1000000000000000000102 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Drag.swift; sourceTree = "<group>"; };
+		A1000000000000000000111 = {isa = PBXBuildFile; fileRef = A1000000000000000000112; };
+		A1000000000000000000112 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PrivateTouches.swift; sourceTree = "<group>"; };
+		A1000000000000000000001 /* DragTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000000000000000000002; };
+		A1000000000000000000002 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DragTests.swift; sourceTree = "<group>"; };
+		A1000000000000000000003 = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = DragUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		A1000000000000000000004 = {isa = PBXGroup; children = (A1000000000000000000005, A1000000000000000000006); sourceTree = "<group>"; };
+		A1000000000000000000005 = {isa = PBXGroup; children = (A1000000000000000000002, A1000000000000000000102, A1000000000000000000112); path = DragUITests; sourceTree = "<group>"; };
+		A1000000000000000000006 = {isa = PBXGroup; children = (A1000000000000000000003); name = Products; sourceTree = "<group>"; };
+		A1000000000000000000007 = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (A1000000000000000000001, A1000000000000000000101, A1000000000000000000111); runOnlyForDeploymentPostprocessing = 0; };
+		A1000000000000000000008 = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+		A1000000000000000000009 = {isa = PBXNativeTarget; buildConfigurationList = A100000000000000000000C; buildPhases = (A1000000000000000000007, A1000000000000000000008); buildRules = (); dependencies = (); name = DragUITests; productName = DragUITests; productReference = A1000000000000000000003; productType = "com.apple.product-type.bundle.ui-testing"; };
+		A100000000000000000000A = {isa = PBXProject; attributes = {LastUpgradeCheck = 2700; }; buildConfigurationList = A100000000000000000000B; compatibilityVersion = "Xcode 14.0"; developmentRegion = en; hasScannedForEncodings = 0; knownRegions = (en, Base); mainGroup = A1000000000000000000004; productRefGroup = A1000000000000000000006; projectDirPath = ""; projectRoot = ""; targets = (A1000000000000000000009); };
+		A100000000000000000000B = {isa = XCConfigurationList; buildConfigurations = (A100000000000000000000D); defaultConfigurationIsVisible = 0; defaultConfigurationName = Debug; };
+		A100000000000000000000C = {isa = XCConfigurationList; buildConfigurations = (A100000000000000000000E); defaultConfigurationIsVisible = 0; defaultConfigurationName = Debug; };
+		A100000000000000000000D = {isa = XCBuildConfiguration; buildSettings = {SDKROOT = iphoneos; IPHONEOS_DEPLOYMENT_TARGET = 26.0; SWIFT_VERSION = 5.0; }; name = Debug; };
+		A100000000000000000000E = {isa = XCBuildConfiguration; buildSettings = {PRODUCT_BUNDLE_IDENTIFIER = blyndfold.DragUITests; PRODUCT_NAME = "$(TARGET_NAME)"; GENERATE_INFOPLIST_FILE = YES; CODE_SIGN_STYLE = Automatic; CODE_SIGN_IDENTITY = "-"; TARGETED_DEVICE_FAMILY = "1,2"; SWIFT_VERSION = 5.0; }; name = Debug; };
+	};
+	rootObject = A100000000000000000000A;
+}
