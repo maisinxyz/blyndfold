@@ -16,6 +16,8 @@ let package = Package(
         .iOSApplication(
             name: "My App",
             targets: ["AppModule"],
+            bundleIdentifier: "maisinxyz.blyndfold",
+            teamIdentifier: "QWX5D58N86",
             displayVersion: "1.0",
             bundleVersion: "1",
             appIcon: .placeholder(icon: .palette),
@@ -29,7 +31,8 @@ let package = Package(
                 .landscapeRight(.when(deviceFamilies: [.pad])),
                 .landscapeLeft(.when(deviceFamilies: [.pad])),
                 .portraitUpsideDown(.when(deviceFamilies: [.pad]))
-            ]
+            ],
+            additionalInfoPlistContentFilePath: "App/Info.plist"
         )
     ],
     targets: [

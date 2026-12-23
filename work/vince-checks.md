@@ -4,10 +4,23 @@ Things the Simulator cannot test. Vince checks them by hand.
 
 - [ ] Rotate the iPhone (Simulator: Device > Rotate, or your iPhone 13): the app stays portrait. iPad still rotates.
 - [ ] T-07, Swift Playground: make a copy of `My App.swiftpm` on the Desktop, open the copy in Swift Playground and press Run. The head shows. Then change the app name in its settings, and check that the copy's `Package.swift` still has the lines `additionalInfoPlistContentFilePath` and `resources`.
-- [ ] Module 1, on the iPhone 13: the head opens on a dark screen and fades in, with no white flash and no spinner (put the iPhone in light mode first).
-- [ ] Drag slowly and fast in every direction, in Turn and in Lean: smooth, no stutter, and it follows your finger (D-55).
-- [ ] The neck bends and the shoulders stay still, with nothing torn or stretched.
-- [ ] Let go: the spring feels right, one small wobble and then still (D-56). Too bouncy or too stiff?
-- [ ] The look: light, darkness and size match picture 15.
-- [ ] Hold the head turned and pull down Control Centre, then close it: the head is back in the middle.
-- [ ] Settings > Accessibility > Motion > Reduce Motion on: the head goes back without a wobble.
+- [x] Module 1, on the iPhone 13: the head opens on a dark screen and fades in, with no white flash and no spinner (put the iPhone in light mode first). (Vince, 2026-12-23)
+- [x] Drag slowly and fast in every direction, in Turn and in Lean: smooth, no stutter, and it follows your finger (D-55). (Vince, 2026-12-23)
+- [x] The neck bends and the shoulders stay still, with nothing torn or stretched. (Vince, 2026-12-23)
+- [x] Let go: the spring feels right, one small wobble and then still (D-56). Too bouncy or too stiff? (Vince, 2026-12-23)
+- [x] The look: light, darkness and size match picture 15. (Vince, 2026-12-23)
+- [x] Hold the head turned and pull down Control Centre, then close it: the head is back in the middle. (Vince, 2026-12-23)
+- [x] Settings > Accessibility > Motion > Reduce Motion on: the head goes back without a wobble. (Vince, 2026-12-23)
+
+## Module 2, on the iPhone 13 (wait until the lead says it is ready)
+The words above the head say what the app read. Drag the way you naturally would, also a bit slanted.
+
+- [ ] **Multiple choice:** down and let go = Yes. Quick down and up = Yes. Down and hold = Repeat. Right = Next. Left = Previous.
+- [ ] **True or false:** down = Yes. Left and right in one drag = No. One side and let go = nothing. Left and hold = Previous. Down and hold = Repeat.
+- [ ] **This or that:** left = Lean left. Right = Lean right. Down and let go = nothing. Down and hold = Repeat.
+- [ ] Letting go never gives a second answer, and the wobble never answers.
+- [ ] A slow, careful nod: does it turn into Repeat too easily? (half a second)
+- [ ] Several quick swipes in a row: each one counts.
+- [ ] Open Control Centre, or get a call, in the middle of a drag: no answer.
+- [ ] VoiceOver on: double tap and hold the head, then drag. It speaks the label.
+- [ ] The head still feels as smooth as in module 1.

@@ -18,3 +18,5 @@ What Vince decided and why, in his words. The lead adds them to the right spec a
 | 2026-12-23 | At most 3 subagents at the same time, not counting the main chat | "limit to using 3 subagents MAXIMUM" |
 | 2026-12-23 | Use free agent places to clear bottlenecks, still 3 at most | "this is just to speed up any bottle necks. use as needed" |
 | 2026-12-23 | Quick automated check after each task, one full check and one review at the end of each module, from module 2 on | "Yes" to the lead's question |
+| 2026-12-23 | Module 1, the head: tested on the iPhone 13 and passed by Vince | "ok it looks good. this is passed from me" |
+| 2026-12-23 | Control Centre during a drag, and Reduce Motion, are good on the iPhone 13 | "it was good" to the lead's question about both |
