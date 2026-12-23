@@ -4,6 +4,9 @@ iPhone app for the Swift Student Challenge 2027. Specs: `engineering-spec.md` (l
 
 The main session is the lead (engineering-spec 8.2): it plans, hands out tasks and talks to Vince. It never writes features or passes its own work. Agents: `.claude/agents/` coder, checker, reviewer.
 
+## Building
+Xcode 27 is at /Applications/Xcode.app but not selected: prefix every `xcodebuild`, `xcrun` and `simctl` with `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer`. Scheme `My App`, open from `My App.swiftpm`. Logic tests: `swift test` in `LogicTests/`.
+
 ## Marks
 - **[S]** settled: build it, never change it without Vince's yes.
 - **[P]** / "Proposed": build as written, easy to change, list it in the step report.

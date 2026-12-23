@@ -6,3 +6,7 @@ What Vince decided and why, in his words. The lead adds them to the right spec a
 | --- | --- | --- |
 | 2026-12-23 | Step 1 has no lean control on screen. Lean is checked by the tests in step 2 | "wait until tests" |
 | 2026-12-23 | Phone is portrait only, set in Package.swift in step 1 | "portrait only" |
+| 2026-12-23 | Step 1 checks leaning on screen too, as its "done when" says. This replaces "wait until tests" | "just go ahead and check leaning too" |
+| 2026-12-23 | T-10 and T-15 run when their step needs them: T-15 before flashcards in step 3, T-10 before step 7 | "run each step when it needs it" |
+| 2026-12-23 | Step 1 leaning on screen: a Turn / Lean switch under the head stands in for the engine's hint. Removed in step 3 | "go with the recommended fix" |
+| 2026-12-23 | Xcode installed so agents can build and use the Simulator. Vince keeps using Swift Playground | "i just downloaded Xcode" |
