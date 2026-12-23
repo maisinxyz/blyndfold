@@ -15,3 +15,18 @@
 **Limits:** no third-party packages, no network calls in the app. Linux has no Xcode, SwiftUI or Simulator, so the list screen cannot be built there: say so and never call it tested. If Swift is there or easy to install, run the logic tests, else say they were not run.
 
 **Done when:** pushed to `module-3-cards`, with `work/reports/module3-cloud.md`: what was built, what was tested and how, the fact check list, and what the lead must check on the Mac.
+
+## How to work in the cloud session
+The cloud session is the lead for this task only. It hands out the work, reads the results and does not write features itself. Vince allows **up to 4 agents at once for module 3** (2026-12-23). This replaces the limit of 3 in CLAUDE.md for this module. Use fewer when the work does not split.
+
+| Job | Agent | Model | When |
+| --- | --- | --- | --- |
+| Types, loader and logic tests (1, 3, 5) | coder | Opus | First, at the same time as the next two |
+| `starter-sets.json`, word for word (2) | coder | Sonnet | First. Agree on the file's shape before both start |
+| Fact check of all 75 (6) | reviewer | Opus | First, it needs only the appendix |
+| List screen (4) | coder | Opus | Once the types exist |
+| Logic tests and comparing the file with the appendix | runner | Haiku | After the first three |
+| Full check against this task | checker | Sonnet | After all code is in |
+| One review of the module | reviewer | Opus | Next to the check |
+
+Two agents never edit the same file at the same time. A problem goes back to the same coder. After three fails on the same problem, stop and write it in the report. Nobody is there to answer questions: take the smallest safe choice, mark it [P], and list it in the report. Push after each finished part, so nothing is lost.

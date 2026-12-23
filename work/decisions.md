@@ -20,3 +20,4 @@ What Vince decided and why, in his words. The lead adds them to the right spec a
 | 2026-12-23 | Quick automated check after each task, one full check and one review at the end of each module, from module 2 on | "Yes" to the lead's question |
 | 2026-12-23 | Module 1, the head: tested on the iPhone 13 and passed by Vince | "ok it looks good. this is passed from me" |
 | 2026-12-23 | Control Centre during a drag, and Reduce Motion, are good on the iPhone 13 | "it was good" to the lead's question about both |
+| 2026-12-23 | Module 3 runs in the cloud next to module 2, with the same workflow and up to 4 agents at once for that module | "for this module you can use up to 4 parallel agents at once" |
