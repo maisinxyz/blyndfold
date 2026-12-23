@@ -20,3 +20,4 @@ What AI did in each step, for the Swift Student Challenge disclosure.
 - 2026-12-23, module 2 review: 11 findings, 9 go to task 11. Lead [P] choices: direction from the finger distance, Repeat from the same depth as Yes, no ignore time for touch, quick nod within 1 s.
 - 2026-12-23, module 2 task 11 (coder agent): all review fixes, 58 tests, 20 of 20 deliberate breaks caught. Lead: dragging up at a slant is nothing. A stall of over 0.25 s near the end of a hold can still read Yes [P].
 - 2026-12-23, module 1 round 3 (checker agent): PASS on all checks. 41 heads made and 41 freed, memory flat, 27.4 % overshoot, 0 % with Reduce Motion. Control Centre passed by Vince. The drag test tool is committed with module 2, once it has run clean.
+- 2026-12-23, lead: task 12 (module 3) written for a cloud session, on its own branch, from a snapshot of module 2 that has not passed yet.
