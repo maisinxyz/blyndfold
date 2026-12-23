@@ -1,2 +1,2 @@
-# blindfold
+# blyndfold
 Apple swift challenge 2027 - Vince Ong
