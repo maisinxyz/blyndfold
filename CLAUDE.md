@@ -1,0 +1,39 @@
+# Blyndfold
+
+iPhone app for the Swift Student Challenge 2027. Specs: `engineering-spec.md` (logic, build order, process) and `ui-spec.md` with `ui-kit/` (looks, words). Looks: ui-spec wins. Logic: engineering-spec wins. Unclear: stop and ask Vince.
+
+The main session is the lead (engineering-spec 8.2): it plans, hands out tasks and talks to Vince. It never writes features or passes its own work. Agents: `.claude/agents/` coder, checker, reviewer.
+
+## Marks
+- **[S]** settled: build it, never change it without Vince's yes.
+- **[P]** / "Proposed": build as written, easy to change, list it in the step report.
+- **Open, with a default**: build the default, list it in the step report.
+- **Open, no default**: do not build. Ask Vince, go on with other work.
+- **[T-xx]**: waits for a hardware test in engineering-spec 5. Do not build on it until its result is written there.
+- **[later]**: Part 2 of section 6. Not with the core. Pictures are built only when ui-spec section 2 says Approved.
+
+## Rules
+- Code and a spec disagree: stop and ask. Do not quietly change either one.
+- Nothing [later], nothing from engineering-spec 11.
+- App playground first (`My App.swiftpm`). Code stays movable to a normal Xcode app: only the seven folders, `Package.swift` holds settings only, files load only through `AppFiles`, `Logic/` has no SwiftUI or sensors. Anything that works in only one project type: ask Vince.
+- No third-party packages, no network calls, no analytics.
+- Small commits. Never commit a failing test.
+- Small details no spec covers: do what good iPhone apps do and note it. A whole screen or a rule is not small: ask.
+- Never remove error handling, accessibility labels, tests or comments that explain a decision.
+
+## The loop
+1. Lead writes `work/tasks/NN-name.md`: goal, sections and D numbers, files it may touch, pictures to match, what done means.
+2. Coder builds it, runs the tests, lists what changed and what it is unsure about.
+3. Checker writes `work/reports/NN-round.md`: pass or fail, each check, exact steps, expected, actual, screenshots, what could not be tested here.
+4. Fail: back to the same coder, who fixes the cause. Checker retests that and everything before.
+5. Three fails on the same problem: stop and ask Vince, with what was tried.
+6. Pass: lead commits with the D numbers and adds a line to `work/ai-log.md`.
+7. End of a step: reviewer reads it, its list goes through the same loop, Vince tries it on his iPhone. Lead writes the step report: every [P] and default built, and a plain walkthrough of the code.
+8. Vince's decisions and test results go in `work/decisions.md`, then into the right spec after his yes.
+
+## Done means
+- [ ] Builds with no warnings, every test passes.
+- [ ] Works in every mode built so far, and in airplane mode. Hardware parts are checked by Vince.
+- [ ] Screens match their pictures.
+- [ ] Reduce Motion, larger text and VoiceOver labels work.
+- [ ] Each file has one job, and Vince has had the tricky parts explained.
