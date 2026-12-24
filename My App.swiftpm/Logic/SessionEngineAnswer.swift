@@ -38,6 +38,7 @@ extension SessionEngine {
 
     private func previousQuestion() {
         guard round?.canGoBack == true else { return }
+        closeMicrophone()
         sounds.play(.gotIt)
         round?.goBack()
         save(.moved)
@@ -45,7 +46,8 @@ extension SessionEngine {
     }
 
     func repeatCard() {
-        guard [.question, .option, .window].contains(state.phase) else { return }
+        guard [.question, .option, .window, .listening].contains(state.phase) else { return }
+        closeMicrophone()
         sounds.play(.gotIt)
         readQuestion()
     }
@@ -54,12 +56,13 @@ extension SessionEngine {
         guard ![.idle, .paused, .permissionBox].contains(state.phase) else { return }
         state.question = UUID()  // drops a half-done movement
         if state.phase == .window || state.phase == .confirming { openWindow() }
+        if state.phase == .listening { startListening() }
     }
 
     // MARK: Answering
 
     /// From the first moment a movement could count. 0 for a tap before that.
-    private func seconds(until end: TimeInterval) -> Double { max(0, end - (countsSince ?? end)) }
+    func seconds(until end: TimeInterval) -> Double { max(0, end - (countsSince ?? end)) }
 
     func tapped(_ answer: Int) {
         guard [.question, .option, .window].contains(state.phase), state.answers.indices.contains(answer) else { return }
@@ -89,6 +92,11 @@ extension SessionEngine {
         state.phase = .feedback
         state.toConfirm = nil
         state.picked = (answer, isRight)
+        after(settle(isRight: isRight, seconds: seconds)) { [weak self] in self?.nextCard() }
+    }
+
+    /// Saves the answer, with its sound and vibration. Gives the seconds until something may follow.
+    func settle(isRight: Bool, seconds: Double) -> Double {
         record(isRight ? .right : .wrong, seconds: seconds)
         var wait = settings.feedbackTime
         if isRight, let inARow = round?.rightInARow {
@@ -101,12 +109,12 @@ extension SessionEngine {
             sounds.play(.wrong)
             vibration.wrong()
         }
-        after(wait) { [weak self] in self?.nextCard() }
+        return wait
     }
 
     func skipCard() {
         switch state.phase {
-        case .question, .option, .window, .confirming:
+        case .question, .option, .window, .confirming, .listening:
             hush()
             state.toConfirm = nil
             record(.skipped, seconds: seconds(until: clock.now))
@@ -120,7 +128,7 @@ extension SessionEngine {
     }
 
     /// Saves at once. After the last new card the round is saved as finished too, before its feedback plays.
-    private func record(_ result: Result, seconds: Double) {
+    func record(_ result: Result, seconds: Double) {
         if let answer = round?.answer(result, seconds: seconds, mode: mode, picker: &picker) {
             save(.answered(answer))
         } else {

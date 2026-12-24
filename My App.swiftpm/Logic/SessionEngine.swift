@@ -1,7 +1,7 @@
 import Foundation
 
 /// Runs a study session (engineering-spec 4.4). This file is its outside: everything it can be told.
-/// What happens then is in the files SessionEngineStartAndEnd, -Question, -Answer and -Pause.
+/// What happens then is in the files SessionEngineStartAndEnd, -Question, -Answer, -Flashcard and -Pause.
 /// Screens read `state` and call the methods here. The rest is not private only because it is split over files.
 @MainActor
 final class SessionEngine {
@@ -15,13 +15,14 @@ final class SessionEngine {
     var voiceSpeed: VoiceSpeed { get { voice.speed } set { voice.speed = newValue } }
     var mode = AnswerMode.manual { didSet { if mode != oldValue { act { self.modeChanged() } } } }
     /// False while the chosen input cannot feel anything yet, such as a camera that is off. The 8 s wait for it.
-    var inputIsLive = true { didSet { if inputIsLive != oldValue { act { self.startSilence() } } } }
+    var inputIsLive = true { didSet { if inputIsLive != oldValue { act { self.inputChanged() } } } }
     var pocketMode = false { didSet { if !pocketMode, oldValue { act { self.endPocketOffer() } } } }
 
     let voice: any Speaking, sounds: any SoundPlaying, vibration: any Vibrating
     let clock: any SessionClock, keeper: any SessionKeeping
     var picker: any CardPicking
     let settings: SessionSettings
+    let speech: (listener: any Listening, matcher: any SpeechMatching)?  // nil: no microphone
 
     // What is going on inside.
     var request: RoundRequest?           // waits for the scope
@@ -32,12 +33,21 @@ final class SessionEngine {
     var silences = 0                     // of this question
     var countsSince: TimeInterval?       // when a movement could first count for this question
     var secondsToConfirm = 0.0
+    // Of the flashcard that listens.
+    var listeningNumber = 0              // like textNumber. A report about another one is old
+    var listeningSince: TimeInterval = 0
+    var lastMatch: SpeechMatch?          // of the text so far
+    var lastHeard: TimeInterval = 0      // when that text came
+    enum SpeechBox { case notYet, open, closed }
+    var speechBox = SpeechBox.notYet     // the question of iOS for the microphone
+
     var goesOnWithScope = false          // after a pause or a permission box: ask it again, else on with the cards
     private var steps: [() -> Void] = []
     private var isActing = false
 
     init(voice: any Speaking, sounds: any SoundPlaying, vibration: any Vibrating, clock: any SessionClock,
-         picker: any CardPicking, keeper: any SessionKeeping, settings: SessionSettings = SessionSettings()) {
+         picker: any CardPicking, keeper: any SessionKeeping, settings: SessionSettings = SessionSettings(),
+         speech: (listener: any Listening, matcher: any SpeechMatching)? = nil) {
         self.voice = voice
         self.sounds = sounds
         self.vibration = vibration
@@ -45,6 +55,7 @@ final class SessionEngine {
         self.picker = picker
         self.keeper = keeper
         self.settings = settings
+        self.speech = speech
     }
 
     /// One thing at a time, and the rest wait in line. Every change goes through here, so a step is never cut in half by the next.
@@ -74,6 +85,10 @@ final class SessionEngine {
     func tapAnswer(_ answer: Int) { act { self.tapped(answer) } }
     func confirm(_ yes: Bool) { act { self.confirmed(yes) } }
     func skip() { act { self.skipCard() } }
+    /// Flashcard: a tap turns the card. Before the answer it also counts as skipped, but not without a microphone.
+    func tapCard() { act { self.tappedCard() } }
+    /// Flashcard without a microphone: Knew it and Missed it.
+    func answerMyself(knewIt: Bool) { act { self.answeredMyself(knewIt: knewIt) } }
 
     // MARK: Pausing
 
@@ -118,8 +133,9 @@ final class SessionEngine {
         timer = clock.after(seconds) { [weak self] in self?.act(then) }
     }
 
-    /// Stops the voice and the timer. What they would have started does not happen.
+    /// Stops the microphone, the voice and the timer. What they would have started does not happen.
     func hush() {
+        closeMicrophone()
         textNumber += 1
         voice.stop()
         timer?.cancel()

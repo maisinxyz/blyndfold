@@ -218,13 +218,14 @@ struct RoundAndSavingTests {
         #expect(wrong.allSatisfy { isClose(again.store.progress.cards[$0]?.difficulty, 0.6) })
     }
 
-    /// Every card that was left lost its second answer, or is a flashcard: no Continue, no finished round, no streak day.
+    /// Every card that was left lost its second answer, or is a flashcard with an empty side: no Continue, no finished round, no streak day.
     @Test(arguments: [0, 2])
     func theRestOfAnOpenRoundCannotBeAsked(answered: Int) throws {
         let app = open()
         app.store.sets[0].cards[2].kind = .thisOrThat
         app.store.sets[0].cards[2].wrong = ["false"]
         app.store.sets[0].cards[3].kind = .flashcard
+        app.store.sets[0].cards[3].answer = " "
         try app.start(app.keeper.newRound(of: small.id))
         (0..<answered).forEach { _ in app.tap(false) }
         app.engine.exit()

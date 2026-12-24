@@ -6,5 +6,8 @@ struct SessionSettings {
     var silence = 8.0             // seconds of nothing: first a repeat, then a pause
     var feedbackTime = 1.1        // seconds until the next question
     var finishedWordsDelay = 1.5  // seconds after Set finished starts, so the voice does not talk over it
+    var quietTime = 1.5           // flashcard: seconds of quiet that end listening, once something was said
+    var listeningTime = 15.0      // flashcard: listening never takes longer
+    var flashcardLook = 3.0       // flashcard: seconds until the next card after Not quite or a tap
     var practiceEar = Ear.right   // practice comes from one side
 }

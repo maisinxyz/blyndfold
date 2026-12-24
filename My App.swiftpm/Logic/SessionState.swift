@@ -1,8 +1,9 @@
 import Foundation
 
-/// Where a session is (engineering-spec 4.4). `listening` comes with flashcards, in module 6.
+/// Where a session is (engineering-spec 4.4).
 enum SessionPhase {
     case idle, askingScope, question, option, window, confirming, feedback, paused, finished
+    case listening      // a flashcard, with the microphone open
     case permissionBox  // iOS asks something. Everything waits, and it is no pause
 }
 
@@ -10,6 +11,17 @@ enum SessionPhase {
 enum PauseCause {
     case button, back, stemPress, airPodOut, headphonesLost, leftApp, interruption, noAnswer, inputLost
     case voiceCut  // iOS stopped the voice and nobody said why yet
+}
+
+/// The part of the state that only a flashcard has (engineering-spec 3.3).
+struct FlashcardState: Equatable {
+    var termFirst: Bool           // the side that shows first and is read. The user says the other one
+    var isFlipped = false         // turned to the other side
+    var canListen: Bool           // false: no microphone, so Knew it and Missed it answer
+    var heard: [HeardWord] = []   // so far
+    var result: Result?           // skipped: the user turned the card before answering
+
+    var showsTerm: Bool { termFirst != isFlipped }
 }
 
 /// Everything a screen shows, and what the movement source must look for. Only the engine changes it.
@@ -21,6 +33,7 @@ struct SessionState {
     var card: Card?
     var isPractice = false
     var answers: [String] = []     // as shown: "True" and "False", or left and right for this or that
+    var flashcard: FlashcardState?  // nil for the other cards. A flashcard has no `answers` and no `picked`
     var litOption: Int?            // multiple choice: being read, or read last
     var toConfirm: Int?            // the answer to ask about: "Did you mean true?"
     var picked: (answer: Int, isRight: Bool)?
@@ -41,13 +54,19 @@ struct SessionState {
     var question = UUID()          // new each time a question is presented. Movements with another id are dropped
     var nodGoesAgain = false       // finished, in pocket mode
 
+    /// The words on the side of the flashcard that shows now.
+    var shownSide: String? {
+        guard let card, let flashcard else { return nil }
+        return flashcard.showsTerm ? card.prompt : card.answer
+    }
+
     /// How a source must read sideways. The question about the scope works like true or false.
     var kind: CardKind { card?.kind ?? .trueFalse }
 
     /// The head movements that count right now. Empty: none.
     var head: Set<Gesture> {
         switch phase {
-        case .option, .window: cardMovements
+        case .option, .window, .listening: cardMovements
         case .askingScope, .confirming: [.nod, .shake]
         case .finished: nodGoesAgain ? [.nod] : []
         case .idle, .question, .feedback, .paused, .permissionBox: []
@@ -56,7 +75,7 @@ struct SessionState {
     /// The same for a finger or a key: always on purpose, so it also counts while the question is read.
     var finger: Set<Gesture> {
         switch phase {
-        case .question, .option, .window: cardMovements
+        case .question, .option, .window, .listening: cardMovements
         default: []
         }
     }

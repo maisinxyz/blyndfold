@@ -19,6 +19,15 @@ extension SessionEngine {
         state.picked = nil
         state.number = round?.number ?? 0
         showProgress()
+        state.flashcard = nil
+        if card.kind == .flashcard {
+            let isAsking = isAskingForSpeech()
+            state.flashcard = FlashcardState(termFirst: turn.termFirst, canListen: isAsking || speech?.listener.access == .ready)
+            if isAsking {
+                state.phase = .question  // waitForBox() looks where it came from
+                return waitForBox()      // then the card comes again from the start
+            }
+        }
         readQuestion()
     }
 
@@ -35,13 +44,15 @@ extension SessionEngine {
         hush()
         state.phase = .question
         state.toConfirm = nil
-        say(card.prompt, in: ear) { [weak self] in
+        state.flashcard?.isFlipped = false  // the side it reads shows
+        state.flashcard?.heard = []
+        say(state.shownSide ?? card.prompt, in: ear) { [weak self] in
             guard let self else { return }
             switch card.kind {
             case .multipleChoice: self.readOption(self.state.litOption ?? 0)
             case .trueFalse: self.after(self.settings.answerNowDelay) { [weak self] in self?.openWindow() }
             case .thisOrThat: self.readSides()
-            case .flashcard: break  // MODULE 6: listening. Until then SessionRound leaves flashcards out
+            case .flashcard: self.after(self.settings.answerNowDelay) { [weak self] in self?.startListening() }
             }
         }
     }
@@ -81,13 +92,17 @@ extension SessionEngine {
         waitsForAnswer = true
         startSilence()
     }
-    /// Also called when the input comes or goes: the 8 s only run while it is live.
-    func startSilence() {
+    /// The input comes or goes. Listening goes on: the microphone is the input then, and head tracking can stop under it (T-02).
+    func inputChanged() {
+        if state.phase != .listening { startSilence() }
+    }
+    /// The 8 s only run while the input is live.
+    private func startSilence() {
         guard waitsForAnswer else { return }
         timer?.cancel()
-        if inputIsLive { after(settings.silence) { [weak self] in self?.nothingHappened() } }
+        if inputIsLive || state.phase == .listening { after(settings.silence) { [weak self] in self?.nothingHappened() } }
     }
-    private func nothingHappened() {
+    func nothingHappened() {
         silences += 1
         switch state.phase {
         case .askingScope: if silences == 1 { askScope() } else { hush() }  // the sheet stays

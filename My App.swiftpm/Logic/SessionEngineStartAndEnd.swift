@@ -82,6 +82,7 @@ extension SessionEngine {
         let score = Score(round?.answers ?? [])
         state.phase = .finished
         state.card = nil
+        state.flashcard = nil
         state.answers = []
         state.litOption = nil
         state.picked = nil
