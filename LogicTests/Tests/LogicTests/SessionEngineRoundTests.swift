@@ -365,9 +365,13 @@ struct SessionEngineRoundTests {
             let bench = Bench(picker: picker)
             var request = Bench.request(cards, place: old)
             request.difficulty = [cards[1].id: 0.9]
-            bench.engine.start(request)
-            bench.engine.tapAnswer(0)
-            #expect(picker.difficulties.seen == [[cards[1].id: 0.9]])
+            for inSetOrder in [false, true] {
+                request.inSetOrder = inSetOrder
+                bench.engine.start(request)
+                bench.engine.tapAnswer(0)
+                bench.engine.exit()
+            }
+            #expect(picker.difficulties.seen == [[cards[1].id: 0.9], [:]])  // in set order nothing may move
         }
     }
 
@@ -461,6 +465,60 @@ struct SessionEngineRoundTests {
         #expect(practice > 0)
         #expect(second.state.score?.wrong == 12 && second.state.score?.total == 12)
         #expect(second.state.bar.count == 12 && second.keeper.events.last == "finished")
+    }
+
+    /// After a correction the session goes on where it was (3.2). Random rounds with hard cards, practice and corrections.
+    /// Between two answers the app can close, cards can be deleted, and other rounds can make cards harder or easier.
+    @Test(arguments: [false, true])
+    func afterACorrectionTheSameQuestionComesBack(reopens: Bool) throws {
+        var corrections = 0, fromPractice = 0, moved = 0
+        for seed in UInt64(1)...600 {
+            var random = RepeatingRandom(state: seed &* 7919)
+            var cards = (1...Int.random(in: 5...20, using: &random)).map { Bench.card(.trueFalse, $0) }
+            func request(_ place: Place? = nil) -> RoundRequest {
+                var request = Bench.request(cards, place: place)
+                request.inSetOrder = false
+                request.difficulty = Dictionary(uniqueKeysWithValues: cards.map { ($0.id, Bool.random(using: &random) ? 0.9 : 0.2) })
+                return request
+            }
+            func answer(_ bench: Bench) {
+                switch Int.random(in: 0...2, using: &random) {
+                case 0: bench.engine.skip()
+                case let tap: bench.engine.tapAnswer(tap - 1)
+                }
+                if bench.state.phase == .feedback { bench.clock.advance(1.1) }
+            }
+            var bench = Bench(picker: CardPicker(random: RepeatingRandom(state: seed)))
+            bench.engine.start(request())
+            var turns = 0
+            while bench.state.phase == .question, turns < 200 {
+                turns += 1
+                if reopens, Int.random(in: 0...2, using: &random) == 0 {
+                    bench.engine.exit()
+                    let left = bench.last, done = Set(left.queue[...left.position].map(\.card))
+                    if Bool.random(using: &random), let index = cards.indices.randomElement(using: &random),
+                       !done.contains(cards[index].id) || cards.count > 8 { cards.remove(at: index) }
+                    let place = Place(set: UUID(), kind: .wholeSet, queue: left.queue, position: left.position, answers: left.answers,
+                                      activeSeconds: 0, saved: Date(timeIntervalSince1970: 0))
+                    bench = Bench(picker: CardPicker(random: RepeatingRandom(state: seed &+ UInt64(turns))))
+                    bench.engine.start(request(place))
+                    guard bench.state.phase == .question else { break }
+                }
+                let before = bench.last, cameFrom = before.queue[before.position]
+                bench.finger(.turnLeft)
+                guard bench.last.position == before.position - 1 else { answer(bench); continue }
+                answer(bench)
+                corrections += 1
+                if cameFrom.isPractice { fromPractice += 1 }
+                let back = bench.last.queue[bench.last.position]
+                if back.card != cameFrom.card || back.isPractice != cameFrom.isPractice || !back.usedPrevious
+                    || bench.state.card?.id != cameFrom.card { moved += 1 }
+                answer(bench)
+            }
+            #expect(bench.state.phase == .finished, "seed \(seed)")
+        }
+        #expect(corrections > 1000 && fromPractice > 100)
+        #expect(moved == 0, "of \(corrections)")
     }
 
     // MARK: Flashcards wait for module 6

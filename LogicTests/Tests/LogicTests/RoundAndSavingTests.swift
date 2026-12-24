@@ -150,6 +150,10 @@ struct RoundAndSavingTests {
         try app.finish()
         #expect(app.store.progress.places.isEmpty)
         #expect(app.store.progress.cards.count == 4)
+        // The first tries stay, although the same three were right after flipping back.
+        #expect(app.engine.state.score?.wrong == 3 && app.engine.state.score?.right == 1)
+        #expect(app.store.history.sessions.map { $0.answers.map(\.result) } == [[.wrong, .wrong, .wrong], [], [.right]])
+        #expect(missed(app.store) == Set(small.cards.prefix(3).map(\.id)))
     }
 
     @Test func aPickedRoundInTheMiddleOfAnOpenOne() throws {
@@ -168,6 +172,30 @@ struct RoundAndSavingTests {
         #expect(app.engine.state.score?.missed == [first])  // Set finished shows this round as it was
         #expect(missed(app.store) == [second])              // the list knows the newest answers
         #expect(isClose(app.store.progress.cards[first]?.difficulty, 0.6))
+    }
+
+    /// The first time through a set keeps its order, also when a picked round already made cards hard.
+    @Test func theFirstTimeThroughStaysInSetOrder() throws {
+        let ids = large.cards.map(\.id), hard = Set(ids[1...5])
+        do {
+            let app = open()
+            try app.start(app.keeper.pickedRound(of: hard))
+            try app.finish(wrong: hard)
+            app.engine.exit()
+            try app.start(app.keeper.newRound(of: large.id))
+            app.engine.chooseScope(onlyMissed: false)
+            app.tap(false)
+            app.engine.exit()
+        }
+        let app = open()
+        let request = try #require(app.keeper.continueRound(of: large.id))
+        #expect(request.inSetOrder && request.difficulty.values.contains { $0 > 0.6 })
+        app.engine.start(request)
+        app.tap(false)
+        #expect(app.store.progress.places[0].queue.filter { !$0.isPractice }.map(\.card) == ids)
+        try app.finish()
+        #expect(app.store.history.sessions.suffix(2).flatMap(\.answers).map(\.card) == ids)
+        #expect(app.keeper.newRound(of: large.id)?.inSetOrder == false)
     }
 
     @Test func aNewRoundInsteadOfContinue() throws {

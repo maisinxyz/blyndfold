@@ -43,15 +43,17 @@ struct CardPicker: CardPicking {
         difficulty[turn.card, default: settings.difficultyStart] > settings.hardOver
     }
 
-    /// Fills the queue place by place. Practice keeps its place. Every other place gets the next new card, or the next easier one
-    /// if a hard card would make a run of more than two there. A queue that is fine comes back as it was.
+    /// Fills the queue place by place. Practice keeps its place, and so does the question the user came from with Previous
+    /// question: it carries the mark. Every other place gets the next new card, or the next easier one if a hard card would make
+    /// a run of more than two there. A queue that is fine comes back as it was.
     private func spaced(_ waiting: [QueuedCard], after played: [QueuedCard] = [], difficulty: [UUID: Double]) -> [QueuedCard] {
-        var new = waiting.filter { !$0.isPractice }, order = waiting
+        func stays(_ turn: QueuedCard) -> Bool { turn.isPractice || turn.usedPrevious }
+        var new = waiting.filter { !stays($0) }, order = waiting
         var run = played.reversed().prefix { isHard($0, difficulty) }.count
         for place in waiting.indices {
-            if !waiting[place].isPractice {
-                // Hard practice right behind this place belongs to the same run.
-                let behind = waiting[(place + 1)...].prefix { $0.isPractice && isHard($0, difficulty) }.count
+            if !stays(waiting[place]) {
+                // Hard turns that stay right behind this place belong to the same run.
+                let behind = waiting[(place + 1)...].prefix { stays($0) && isHard($0, difficulty) }.count
                 let easier = run + 1 + behind > settings.hardInARow ? new.firstIndex { !isHard($0, difficulty) } : nil
                 order[place] = new.remove(at: easier ?? 0)
             }
@@ -91,7 +93,8 @@ struct CardPicker: CardPicking {
         guard queue.indices.contains(position) else { return queue }
         let turn = queue[position]
         let played = Array(queue[...position])
-        let waiting = queue[(position + 1)...].filter { !($0.isPractice && $0.card == turn.card) }
+        // Its practice goes, unless the user came from there: with deleted cards it can stand right behind.
+        let waiting = queue[(position + 1)...].filter { !($0.isPractice && $0.card == turn.card) || $0.usedPrevious }
 
         let comesBack = result == .wrong || (result == .skipped && !turn.isPractice)
         let turns = played.filter { $0.isPractice && $0.card == turn.card }.count

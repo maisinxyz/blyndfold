@@ -31,7 +31,8 @@ protocol CardPicking {
 
     /// The whole queue after the card at `position` was answered or skipped, new or practice.
     /// It first takes out practice of that card still waiting after `position`, then adds one if the result asks for it.
-    /// So it can be called again when an answer is corrected. Nothing up to and including `position` changes.
+    /// So it can be called again when an answer is corrected. Nothing up to and including `position` changes, and a waiting
+    /// turn with `usedPrevious` stays where it is: the user came from there and goes back to it.
     /// `difficulty` is the one the round started with, as in `queue`. New cards still waiting can change places, so that
     /// practice makes no long run of hard cards. Pass [:] in a round in set order: then they never move.
     mutating func afterAnswer(_ result: Result, at position: Int, in queue: [QueuedCard], difficulty: [UUID: Double]) -> [QueuedCard]
@@ -72,10 +73,11 @@ struct RoundSnapshot {
 enum SessionEvent {
     case started                     // a new round or Continue, before the first question. Once for each sitting
     case answered(AnswerRecord)      // a first try, or a corrected one. Already in `answers`. Never practice
-    case moved                       // the queue or the position changed without a first try: practice, previous question
+    case moved                       // the queue or the position changed without a new first try: practice, previous question, or a card that
+                                     // keeps the answer it had before the user flipped back
     case paused
     case left                        // the user stopped before the end. Nothing follows in this sitting
-    case finished                    // comes right after the last `answered`, before its feedback plays. Nothing follows
+    case finished                    // comes right after the last `answered` or `moved`, before its feedback plays. Nothing follows
 }
 
 @MainActor

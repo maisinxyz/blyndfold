@@ -44,15 +44,17 @@ extension SessionEngine {
 
     private func play(_ request: RoundRequest) {
         self.request = nil
+        // The first time through, no card may move to make room for practice.
+        let difficulty = request.inSetOrder ? [:] : request.difficulty
         state.roundKind = request.kind
         if let old = request.place {
             let place = picker.repaired(old, cards: request.cards, optionCount: request.optionCount)
-            round = SessionRound(set: request.set, kind: request.kind, cards: request.cards, difficulty: request.difficulty,
+            round = SessionRound(set: request.set, kind: request.kind, cards: request.cards, difficulty: difficulty,
                                  queue: place.queue, position: place.position, answers: place.answers, seconds: place.activeSeconds)
         } else {
-            let queue = picker.queue(for: request.cards, inSetOrder: request.inSetOrder, difficulty: request.difficulty,
+            let queue = picker.queue(for: request.cards, inSetOrder: request.inSetOrder, difficulty: difficulty,
                                      optionCount: request.optionCount)
-            round = SessionRound(set: request.set, kind: request.kind, cards: request.cards, difficulty: request.difficulty, queue: queue)
+            round = SessionRound(set: request.set, kind: request.kind, cards: request.cards, difficulty: difficulty, queue: queue)
         }
         save(.started)
         showProgress()

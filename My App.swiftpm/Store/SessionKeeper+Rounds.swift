@@ -10,10 +10,14 @@ extension SessionKeeper {
         for place in progress.places where place.set == set.id { progress.end(place.answers) }
         var request = request(set.cards, kind: .wholeSet, set: set, progress: progress)
         request?.missed = Set(set.cards.map(\.id).filter { progress.cards[$0]?.missed == true })
-        request?.inSetOrder = !store.history.sessions.contains {  // the first time through
-            $0.set == set.id && ($0.kind == .wholeSet || $0.kind == .flipping) && store.history.finished.contains($0.id)
-        }
+        request?.inSetOrder = isFirstTime(through: set.id)
         return request
+    }
+
+    private func isFirstTime(through set: UUID) -> Bool {
+        !store.history.sessions.contains {
+            $0.set == set && ($0.kind == .wholeSet || $0.kind == .flipping) && store.history.finished.contains($0.id)
+        }
     }
 
     /// Continue: the newest place of the set. The place can hold cards that are gone, so the card picker must repair it.
@@ -28,6 +32,7 @@ extension SessionKeeper {
         }) else { return nil }
         var request = request(set.cards, kind: place.kind, set: set)
         request?.place = place
+        request?.inSetOrder = place.kind == .wholeSet && isFirstTime(through: set.id)
         return request
     }
 
