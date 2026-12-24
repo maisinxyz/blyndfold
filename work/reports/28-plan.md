@@ -81,3 +81,26 @@ Written by an agent that did not write the maker, from the spec and part D of th
 
 ## How to work
 Each part has its own git worktree and branch. Touch only the files of your part. `swift test` in its `LogicTests/`, with `--filter` while working and once in full at the end. Do not commit: the lead does. Do not push. Failing test first.
+
+## Signatures between the parts
+```swift
+// Part A, used by B
+enum DraftField: Equatable { case prompt, answer, wrong(Int) }
+struct HalfFilledCard: Equatable { var card: UUID; var fields: [DraftField] }
+extension Draft {
+    static func new() -> Draft                 // three blank cards
+    init(editing set: StudySet)
+    var hasName: Bool { get }
+    var halfFilled: [HalfFilledCard] { get }   // in the order of the cards
+    var finishedCards: [Card] { get }          // the full ones, trimmed, hidden texts cut
+    var canSave: Bool { get }                  // the button: a name and at least one full card
+}
+extension Store { func discardDraft(editing: UUID?) }
+// Part B
+enum SaveOutcome: Equatable { case saved(UUID), notReady, waits([HalfFilledCard]) }
+extension Store { func save(_ draft: Draft, now: Date) -> SaveOutcome; func deleteSet(_ id: UUID); func bringBack(_ starterSets: [StudySet]) }
+// Parts D and E
+struct RulesCardMaker: CardMaking { init(language: any NoteLanguage, settings: ..., random: ...) }   // in QuestionMaker.swift
+struct PlainNoteLanguage: NoteLanguage { init(settings: ...) }
+struct CardMaker { init(model: (any CardMaking)?, rules: any CardMaking) }                          // itself a CardMaking
+```
