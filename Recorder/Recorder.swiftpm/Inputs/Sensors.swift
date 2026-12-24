@@ -19,6 +19,7 @@ final class Sensors: NSObject {
     private let location = CLLocationManager()
     private var side: CMDeviceMotion.SensorLocation?
     private var lastProblem = ""
+    private var hasAskedAgain = false   // until the next reading
     private let headQueue: OperationQueue = {
         let queue = OperationQueue()
         queue.maxConcurrentOperationCount = 1
@@ -61,6 +62,7 @@ final class Sensors: NSObject {
             onEvent("head sensor: \(side == .headphoneLeft ? "left" : side == .headphoneRight ? "right" : "unknown side")")
         }
         lastProblem = ""
+        hasAskedAgain = false
         onHead(sample, arrival)
     }
 
@@ -134,10 +136,12 @@ extension Sensors: CMHeadphoneMotionManagerDelegate {
         DispatchQueue.main.async {
             self.onEvent("head motion connected")
             let connected = Clock.now
-            // No header promises that the readings go on by themselves. Asking only if none came, so asking cannot call itself for ever.
+            // No header promises that the readings go on by themselves. Asked only once until one comes,
+            // because iOS may answer with another "connected", and that would go round for ever.
             Task {
-                try? await Task.sleep(for: .seconds(RecorderSettings().lostAfter))
-                guard self.lastArrival < connected else { return }
+                try? await Task.sleep(for: .seconds(RecorderSettings().askAgainAfter))
+                guard self.lastArrival < connected, !self.hasAskedAgain else { return }
+                self.hasAskedAgain = true
                 self.onEvent("asked for head readings again")
                 self.startHead()
             }

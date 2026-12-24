@@ -26,7 +26,7 @@ nonisolated struct Outcome {
 /// Works out the result of every page against the pass lines of engineering-spec 5.
 nonisolated enum Results {
     static func text(_ outcome: Outcome, page: Page, choice: String, data: RunData, settings: RecorderSettings) -> String {
-        var reasons: [String] = []
+        var reasons: [String] = [], warning = ""
         if page.needsHead {
             if data.heads.isEmpty {
                 reasons.append("No head readings were saved.")
@@ -36,9 +36,13 @@ nonisolated enum Results {
         }
         if choice != Page.locked, choice != Page.lockOrLeave, data.events.contains(where: { $0.name == "app in background" }) {
             let away = Score.timeOn("app in background", "app active", events: data.events, from: 0, to: data.end)
-            reasons.append("The phone was locked or the app was left, for at least \(away.short) s.")
+            let words = "The phone was locked or the app was left, for at least \(away.short) s."
+            // The two recordings play silence to live through this. If the head readings went on, nothing is lost.
+            if page.isRide, Score.largestGap(data.arrivals, from: 0, to: data.endWithSleep) <= settings.gapLimit {
+                warning = "\nWarning: \(words) The head readings went on."
+            } else { reasons.append(words) }
         }
-        guard !reasons.isEmpty else { return outcome.text }
+        guard !reasons.isEmpty else { return outcome.text + warning }
         return "\(Outcome.Verdict.notCounted.rawValue): \(reasons.joined(separator: " ")) Record this again.\nWithout that: \(outcome.words)"
     }
 
@@ -74,20 +78,22 @@ nonisolated enum Results {
     // MARK: Check first
 
     static func check(_ data: RunData, _ s: RecorderSettings) -> Outcome {
-        var wrong: [String] = []
+        var wrong: [String] = [], tapWrong: String?
         let good = goodPrompts(data, s)
         if good < data.prompts.count || data.prompts.isEmpty { wrong.append("Only \(good) of \(data.prompts.count) prompts have head readings without a gap.") }
 
         var clocks = ""
         if let i = data.prompts.firstIndex(where: { $0.say == PromptPlan.tap }) {
             let window = Score.window(i, data.prompts)
-            let head = Score.strongest(data.heads.map { ($0.time, simdLength($0.accel)) }, in: window, least: s.tapSize)
-            let phone = Score.strongest(data.phoneShakes, in: window, least: s.tapSize)
-            if let head, let phone {
-                clocks = "The head and the phone felt the tap \(abs(head - phone).short) s apart."
-                if abs(head - phone) > s.tapLimit { wrong.append("\(clocks) At most \(s.tapLimit.short) s is good.") }
+            let head = Score.strongest(data.heads.map { ($0.time, simdLength($0.accel)) }, in: window)
+            // Only near the head's shake: putting the phone down afterwards can be harder than the tap.
+            let phone = head.flatMap { Score.strongest(data.phoneShakes, in: $0.time - s.tapSearch..<$0.time + s.tapSearch) }
+            let sizes = "The AirPods felt \((head?.size ?? 0).short) g and the phone \((phone?.size ?? 0).short) g."
+            if let head, let phone, head.size >= s.tapSize, phone.size >= s.tapSize {
+                clocks = "The tap was \(abs(head.time - phone.time).short) s apart. \(sizes)"
+                if abs(head.time - phone.time) > s.tapLimit { tapWrong = "\(clocks) At most \(s.tapLimit.short) s is good." }
             } else {
-                wrong.append("The \(head == nil ? "AirPods" : "phone") did not feel the tap. Knock a little harder.")
+                tapWrong = "The tap was not found. \(sizes) Each needs \(s.tapSize.short) g."
             }
         } else { wrong.append("The tap was not asked.") }
 
@@ -104,7 +110,12 @@ nonisolated enum Results {
                 continue
             }
             if (went.angle > 0) != sign.plus { wrong.append("\(sign.say): \(sign.name) went the wrong way.") }
-            if (went.turned > 0) != (went.angle > 0) { wrong.append("\(sign.say): the angle and its speed do not agree.") }
+            if !s.speedShare.contains(went.turned / went.angle) {
+                wrong.append("\(sign.say): the angle and its speed do not agree. \(sign.name) went \(went.angle.short) rad, its speed adds up to \(went.turned.short).")
+            }
+        }
+        if let tapWrong {
+            wrong.append(tapWrong + (wrong.isEmpty ? " Everything else is good. Do this page once more. If the tap fails again, do not knock harder: share the file." : ""))
         }
         return wrong.isEmpty
             ? Outcome(verdict: .ready, words: "Every movement went the right way. \(clocks)")

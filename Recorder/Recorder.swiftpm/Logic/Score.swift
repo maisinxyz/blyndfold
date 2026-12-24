@@ -20,9 +20,9 @@ nonisolated enum Score {
         prompts[i].time..<(i + 1 < prompts.count ? prompts[i + 1].time : .infinity)
     }
 
-    /// When the shaking was strongest inside a window, or nil if it never reached `least`.
-    static func strongest(_ shakes: [(time: Double, size: Double)], in window: Range<Double>, least: Double) -> Double? {
-        shakes.filter { window.contains($0.time) && $0.size >= least }.max { $0.size < $1.size }?.time
+    /// The strongest shake inside a window.
+    static func strongest(_ shakes: [(time: Double, size: Double)], in window: Range<Double>) -> (time: Double, size: Double)? {
+        shakes.filter { window.contains($0.time) }.max { $0.size < $1.size }
     }
 
     /// How far an angle went from where it was when the window began, to the side it went furthest. `turned` is the same way by the speed readings.

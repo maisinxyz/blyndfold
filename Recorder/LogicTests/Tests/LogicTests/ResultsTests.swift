@@ -60,10 +60,26 @@ final class ResultsTests: XCTestCase {
         let good = Outcome(verdict: .pass, words: "x")
         var data = run(["nod"])
         data.events = [(2, "app in background"), (5, "app active")]
-        for page in [.check] + Page.recordings + Page.tests {
+        for page in [.check] + Page.tests {
             XCTAssertTrue(Results.text(good, page: page, choice: page.choices.first ?? "", data: data, settings: s).hasPrefix("DOES NOT COUNT: The phone was locked or the app was left, for at least 3.00 s. Record this again."), page.mode)
         }
         for choice in [Page.locked, Page.lockOrLeave] { XCTAssertEqual(Results.text(good, page: page(.t01), choice: choice, data: data, settings: s), "PASS: x") }
+    }
+
+    /// The silent sound is there to save a recording from a short lock, so then only a gap spoils it.
+    func testShortLockInARecordingIsAWarning() {
+        for page in Page.recordings {
+            func text(noHead: Range<Double>?) -> String {
+                var data = run(Array(repeating: "nod", count: 140), noHead: noHead)
+                data.events = [(100, "app in background"), (104, "app active")]
+                let outcome = page.id == .prompts ? Results.prompts(data, planned: 140, s) : Results.noPrompts(data, s)
+                return Results.text(outcome, page: page, choice: "", data: data, settings: s)
+            }
+            let good = text(noHead: nil)
+            XCTAssertFalse(good.contains("DOES NOT COUNT"), good)
+            XCTAssertTrue(good.contains("Warning: The phone was locked or the app was left, for at least 4.00 s."), good)
+            XCTAssertTrue(text(noHead: 100..<104).hasPrefix("DOES NOT COUNT: The phone was locked"))
+        }
     }
 
     // MARK: Recordings
@@ -81,7 +97,7 @@ final class ResultsTests: XCTestCase {
 
     // MARK: Check first
 
-    private func checkRun(yawSign: Double = 1, rateSign: Double = 1, phoneTap: Double = 6) -> RunData {
+    private func checkRun(yawSign: Double = 1, rateSign: Double = 1, phoneTap: Double = 6, putDown: Double = 30) -> RunData {
         let says = [PromptPlan.tap] + PromptPlan.movements
         // Up for a second, held a second, back for a second: 0.5 rad.
         func shape(_ say: String, _ t: Double) -> (Double, Double) {
@@ -100,20 +116,29 @@ final class ResultsTests: XCTestCase {
                               rate: [rateSign * down.1, yawSign * (right.1 - left.1), leanR.1 - leanL.1],
                               accel: abs(t - 6) < 0.03 ? [0, 1, 0] : .zero)
         }
-        data.phoneShakes = [(phoneTap, 1.5), (30, 3)]
+        data.phoneShakes = [(phoneTap, 1.5), (putDown, 3)]
         return data
     }
 
     func testCheckIsReadyOrSaysWhatIsWrong() {
         let ready = Results.check(checkRun(), s)
         XCTAssertEqual(ready.verdict, .ready, ready.words)
-        XCTAssertTrue(ready.words.contains("felt the tap 0.0"))
+        XCTAssertTrue(ready.words.contains("The tap was 0.0") && ready.words.contains("AirPods felt 1.00 g and the phone 1.50 g"))
 
         let swapped = Results.check(checkRun(yawSign: -1), s)
         XCTAssertEqual(swapped.text, "NOT READY: turn right and hold: yaw went the wrong way.\nturn left and hold: yaw went the wrong way.")
-        XCTAssertEqual(Results.check(checkRun(rateSign: -1), s).words, "head down and hold: the angle and its speed do not agree.")
-        XCTAssertTrue(Results.check(checkRun(phoneTap: 7), s).words.contains("tap 1.0"))
-        XCTAssertTrue(Results.check(checkRun(phoneTap: 29), s).words.contains("The phone did not feel the tap"))
+        // The wrong way, 3% of the right size as from a wrong axis, and twice the size.
+        for share in [-1, 0.03, 2] {
+            let speed = Results.check(checkRun(rateSign: share), s)
+            XCTAssertEqual(speed.verdict, .notReady, "\(share)")
+            XCTAssertTrue(speed.words.hasPrefix("head down and hold: the angle and its speed do not agree."), speed.words)
+        }
+        XCTAssertEqual(Results.check(checkRun(putDown: 8), s).verdict, .ready, "put down harder than the tap, 2 s later")
+        let late = Results.check(checkRun(phoneTap: 6.5), s)
+        XCTAssertEqual(late.verdict, .notReady)
+        XCTAssertTrue(late.words.contains("The tap was 0.5") && late.words.contains("share the file"), late.words)
+        XCTAssertTrue(Results.check(checkRun(phoneTap: 29), s).words.hasPrefix("The tap was not found. The AirPods felt 1.00 g and the phone 0.00 g."))
+        XCTAssertFalse(Results.check(checkRun(yawSign: -1, phoneTap: 29), s).words.contains("share the file"), "more than the tap is wrong")
         XCTAssertTrue(Results.check(run([PromptPlan.tap] + PromptPlan.movements), s).words.contains("pitch hardly moved"))
         XCTAssertEqual(Results.check(run([]), s).verdict, .notReady)
     }

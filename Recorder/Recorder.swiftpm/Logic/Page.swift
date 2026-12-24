@@ -22,7 +22,7 @@ nonisolated struct Page: Identifiable {
 
     static let check = Page(
         id: .check, mode: "check", title: "Check first",
-        todo: "Press Start, sit still and do each movement once when you hear it. For the tap, knock the phone firmly against your head once." + stay,
+        todo: "Press Start, sit still and do each movement once when you hear it. For the tap, tap the phone against your head once." + stay,
         time: "About 1 minute.")
 
     static let recordings = [

@@ -4,6 +4,7 @@ nonisolated struct RecorderSettings {
     var phoneRate = 50.0              // phone readings a second. The AirPods choose their own rate
     var lostAfter = 1.0               // no head reading for this long is `lost`
     var firstReadingWait = 5.0        // how long Start waits for the AirPods
+    var askAgainAfter = 5.0           // connected but no head reading for this long: ask once more
     var clockLimit = 1.0              // a head reading stamped further than this from our clock stops the start
     var savedShare = 0.9              // fewer saved head lines than this share of the readings that came do not count
 
@@ -17,6 +18,8 @@ nonisolated struct RecorderSettings {
     var signTravel = 0.15             // a turn, lean or nod smaller than this says nothing about its sign
     var tapSize = 0.2                 // in g, the least a tap must shake the head and the phone
     var tapLimit = 0.15               // the head and the phone may feel the tap this far apart
+    var tapSearch = 1.0               // the phone's shake must be this close to the head's, or it is another one
+    var speedShare = 0.5...1.5        // the speed added up, as a share of the angle. A wrong axis gives about 0
 
     // T-01
     var gapLimit = 1.0                // also T-02

@@ -86,3 +86,49 @@ Not run: the app itself. "Seen" means shown by running code or stated in an SDK 
 - Every line is valid JSON and matches the spec's examples, always with three decimals.
 
 **For whoever writes the reader:** skip unknown types (`camera`, `event`, `result`), allow `null`, and sort by `t`, because a prompt is written after it was spoken. T-01, T-03 and T-13 also write `prompt` lines ("press once"), so check the mode.
+
+# Round 2
+
+Read at commit 08e6900, compared with d2270d9. Only the 8 must-fix findings and the new code. The 30 logic tests pass and the app builds for the generic iPhone with no Swift warnings. I also fed made-up recordings to the real scoring code on the Mac. The app itself was still not run.
+
+**Verdict: all 8 are fixed. Two new problems to fix before Vince installs it, both a few lines.**
+
+| Finding | State |
+| --- | --- |
+| 1 T-02 never starts | Fixed. A test makes the file for every page and choice |
+| 2 Recording stops when locked | Fixed in code: silent sound, a warning on the page, time away in the result. That iOS keeps the app awake for silence needs the iPhone |
+| 3 Head lines dropped without a word | Fixed. Start compares the clocks, the screen counts saved lines, too few saved lines never pass |
+| 4 T-01 PASS with a bright screen | Fixed. Under 90% dark does not count |
+| 5 T-02 with a dead microphone | Fixed. New engine after a change, one tap per engine, sound pieces are counted. T-03 too |
+| 6 Main thread shows as a gap | Fixed. Arrival is stamped on its own queue, one reading at a time, behind a lock. Order is kept, and I found no unsafe sharing |
+| 7 T-13 counts per ear | Fixed |
+| 8 T-13 too fast | Fixed, 7 to 9 s |
+
+The small points 9 to 15 are done as well.
+
+## New, must fix
+
+A. **Asking for head readings again can go round for ever.** `Inputs/Sensors.swift:138-143`. Reasoned, not proven.
+   One second after "connected" with no reading, it stops and starts the readings. If iOS answers a start with another "connected" (the header does not say), this repeats every second. AirPods that need more than a second for their first reading would then be cut off each time and never deliver one. The comment says it cannot call itself for ever, but that holds only once a reading has come. Fix: ask only once until a reading comes, and wait about 5 seconds, not `lostAfter`.
+
+B. **"Check first" says READY TO RECORD with the wrong speed axis.** `Logic/Results.swift:107`. Seen.
+   It only compares the sign of the angle with the sign of the added-up speed. With speeds of 3% of the right size it still said READY. A wrong axis gives small numbers with a sign by luck. This page is the only proof of the AirPods axes, and the movement reader depends on the speed. Fix: the added-up speed must be at least half the angle, and at most one and a half times.
+
+## Should fix, same change if possible
+
+C. **"Check first" can say NOT READY on a good set-up.** `Logic/Results.swift:84-88`. Seen.
+   It takes the hardest shake of the phone in the whole time until the next prompt. Putting the phone down harder than the tap gave "2.00 s apart". Fix: look for the phone's shake only within 1 second of the head's. That still finds a clock that is off by up to a second. Also show both sizes in g: whether AirPods feel a tap at 0.2 g, and whether 50 and about 25 readings a second catch it, is not known. If only the tap fails, tell Vince to try twice and then send the file, not to knock harder and harder.
+
+D. **A good recording is called useless after a short lock.** `Logic/Results.swift:37-42`. Seen. My first review asked for this and was too strict.
+   A lock of 4 seconds in a 13-minute recording, with no gap and 140 of 140 good prompts, says "DOES NOT COUNT ... Record this again". The silent sound is there to save exactly this. Fix: for the two recording pages, name the time away as a warning and let the gaps decide. For the tests, keep it as it is.
+
+## Optional
+
+- T-01 in the pocket: if iOS itself puts the app away in the dark, that is a real FAIL, but the page blames Vince. If it happens twice without a lock, read the gap under "Without that".
+- `goOn` in `Microphone.swift:86` can start just after `close()`. It then finds no microphone and ends, so nothing breaks. A cancellation check at the top of `startEngine` makes that plain.
+
+## Checked and fine
+
+- The silent volume works on the kind of node used here (header).
+- The check copes with movements held until the next prompt. A clock 0.3 s off, a swapped sign and missing readings all give NOT READY.
+- "DOES NOT COUNT" is in the right place in T-01, T-02, T-03, T-05, T-06 and T-13.
