@@ -75,9 +75,13 @@ final class FakeVoice: Speaking {
 @MainActor
 final class FakeSounds: SoundPlaying {
     let log: OutputLog
+    var calls: [String] = []  // also the stops, which nobody hears
     init(log: OutputLog) { self.log = log }
-    func play(_ sound: Sound) { log.lines.append("\(sound)") }
-    func stop() {}
+    func play(_ sound: Sound) {
+        log.lines.append("\(sound)")
+        calls.append("\(sound)")
+    }
+    func stop() { calls.append("stop") }
 }
 
 @MainActor
@@ -101,6 +105,8 @@ struct RepeatingRandom: RandomNumberGenerator {
 /// Keeps the order of the cards. Practice comes back after `practiceAfter` other cards, or never when it is nil.
 struct FakePicker: CardPicking {
     var practiceAfter: Int?
+    var difficulties = Difficulties()  // what afterAnswer was given
+    final class Difficulties { var seen: [[UUID: Double]] = [] }
     var repair: (Place) -> Place = { $0 }
 
     /// The right answer of a multiple choice card is the second one, of a this or that card the right-hand one.
@@ -116,7 +122,8 @@ struct FakePicker: CardPicking {
     mutating func queue(for cards: [Card], inSetOrder: Bool, difficulty: [UUID: Double], optionCount: Int) -> [QueuedCard] {
         cards.map(Self.entry)
     }
-    mutating func afterAnswer(_ result: Logic.Result, at position: Int, in queue: [QueuedCard]) -> [QueuedCard] {
+    mutating func afterAnswer(_ result: Logic.Result, at position: Int, in queue: [QueuedCard], difficulty: [UUID: Double]) -> [QueuedCard] {
+        difficulties.seen.append(difficulty)
         let turn = queue[position]
         var new = queue.enumerated().filter { $0.offset <= position || $0.element.card != turn.card }.map(\.element)
         if result != .right, let practiceAfter, position + 1 + practiceAfter <= new.count {
@@ -154,13 +161,14 @@ final class FakeKeeper: SessionKeeping {
 @MainActor
 final class Bench {
     let log = OutputLog(), clock = FakeClock(), vibration = FakeVibration(), keeper = FakeKeeper()
-    let voice: FakeVoice, engine: SessionEngine
+    let voice: FakeVoice, sounds: FakeSounds, engine: SessionEngine
     var state: SessionState { engine.state }
     var last: RoundSnapshot { keeper.rounds[keeper.rounds.count - 1] }
 
     init(picker: any CardPicking = FakePicker()) {
         voice = FakeVoice(log: log)
-        engine = SessionEngine(voice: voice, sounds: FakeSounds(log: log), vibration: vibration, clock: clock,
+        sounds = FakeSounds(log: log)
+        engine = SessionEngine(voice: voice, sounds: sounds, vibration: vibration, clock: clock,
                                picker: picker, keeper: keeper)
         engine.hasHeadphones = true
     }

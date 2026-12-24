@@ -113,12 +113,13 @@ extension SessionEngine {
         }
     }
 
-    /// Saves the answer at once. After the last new card the round is saved as finished too, before its feedback plays.
+    /// Saves at once. After the last new card the round is saved as finished too, before its feedback plays.
     private func record(_ result: Result, seconds: Double) {
-        guard let answer = round?.answer(result, seconds: seconds, mode: mode, picker: &picker) else {
-            return save(.moved)  // practice
+        if let answer = round?.answer(result, seconds: seconds, mode: mode, picker: &picker) {
+            save(.answered(answer))
+        } else {
+            save(.moved)
         }
-        save(.answered(answer))
         showProgress()
         if round?.isOver == true { finishRound() }
     }

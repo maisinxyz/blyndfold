@@ -5,23 +5,29 @@ struct SessionRound {
     let session = UUID()
     let set: UUID?, kind: RoundKind
     let cards: [UUID: Card]
+    private let difficulty: [UUID: Double]
     private(set) var queue: [QueuedCard]
     private(set) var position: Int
     private(set) var answers: [AnswerRecord]
     var time: ActiveTime
     private var results: [Int: Result] = [:]  // of this sitting, by index in queue, also practice
 
-    /// Entries that cannot be asked are left out: a card that is gone, and flashcards.
-    /// MODULE 6: let flashcards through here and in SessionEngineStartAndEnd.
-    init(set: UUID?, kind: RoundKind, cards: [Card], queue: [QueuedCard], position: Int = 0, answers: [AnswerRecord] = [], seconds: Double = 0) {
+    /// Not a card without a wrong answer to choose, and no flashcards.
+    /// MODULE 6: let flashcards through here.
+    static func canBeAsked(_ card: Card) -> Bool {
+        card.kind != .flashcard && (card.kind == .trueFalse || !card.wrong.isEmpty)
+    }
+
+    /// Entries of the queue that cannot be asked are left out, also those whose card is gone.
+    init(set: UUID?, kind: RoundKind, cards: [Card], difficulty: [UUID: Double], queue: [QueuedCard], position: Int = 0, answers: [AnswerRecord] = [], seconds: Double = 0) {
         let cardOf = Dictionary(cards.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         func canBeAsked(_ turn: QueuedCard) -> Bool {
-            guard let card = cardOf[turn.card] else { return false }
-            return card.kind != .flashcard && turn.shownAnswers.count >= 2
+            cardOf[turn.card].map(Self.canBeAsked) == true && turn.shownAnswers.count >= 2
         }
         self.set = set
         self.kind = kind
         self.cards = cardOf
+        self.difficulty = difficulty
         self.queue = queue.filter(canBeAsked)
         self.position = queue.prefix(max(0, position)).filter(canBeAsked).count
         self.answers = answers
@@ -42,15 +48,16 @@ struct SessionRound {
 
     // MARK: Answering
 
-    /// Goes to the next turn. Gives the record to save, or nil for practice.
-    /// A card that already has an answer gets this one instead: it was corrected, or the user flipped back to it.
+    /// Goes to the next turn. Gives the record to save. nil if the first try stays as it is: after practice, and for a card
+    /// that was answered before the user flipped back on Study. Only Previous question replaces an answer.
     mutating func answer(_ result: Result, seconds: Double, mode: AnswerMode, picker: inout any CardPicking) -> AnswerRecord? {
-        let turn = turn
+        let turn = turn, corrects = isCorrecting
         results[position] = result
-        queue = picker.afterAnswer(result, at: position, in: queue)
+        queue = picker.afterAnswer(result, at: position, in: queue, difficulty: difficulty)
+        forgetOldMarks()
         position += 1
-        guard !turn.isPractice else { return nil }
         let old = answers.firstIndex { $0.card == turn.card }
+        guard !turn.isPractice, old == nil || corrects else { return nil }
         let record = AnswerRecord(card: turn.card, result: result, seconds: seconds, peeled: false, corrected: old != nil, mode: mode)
         if let old { answers[old] = record } else { answers.append(record) }
         return record
@@ -70,6 +77,15 @@ struct SessionRound {
         guard position > 0, !turn.usedPrevious else { return false }
         let before = queue[position - 1]
         return before.isPractice || answers.contains { $0.card == before.card }
+    }
+    /// Previous question marks the card it goes to and the one after it. Both are saved, so this also holds after the app closed.
+    private var isCorrecting: Bool {
+        turn.usedPrevious && position + 1 < queue.count && queue[position + 1].usedPrevious
+    }
+    /// After an answer only the next card keeps its mark: it used up its Previous question. So two marks in a row always
+    /// mean a correction that is going on, also when the user flips back to these cards later.
+    private mutating func forgetOldMarks() {
+        for index in queue.indices where index == position || index > position + 1 { queue[index].usedPrevious = false }
     }
     mutating func goBack() {
         queue[position].usedPrevious = true

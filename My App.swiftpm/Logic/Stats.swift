@@ -31,7 +31,7 @@ struct Stats {
     func topSets(in period: StatsPeriod, today: LocalDay) -> [SetStats] {
         var sets: [UUID: SetStats] = [:]
         for session in sessions(in: period, today: today) {
-            let time = max(0, session.activeSeconds)
+            let time = session.activeSeconds.asStudySeconds
             if let set = session.set { sets[set, default: SetStats(set: set)].seconds += time }
             for answer in session.answers {
                 // Picked cards from several sets: each answer counts for its own set, with an equal share of the time.

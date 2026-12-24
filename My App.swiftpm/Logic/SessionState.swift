@@ -26,7 +26,8 @@ struct SessionState {
     var picked: (answer: Int, isRight: Bool)?
 
     // The round
-    var number = 0                 // question `number` of `total`. Practice does not count
+    var roundKind: RoundKind?      // nil until it starts. On the exit card a picked round has other words
+    var number = 0                 // question `number` of `total`. Practice does not count. 0 while no card was asked
     var total = 0
     var bar: [Result?] = []        // a piece for each question, nil while it has no answer
     var missedCount = 0            // "You missed 3 last time"

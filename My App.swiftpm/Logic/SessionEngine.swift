@@ -32,7 +32,7 @@ final class SessionEngine {
     var silences = 0                     // of this question
     var countsSince: TimeInterval?       // when a movement could first count for this question
     var secondsToConfirm = 0.0
-    var goesOnWith = SessionPhase.question  // after a pause or a permission box: askingScope, question or feedback
+    var goesOnWithScope = false          // after a pause or a permission box: ask it again, else on with the cards
     private var steps: [() -> Void] = []
     private var isActing = false
 
@@ -47,7 +47,8 @@ final class SessionEngine {
         self.settings = settings
     }
 
-    /// Every change goes through here. A call that comes in the middle of a step waits until that step is done.
+    /// One thing at a time, and the rest wait in line. Every change goes through here, so a step is never cut in half by the next.
+    /// The screen hears about it when the line is empty.
     func act(_ step: @escaping () -> Void) {
         steps.append(step)
         guard !isActing else { return }
@@ -73,7 +74,6 @@ final class SessionEngine {
     func tapAnswer(_ answer: Int) { act { self.tapped(answer) } }
     func confirm(_ yes: Bool) { act { self.confirmed(yes) } }
     func skip() { act { self.skipCard() } }
-    func repeatQuestion() { act { self.repeatCard() } }
 
     // MARK: Pausing
 

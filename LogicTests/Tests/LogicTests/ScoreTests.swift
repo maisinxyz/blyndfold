@@ -48,7 +48,7 @@ struct ScoreTests {
         let queue = picker.queue(for: cards, inSetOrder: true, difficulty: [:], optionCount: 3)
         let answers = answers([.wrong])
         let before = Score(answers)
-        let withPractice = picker.afterAnswer(.wrong, at: 0, in: queue)
+        let withPractice = picker.afterAnswer(.wrong, at: 0, in: queue, difficulty: [:])
         #expect(withPractice.count == 9)
         #expect(Score(answers) == before && before.total == 1)
     }

@@ -41,6 +41,7 @@ struct SessionEngineRoundTests {
         bench.engine.start(Bench.request(cards, missed: [cards[0].id, cards[2].id]))
         #expect(bench.log.lines == ["say You missed 2 last time. Nod for only those. Shake for the whole set."])
         bench.engine.chooseScope(onlyMissed: true)
+        #expect(bench.state.roundKind == .missedOnly)  // the exit card needs it (ui-spec 4.9)
         #expect(bench.last.kind == .missedOnly && bench.last.queue.map(\.card) == [cards[0].id, cards[2].id])
         #expect(bench.keeper.events == ["started"])
     }
@@ -268,17 +269,120 @@ struct SessionEngineRoundTests {
         #expect(bench.keeper.events == ["started", "paused"])
     }
 
-    /// The app closed while a card was corrected, or the user flipped back on Study.
-    @Test func aCardThatAlreadyHasAnAnswerIsNeverCountedTwice() {
+    /// Opens the last snapshot again, as after the app was closed. `position`: where the user flipped to on Study.
+    private func again(_ old: Bench, _ cards: [Card], position: Int? = nil) -> Bench {
+        var saved = place(cards, position: position ?? old.last.position, answers: old.last.answers)
+        saved.queue = old.last.queue
+        let bench = Bench()
+        bench.engine.start(Bench.request(cards, place: saved))
+        return bench
+    }
+
+    @Test func flippingBackKeepsTheFirstTry() {
         let cards = Bench.cards(.trueFalse, .trueFalse, .trueFalse)
         let bench = Bench()
         bench.engine.start(Bench.request(cards, place: place(cards, position: 0, answers: [answer(cards[1], .wrong)])))
-        for _ in cards {
-            bench.engine.tapAnswer(0)
-            bench.clock.advance(1.1)
+        bench.engine.tapAnswer(0)
+        bench.clock.advance(1.1)
+        #expect(bench.after { bench.engine.tapAnswer(0) } == "right(inARow: 2) > feedback")  // asked and heard as always
+        #expect(bench.state.bar == [.right, .wrong, nil])
+        bench.clock.advance(1.1)
+        bench.engine.tapAnswer(0)
+        #expect(bench.keeper.events == ["started", "right", "moved", "right", "finished"])
+        #expect(bench.last.answers.count == 3 && bench.last.answers.first { $0.card == cards[1].id }?.result == .wrong)
+    }
+
+    /// The last card was deleted after the user flipped back: nothing new is answered, but the round must end.
+    @Test func aRoundCanEndOnACardThatKeepsItsAnswer() {
+        let cards = Bench.cards(.trueFalse)
+        let bench = Bench()
+        bench.engine.start(Bench.request(cards, place: place(cards, position: 0, answers: [answer(cards[0], .wrong)])))
+        #expect(bench.after { bench.engine.skip() } == "setFinished > finished")
+        #expect(bench.keeper.events == ["started", "moved", "finished"] && bench.state.score?.wrong == 1)
+    }
+
+    @Test func aCorrectionGoesOnAfterTheAppWasClosed() {
+        let cards = Bench.cards(.trueFalse, .trueFalse, .trueFalse)
+        let first = Bench()
+        first.engine.start(Bench.request(cards))
+        first.engine.tapAnswer(1)
+        first.clock.advance(1.1)
+        first.finger(.turnLeft)
+        let second = again(first, cards)
+        #expect(second.state.number == 1)
+        second.engine.tapAnswer(0)
+        #expect(second.keeper.events == ["started", "right corrected"] && second.last.answers.count == 1)
+        second.clock.advance(1.1)
+        #expect(second.after { second.finger(.turnLeft) } == " > question")  // still only once
+    }
+
+    /// The marks of an old correction must not make a flipped back card look like one that is being corrected.
+    @Test(arguments: [0, 1, 2])
+    func flippingBackAfterCorrectionsKeepsThem(position: Int) {
+        let cards = Bench.cards(.trueFalse, .trueFalse, .trueFalse, .trueFalse)
+        let first = Bench()
+        first.engine.start(Bench.request(cards))
+        first.engine.tapAnswer(1)
+        first.clock.advance(1.1)
+        for _ in 0..<2 {                // corrects card 1 from card 2, then card 2 from card 3
+            first.finger(.turnLeft)
+            first.engine.tapAnswer(0)
+            first.clock.advance(1.1)
+            first.engine.tapAnswer(1)
+            first.clock.advance(1.1)
         }
-        #expect(bench.keeper.events == ["started", "right", "right corrected", "right", "finished"])
-        #expect(Set(bench.last.answers.map(\.card)).count == 3 && bench.last.answers.count == 3)
+        #expect(first.last.answers.map(\.result) == [.right, .right, .wrong])
+        let second = again(first, cards, position: position)
+        while second.state.number < 4 {
+            second.engine.skip()
+            #expect(second.last.answers.map(\.result) == [.right, .right, .wrong])
+        }
+        second.engine.tapAnswer(0)
+        #expect(second.keeper.events.suffix(2) == ["right", "finished"])
+    }
+
+    /// Flip back, then Previous question, then on: the marks of before are no correction either.
+    @Test func previousQuestionAfterFlippingBack() {
+        let cards = Bench.cards(.trueFalse, .trueFalse, .trueFalse, .trueFalse)
+        let first = Bench()
+        first.engine.start(Bench.request(cards))
+        for _ in 0..<2 { first.engine.skip() }
+        first.finger(.turnLeft)         // card 2 from card 3
+        first.engine.skip()
+        first.engine.skip()
+        let second = again(first, cards, position: 1)
+        second.finger(.turnLeft)
+        second.engine.tapAnswer(0)      // card 1 is corrected
+        second.clock.advance(1.1)
+        for _ in 0..<2 { second.engine.tapAnswer(0); second.clock.advance(1.1) }
+        #expect(second.last.answers.map(\.result) == [.right, .skipped, .skipped])
+    }
+
+    @Test func thePickerHearsTheDifficulty() {
+        let cards = Bench.cards(.trueFalse, .trueFalse)
+        for old in [nil, place(cards, position: 0, answers: [])] {
+            let picker = FakePicker()
+            let bench = Bench(picker: picker)
+            var request = Bench.request(cards, place: old)
+            request.difficulty = [cards[1].id: 0.9]
+            bench.engine.start(request)
+            bench.engine.tapAnswer(0)
+            #expect(picker.difficulties.seen == [[cards[1].id: 0.9]])
+        }
+    }
+
+    /// Such as a this or that card without a second answer.
+    @Test func cardsThatCannotBeAskedDoNotStartARound() {
+        var broken = Bench.cards(.thisOrThat, .multipleChoice)
+        for index in broken.indices { broken[index].wrong = [] }
+        let missed = Set(broken.map(\.id))
+        for picker in [FakePicker() as any CardPicking, CardPicker()] {
+            let bench = Bench(picker: picker)
+            #expect(bench.after { bench.engine.start(Bench.request(broken, missed: missed)) } == " > idle")
+            #expect(bench.keeper.events == [])
+            bench.engine.start(Bench.request(broken + Bench.cards(.trueFalse), missed: missed))
+            #expect(bench.state.phase == .question && bench.state.total == 1)
+        }
     }
 
     @Test func aRoundThatBeginsInTheMiddleHasNoPreviousQuestion() {
@@ -318,6 +422,7 @@ struct SessionEngineRoundTests {
         let bench = Bench()
         bench.stand(.multipleChoice, in: .option)
         bench.engine.exit()
+        #expect(bench.sounds.calls.last == "stop" && bench.vibration.felt.last == "stop")
         #expect(bench.keeper.events == ["started", "right", "left"])
         #expect(bench.last.position == 1 && bench.last.answers.count == 1)
         #expect(!bench.voice.isReading && bench.clock.running == 0 && bench.state.card == nil)

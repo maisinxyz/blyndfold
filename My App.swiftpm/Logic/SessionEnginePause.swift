@@ -15,7 +15,7 @@ extension SessionEngine {
             return
         case .permissionBox:
             if cause == .leftApp { return }  // the box makes it look like that
-        default: goesOnWith = state.phase
+        default: goesOnWithScope = state.phase == .askingScope
         }
         stopAll()
         state.phase = .paused
@@ -23,15 +23,15 @@ extension SessionEngine {
         state.pauseCause = cause
         state.showsExitCard = cause == .back
         if !isSavedAsFinished { save(.paused) }
-        // Silent when the voice was cut: the headphones may be gone, and nothing may jump to the speaker.
-        if cause != .leftApp, cause != .voiceCut { sounds.play(.pause) }
+        // Silent when only the phone speaker may be left, when a call has the sound, and when the app was left.
+        if ![.leftApp, .headphonesLost, .interruption, .voiceCut].contains(cause) { sounds.play(.pause) }
     }
 
     func goOn() {
         guard state.phase == .paused else { return }
         state.pauseCause = nil
         state.showsExitCard = false
-        sounds.play(.playAgain)
+        if !isSavedAsFinished { sounds.play(.playAgain) }  // Set finished follows at once and would cut it off
         continueSession()
     }
 
@@ -39,7 +39,7 @@ extension SessionEngine {
 
     func waitForBox() {
         guard ![.idle, .paused, .finished, .permissionBox].contains(state.phase) else { return }
-        goesOnWith = state.phase
+        goesOnWithScope = state.phase == .askingScope
         stopAll()
         state.phase = .permissionBox
         state.toConfirm = nil
@@ -60,6 +60,6 @@ extension SessionEngine {
     /// The same card from the start. After feedback the next one, because the position already moved on.
     private func continueSession() {
         silences = 0
-        if goesOnWith == .askingScope { askScope() } else { nextCard() }
+        if goesOnWithScope { askScope() } else { nextCard() }
     }
 }

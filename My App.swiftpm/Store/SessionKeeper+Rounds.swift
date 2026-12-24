@@ -5,8 +5,11 @@ extension SessionKeeper {
     /// The whole set from the start. It carries the missed cards, so the engine can ask: whole set or only those.
     func newRound(of set: UUID) -> RoundRequest? {
         guard let set = store.sets.first(where: { $0.id == set }) else { return nil }
-        var request = request(set.cards, kind: .wholeSet, set: set)
-        request?.missed = Set(set.cards.map(\.id).filter { store.progress.cards[$0]?.missed == true })
+        // As if the open rounds of this set had ended. It is only a copy: the count is saved when the new round starts.
+        var progress = store.progress
+        for place in progress.places where place.set == set.id { progress.end(place.answers) }
+        var request = request(set.cards, kind: .wholeSet, set: set, progress: progress)
+        request?.missed = Set(set.cards.map(\.id).filter { progress.cards[$0]?.missed == true })
         request?.inSetOrder = !store.history.sessions.contains {  // the first time through
             $0.set == set.id && ($0.kind == .wholeSet || $0.kind == .flipping) && store.history.finished.contains($0.id)
         }
@@ -45,9 +48,10 @@ extension SessionKeeper {
         return request(set.cards.filter { missed.contains($0.id) }, kind: .missedOnly, set: set)
     }
 
-    private func request(_ cards: [Card], kind: RoundKind, set: StudySet?) -> RoundRequest? {
+    private func request(_ cards: [Card], kind: RoundKind, set: StudySet?, progress: Progress? = nil) -> RoundRequest? {
         guard !cards.isEmpty else { return nil }
-        let difficulty = cards.compactMap { card in store.progress.cards[card.id].map { (card.id, $0.difficulty) } }
+        let known = (progress ?? store.progress).cards
+        let difficulty = cards.compactMap { card in known[card.id].map { (card.id, $0.difficulty) } }
         return RoundRequest(set: set?.id, name: set?.name ?? "Missed cards", kind: kind, cards: cards, missed: [], inSetOrder: false,
                             difficulty: Dictionary(difficulty, uniquingKeysWith: { first, _ in first }),
                             optionCount: store.settings.optionCount, place: nil)

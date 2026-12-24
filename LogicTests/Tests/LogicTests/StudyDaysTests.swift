@@ -92,6 +92,21 @@ struct StudyDaysTests {
         #expect(days.minutes(on: day("2026-12-24")) == 6 && days.bestStreak == 1)
     }
 
+    @Test func damagedNumbersNeverCrash() {
+        let today = day("2026-12-24")
+        for seconds in [1e300, .greatestFiniteMagnitude, .infinity, -1e300, .nan] {
+            var broken = session(today.name, minutes: 0)
+            broken.activeSeconds = seconds
+            let days = days([broken, broken, session(today.name, minutes: 6)])
+            // More than a day counts as one day.
+            #expect(days.minutes(on: today) == (seconds > 0 ? 2 * 1440 + 6 : 6))
+            #expect(days.streak(today: today) == 1 && days.month(of: today).daysStudied == 1)
+        }
+        for name in ["9223372036854775807-01-01", "99999999999999999999-01-01", "2026-9223372036854775807-01", "999999999-1-1", "999999-1-1", "0000-00-00", "0000-01-01"] {
+            _ = days([session(name, minutes: 5)]).bestStreak
+        }
+    }
+
     // MARK: Streak
 
     @Test func fiveMinutesInTotalOrOneFinishedRoundCount() {

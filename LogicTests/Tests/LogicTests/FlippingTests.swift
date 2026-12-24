@@ -36,6 +36,16 @@ struct FlippingTests {
         #expect(time.seconds(at: 95) == 5)
     }
 
+    @Test func damagedNumbersNeverCrash() {
+        var time = FlipTime()
+        for now in [0, 1e300, -1e300, .infinity, .nan, 5] { time.touched(at: now) }
+        #expect(time.seconds(at: 5).isFinite)
+        for position in [Int.min, Int.max] {
+            for forward in [true, false] { #expect((0...2).contains(place("nn", at: position).flipped(forward: forward).position)) }
+            _ = place("nn", at: position).isThrough
+        }
+    }
+
     // MARK: Place
 
     /// n: a new card, p: practice.

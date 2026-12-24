@@ -73,6 +73,12 @@ struct StatsTests {
         #expect(stats([session("?", set: biology, [answer(cell, .wrong)])]).missedCards(in: .allTime, today: today).isEmpty)
     }
 
+    @Test func damagedTimesNeverCrash() {
+        let top = stats([.greatestFiniteMagnitude, .infinity, -.infinity, .nan, 60].map { session("2026-12-24", set: biology, seconds: $0, [answer(cell, .right)]) }
+            + [session("2026-12-24", set: nil, seconds: 1e300, [answer(rome, .right)])]).topSets(in: .week, today: today)
+        #expect(top.map(\.set) == [biology, history] && top.map(\.seconds) == [172_860.0, 86_400.0])
+    }
+
     @Test func filtersOfOneSession() {
         let answers = [answer(cell, .right, peeled: true), answer(gene, .wrong, peeled: true), answer(rome, .skipped)]
         func cards(_ filter: AnswerFilter) -> [UUID] { filter.of(answers).map(\.card) }

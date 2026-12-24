@@ -138,12 +138,12 @@ struct SessionKeeperTests {
         let (store, keeper) = open()
         let second = try start(keeper.continueRound(of: biology.id), keeper)
         second.correct(1, to: .right)  // the last one of the first sitting
-        #expect(store.history.sessions.map(results) == [[.wrong, .right]])
+        #expect(store.history.sessions.map(results) == [[.wrong, .right], []])  // this sitting has only its time so far
         #expect(store.history.sessions[0].answers[1].corrected)
         second.answer(.wrong)
         second.correct(2, to: .right)  // one of its own
         #expect(store.history.sessions.map(results) == [[.wrong, .right], [.right]])
-        #expect(store.progress.cards.isEmpty)  // nothing counts before the end
+        #expect(store.progress.cards.values.allSatisfy { $0.difficulty == 0.5 })  // the difficulty waits for the end
         second.answer(.right)
         second.send(.finished)
         #expect(biology.cards.map { store.progress.cards[$0.id]?.missed } == [true, false, false, false])
@@ -159,7 +159,28 @@ struct SessionKeeperTests {
         first.answer(.wrong)
         first.send(.left)
         try start(keeper.continueRound(of: biology.id), keeper).correct(0, to: .right)
-        #expect(store.history.sessions.map(results) == [[.wrong, .wrong, .wrong, .wrong], [.right]])
+        #expect(store.history.sessions.map(results) == [[.wrong, .wrong, .wrong, .wrong], [.right], []])
+    }
+
+    /// Practice, and a card met again after flipping back, are sent as `moved` and add no answer. Their time counts.
+    @Test func aSittingWithOnlyPracticeKeepsItsTime() throws {
+        let (store, keeper) = open()
+        let first = try start(keeper.newRound(of: biology.id), keeper)
+        first.answer(.wrong, .right)
+        first.send(.left)
+        let second = try start(keeper.continueRound(of: biology.id), keeper)
+        second.pass(4)
+        second.round.position -= 1  // Previous question: nothing is answered yet
+        second.send(.moved)
+        second.send(.paused)
+        #expect(store.history.sessions.count == 1)
+        second.round.position += 1
+        second.pass(6)
+        second.send(.moved)
+        second.pass(2)
+        second.send(.left)
+        #expect(store.history.sessions.map(\.activeSeconds) == [20, 12])
+        #expect(store.history.sessions.map(results) == [[.wrong, .right], []])
     }
 
     @Test func nothingFollowsTheEnd() throws {
@@ -308,6 +329,81 @@ struct SessionKeeperTests {
         #expect(again.kind == .wholeSet && again.cards.count == 4)
     }
 
+    // MARK: Which answer is the newest
+
+    /// Whether each Biology card is on the missed list. nil: never answered.
+    private func missed(_ store: Store) -> [Bool?] { biology.cards.map { store.progress.cards[$0.id]?.missed } }
+
+    @Test func anOldAnswerDoesNotBringACardBack() throws {
+        let (store, keeper) = open()
+        let whole = try start(keeper.newRound(of: biology.id), keeper)
+        whole.answer(.wrong, .right)
+        whole.send(.left)
+        let picked = try start(keeper.pickedRound(of: [biology.cards[0].id, biology.cards[1].id]), keeper)
+        picked.answer(.right, .wrong)
+        picked.send(.finished)
+        let rest = try start(keeper.continueRound(of: biology.id), keeper)
+        rest.answer(.right, .right)
+        rest.send(.finished)
+        #expect(missed(store) == [false, true, false, false])
+        let difficulty = try #require(store.progress.cards[biology.cards[0].id]?.difficulty)
+        #expect(abs(difficulty - 0.6) < 1e-9)  // both answers count: 0.5 - 0.15 + 0.25
+    }
+
+    /// The corrected answer is stored in an old session, but it was given last. Also when the app was closed after it.
+    @Test func aCorrectionIsNewerThanTheRoundsInBetween() throws {
+        let (_, before) = open()
+        let whole = try start(before.newRound(of: biology.id), before)
+        whole.answer(.wrong)
+        whole.send(.left)
+        let picked = try start(before.pickedRound(of: [biology.cards[0].id]), before)
+        picked.answer(.right)
+        picked.send(.finished)
+        try start(before.continueRound(of: biology.id), before).correct(0, to: .skipped)
+        let (store, keeper) = open()
+        let rest = try start(keeper.continueRound(of: biology.id), keeper)
+        rest.answer(.right, .right, .right)
+        rest.send(.finished)
+        #expect(missed(store) == [true, false, false, false])
+    }
+
+    // MARK: A new round in the place of an open one
+
+    @Test func theAnswersOfAReplacedPlaceCountOnce() throws {
+        let (_, before) = open()
+        let old = try start(before.newRound(of: biology.id), before)
+        old.answer(.wrong, .right, .skipped)
+        old.send(.left)
+        let request = try #require(before.newRound(of: biology.id))
+        #expect(request.missed == [biology.cards[0].id, biology.cards[2].id])
+        #expect(request.difficulty[biology.cards[0].id] == 0.75)
+        #expect(before.store.progress.cards[biology.cards[0].id]?.difficulty == 0.5)  // asking changes nothing
+        _ = try start(request, before)  // and the app closes right here
+
+        let (store, keeper) = open()
+        #expect(store.progress.places.count == 1 && store.progress.places[0].answers.isEmpty)
+        #expect(missed(store) == [true, false, true, nil])
+        #expect(keeper.newRound(of: biology.id)?.difficulty[biology.cards[0].id] == 0.75)
+        let new = try start(keeper.continueRound(of: biology.id), keeper)
+        new.answer(.wrong, .right, .right, .right)
+        new.send(.finished)
+        #expect(store.progress.cards[biology.cards[0].id]?.difficulty == 1)  // 0.5 + 0.25 + 0.25
+        #expect(missed(store) == [true, false, false, false])
+    }
+
+    @Test func onlyThePlaceOfTheSameKindIsReplaced() throws {
+        let (store, keeper) = open()
+        let whole = try start(keeper.newRound(of: biology.id), keeper)
+        whole.answer(.wrong, .wrong)
+        whole.send(.left)
+        var request = try #require(keeper.newRound(of: biology.id))
+        request.kind = .missedOnly  // what the engine does after a nod
+        request.cards.removeAll { !request.missed.contains($0.id) }
+        _ = try start(request, keeper)
+        #expect(store.progress.places.map(\.kind) == [.wholeSet, .missedOnly])
+        #expect(store.progress.cards[biology.cards[0].id]?.difficulty == 0.5)  // the whole set is still open
+    }
+
     // MARK: Picked rounds
 
     @Test func pickedCardsOfOneSet() throws {
@@ -329,8 +425,10 @@ struct SessionKeeperTests {
         #expect(store.sets.allSatisfy { $0.lastStudied == outside.date })
         #expect(store.appState.currentSet == history.id)
         sitting.answer(.wrong)
-        #expect(store.progress.places.isEmpty && store.progress.cards.isEmpty)
+        #expect(store.progress.cards[picked[0]]?.difficulty == 0.75)  // at once, because no place can bring it back
+        sitting.send(.paused)
         sitting.send(.left)  // leaving ends it and keeps the answers
+        #expect(store.progress.cards[picked[0]]?.difficulty == 0.75)  // counted once
         #expect(store.progress.places.isEmpty)
         #expect(store.progress.cards[picked[0]]?.missed == true && store.progress.cards.count == 1)
         #expect(store.history.sessions.map(results) == [[.wrong]] && store.history.finished.isEmpty)
@@ -418,7 +516,7 @@ struct SessionKeeperTests {
         let second = try start(keeper.continueRound(of: biology.id), keeper)
         #expect(second.round.position == 2 && second.round.answers.count == 2)
         second.correct(1, to: .skipped)  // its record is gone, and stays gone
-        #expect(store.history.sessions.isEmpty)
+        #expect(store.history.sessions.map(results) == [[]])
         second.answer(.right, .right)
         second.send(.finished)
         #expect(store.history.sessions.map(results) == [[.right, .right]])

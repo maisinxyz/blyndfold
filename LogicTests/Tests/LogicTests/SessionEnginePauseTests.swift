@@ -12,9 +12,9 @@ struct SessionEnginePauseTests {
         let bench = Bench()
         bench.stand(kind, in: phase)
         let old = bench.state.question
-        #expect(bench.after { bench.engine.pause(.interruption) } == "pause > paused")
+        #expect(bench.after { bench.engine.pause(.button) } == "pause > paused")
         #expect(!bench.voice.isReading && bench.clock.running == 0)
-        #expect(bench.vibration.felt.last == "stop")
+        #expect(bench.vibration.felt.last == "stop" && bench.sounds.calls.suffix(2) == ["stop", "pause"])
         #expect(bench.keeper.events.last == "paused" && bench.last.position == 1)
         #expect(bench.after { bench.engine.resume() } == "playAgain, say Q2 > question")
         #expect(bench.state.question != old && bench.state.litOption == nil && bench.state.toConfirm == nil)
@@ -36,15 +36,18 @@ struct SessionEnginePauseTests {
         bench.engine.tapAnswer(0)
         #expect(bench.keeper.events == ["started", "right", "finished"])  // saved before the feedback ends
         bench.engine.pause(.button)
-        #expect(bench.after { bench.engine.resume() } == "playAgain, setFinished > finished")
+        #expect(bench.after { bench.engine.resume() } == "setFinished > finished")
         #expect(bench.keeper.events == ["started", "right", "finished"])
     }
 
     @Test(arguments: [PauseCause.button, .back, .stemPress, .airPodOut, .headphonesLost, .leftApp, .interruption, .inputLost])
     func everyCause(cause: PauseCause) {
+        // Left the app, or only the phone speaker may be left, or a call has the sound.
+        let silent: [PauseCause] = [.leftApp, .headphonesLost, .interruption]
         let bench = Bench()
         bench.stand(.trueFalse, in: .window)
-        #expect(bench.after { bench.engine.pause(cause) } == (cause == .leftApp ? " > paused" : "pause > paused"))
+        #expect(bench.after { bench.engine.pause(cause) } == (silent.contains(cause) ? " > paused" : "pause > paused"))
+        #expect(bench.sounds.calls.contains("stop") && bench.vibration.felt.last == "stop")
         #expect(bench.state.pauseCause == cause)
         #expect(bench.state.showsExitCard == (cause == .back))
     }
@@ -97,7 +100,7 @@ struct SessionEnginePauseTests {
     @Test func lateReportsOfOldTextsDoNothing() {
         let bench = Bench()
         bench.stand(.multipleChoice, in: .question)
-        bench.engine.repeatQuestion()  // the same question, the same words
+        bench.engine.stemPress(3)  // the same question, the same words
         #expect(bench.after { bench.voice.deliverLate() } == " > question")
         bench.engine.skip()
         #expect(bench.after { bench.voice.deliverLate() } == " > question")
@@ -132,7 +135,7 @@ struct SessionEnginePauseTests {
         bench.engine.permissionBox(isOpen: false); note()
         bench.engine.skip(); note()
         #expect(Set(ids).count == 6)
-        bench.engine.repeatQuestion()
+        bench.engine.stemPress(3)
         #expect(bench.state.question == ids[5])
     }
 
@@ -149,7 +152,7 @@ struct SessionEnginePauseTests {
         bench.head(.nod, confidence: 0.1)
         #expect(bench.after { bench.engine.mode = .airPods } == "answerNow > window")  // the check is dropped
         #expect(bench.state.toConfirm == nil)
-        bench.engine.repeatQuestion()
+        bench.engine.stemPress(3)
         old = bench.state.question
         #expect(bench.after { bench.engine.mode = .manual } == " > question")  // it goes on reading
         #expect(bench.voice.isReading && bench.state.question != old)
@@ -180,6 +183,7 @@ struct SessionEnginePauseTests {
         bench.stand(kind, in: phase)
         #expect(bench.after { bench.engine.permissionBox(isOpen: true) } == " > permissionBox")
         #expect(!bench.voice.isReading && bench.clock.running == 0)
+        #expect(bench.vibration.felt.last == "stop" && bench.sounds.calls.last == "stop")
         #expect(bench.after { bench.engine.pause(.leftApp) } == " > permissionBox")  // it is not leaving the app
         #expect(bench.after { bench.engine.permissionBox(isOpen: false) } == "say Q2 > question")
         #expect(!bench.keeper.events.contains("paused"))

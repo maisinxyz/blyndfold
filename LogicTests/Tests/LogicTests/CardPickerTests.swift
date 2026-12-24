@@ -131,7 +131,7 @@ struct CardPickerTests {
         var gaps = Set<Int>()
         for seed in seeds {
             var picker = picker(seed)
-            let after = picker.afterAnswer(result, at: 4, in: queue)
+            let after = picker.afterAnswer(result, at: 4, in: queue, difficulty: [:])
             let practice = practice(of: queue[4].card, in: after)
             #expect(after.count == 16 && practice.count == 1)
             gaps.insert(practice[0] - 4 - 1)
@@ -143,7 +143,7 @@ struct CardPickerTests {
     @Test func aRightCardDoesNotComeBack() {
         let queue = queue(cards(15))
         var picker = picker(1)
-        #expect(picker.afterAnswer(.right, at: 4, in: queue).count == 15)
+        #expect(picker.afterAnswer(.right, at: 4, in: queue, difficulty: [:]).count == 15)
     }
 
     @Test func practiceComesBackOnceMoreWhenWrong() {
@@ -151,14 +151,14 @@ struct CardPickerTests {
         let card = start[0].card
         for seed in seeds {
             var picker = picker(seed)
-            let first = picker.afterAnswer(.wrong, at: 0, in: start)
+            let first = picker.afterAnswer(.wrong, at: 0, in: start, difficulty: [:])
             let turn = practice(of: card, in: first)[0]
-            #expect(picker.afterAnswer(.right, at: turn, in: first).count == 21)
-            #expect(picker.afterAnswer(.skipped, at: turn, in: first).count == 21)
-            let second = picker.afterAnswer(.wrong, at: turn, in: first)
+            #expect(picker.afterAnswer(.right, at: turn, in: first, difficulty: [:]).count == 21)
+            #expect(picker.afterAnswer(.skipped, at: turn, in: first, difficulty: [:]).count == 21)
+            let second = picker.afterAnswer(.wrong, at: turn, in: first, difficulty: [:])
             let turns = practice(of: card, in: second)
             #expect(turns.count == 2 && (3...5).contains(turns[1] - turns[0] - 1))
-            #expect(picker.afterAnswer(.wrong, at: turns[1], in: second).count == 22)
+            #expect(picker.afterAnswer(.wrong, at: turns[1], in: second, difficulty: [:]).count == 22)
         }
     }
 
@@ -167,9 +167,9 @@ struct CardPickerTests {
         for seed in seeds {
             var picker = picker(seed)
             // With 3 left it would stand behind the last new card, where the round is over.
-            for position in 6...9 { #expect(picker.afterAnswer(.wrong, at: position, in: queue).count == 10) }
-            #expect(practice(of: queue[5].card, in: picker.afterAnswer(.wrong, at: 5, in: queue)) == [9])
-            #expect([8, 9].contains(practice(of: queue[4].card, in: picker.afterAnswer(.wrong, at: 4, in: queue)).first))
+            for position in 6...9 { #expect(picker.afterAnswer(.wrong, at: position, in: queue, difficulty: [:]).count == 10) }
+            #expect(practice(of: queue[5].card, in: picker.afterAnswer(.wrong, at: 5, in: queue, difficulty: [:])) == [9])
+            #expect([8, 9].contains(practice(of: queue[4].card, in: picker.afterAnswer(.wrong, at: 4, in: queue, difficulty: [:])).first))
         }
     }
 
@@ -178,16 +178,16 @@ struct CardPickerTests {
         let card = start[0].card
         for seed in seeds {
             var picker = picker(seed)
-            var queue = picker.afterAnswer(.wrong, at: 0, in: start)
-            queue = picker.afterAnswer(.skipped, at: 0, in: queue)
+            var queue = picker.afterAnswer(.wrong, at: 0, in: start, difficulty: [:])
+            queue = picker.afterAnswer(.skipped, at: 0, in: queue, difficulty: [:])
             #expect(practice(of: card, in: queue).count == 1)
-            #expect(picker.afterAnswer(.right, at: 0, in: queue).map(\.card) == start.map(\.card))
+            #expect(picker.afterAnswer(.right, at: 0, in: queue, difficulty: [:]).map(\.card) == start.map(\.card))
             // The same for a practice turn. It still may come back only twice in all.
             let turn = practice(of: card, in: queue)[0]
-            queue = picker.afterAnswer(.wrong, at: turn, in: queue)
-            queue = picker.afterAnswer(.wrong, at: turn, in: queue)
+            queue = picker.afterAnswer(.wrong, at: turn, in: queue, difficulty: [:])
+            queue = picker.afterAnswer(.wrong, at: turn, in: queue, difficulty: [:])
             #expect(practice(of: card, in: queue).count == 2)
-            #expect(practice(of: card, in: picker.afterAnswer(.right, at: turn, in: queue)) == [turn])
+            #expect(practice(of: card, in: picker.afterAnswer(.right, at: turn, in: queue, difficulty: [:])) == [turn])
         }
     }
 
@@ -199,7 +199,7 @@ struct CardPickerTests {
             for position in 0..<4 {
                 var picker = picker(seed), before = start
                 before[position].usedPrevious = true
-                let after = picker.afterAnswer(.wrong, at: position, in: before)
+                let after = picker.afterAnswer(.wrong, at: position, in: before, difficulty: [:])
                 let turn = after[practice(of: start[position].card, in: after)[0]]
                 #expect(turn.shownAnswers.sorted() == start[position].shownAnswers.sorted())
                 #expect(!turn.usedPrevious)
@@ -213,7 +213,7 @@ struct CardPickerTests {
     @Test func aBrokenPositionChangesNothing() {
         let queue = queue(cards(5))
         var picker = picker(1)
-        for position in [-1, 5, 99] { #expect(picker.afterAnswer(.wrong, at: position, in: queue).count == 5) }
+        for position in [-1, 5, 99] { #expect(picker.afterAnswer(.wrong, at: position, in: queue, difficulty: [:]).count == 5) }
     }
 
     /// Plays whole rounds with random answers, and corrects some of them.
@@ -231,7 +231,7 @@ struct CardPickerTests {
                 }
                 for _ in 0..<Int.random(in: 1...2, using: &random) {
                     let result = [Logic.Result.right, .wrong, .wrong, .skipped].randomElement(using: &random)!
-                    queue = picker.afterAnswer(result, at: position, in: queue)
+                    queue = picker.afterAnswer(result, at: position, in: queue, difficulty: [:])
                 }
                 if !turn.isPractice { answers.append(answer(turn.card)) }
                 #expect(queue[...position].map(\.card) == played)
@@ -245,12 +245,92 @@ struct CardPickerTests {
         }
     }
 
+    // MARK: Practice and hard cards
+
+    /// Where a third hard turn in a row plays while an easier one still waits.
+    private func breaks(_ queue: [QueuedCard], hard: Set<UUID>) -> [Int] {
+        queue.indices.dropFirst(2).filter { index in
+            queue[index - 2...index].allSatisfy { hard.contains($0.card) } && queue[index...].contains { !hard.contains($0.card) }
+        }
+    }
+
+    /// The case the check found: Q2, Q5 and the practice of Q4 stood next to each other.
+    @Test func practiceMakesNoThirdHardCardInARow() {
+        let cards = cards(8), hardOnes = [0, 2, 3, 5]  // H e H H e H e e
+        let hard = Set(hardOnes.map { cards[$0].id }), start = queue(cards)
+        for seed in seeds {
+            var picker = picker(seed)
+            let after = picker.afterAnswer(.wrong, at: 0, in: start, difficulty: Dictionary(uniqueKeysWithValues: hard.map { ($0, 0.9) }))
+            #expect(breaks(after, hard: hard).isEmpty, "seed \(seed)")
+            #expect((4...6).contains(practice(of: cards[0].id, in: after)[0]))
+        }
+    }
+
+    @Test func cardsMoveOnlyWhenNoPlaceFits() {
+        // H e e e e e H e: the practice of card 0 fits everywhere.
+        let cards = cards(8), hard = [cards[0].id: 0.9, cards[6].id: 0.9]
+        for seed in seeds {
+            var picker = picker(seed)
+            let after = picker.afterAnswer(.wrong, at: 0, in: queue(cards), difficulty: hard)
+            #expect(after.filter { !$0.isPractice }.map(\.card) == cards.map(\.id))
+        }
+    }
+
+    @Test func takingPracticeOutLeavesNoLongRun() {
+        // The easy practice of card 0 stood between hard cards: e H H e(practice) H H e.
+        let cards = cards(6), hard = Set([1, 2, 3, 4].map { cards[$0].id })
+        var queue = queue(cards)
+        var waiting = queue[0]
+        waiting.isPractice = true
+        queue.insert(waiting, at: 3)
+        var picker = picker(1)
+        let after = picker.afterAnswer(.right, at: 0, in: queue, difficulty: Dictionary(uniqueKeysWithValues: hard.map { ($0, 0.9) }))
+        #expect(after.count == 6 && breaks(after, hard: hard).isEmpty)
+    }
+
+    /// Plays whole rounds with hard cards and corrections. One round in three has only wrong answers.
+    @Test func wholeRoundsKeepTheHardRuleToo() {
+        for seed in UInt64(1)...1000 {
+            var random = Seeded(state: seed &* 7919), picker = picker(seed)
+            let cards = cards(Int.random(in: 4...30, using: &random))
+            let hard = Set(cards.prefix(Int.random(in: 0...cards.count, using: &random)).map(\.id))
+            let difficulty = Dictionary(uniqueKeysWithValues: cards.map { ($0.id, hard.contains($0.id) ? 0.9 : 0.2) })
+            var queue = picker.queue(for: cards, inSetOrder: false, difficulty: difficulty, optionCount: 3)
+            var lastTurn: [UUID: Int] = [:], practiceTurns: [UUID: Int] = [:], position = 0
+            while position < queue.count {
+                let turn = queue[position], played = queue[...position].map(\.card)
+                if turn.isPractice {
+                    #expect((3...5).contains(position - lastTurn[turn.card]! - 1), "seed \(seed)")
+                    practiceTurns[turn.card, default: 0] += 1
+                }
+                for time in 0..<Int.random(in: 1...3, using: &random) {
+                    let result = seed % 3 == 0 ? Logic.Result.wrong : [.right, .wrong, .skipped].randomElement(using: &random)!
+                    let next = queue.dropFirst(position + 1).first?.card
+                    queue = picker.afterAnswer(result, at: position, in: queue, difficulty: difficulty)
+                    if time > 0 { #expect(queue.dropFirst(position + 1).first?.card == next) }
+                }
+                #expect(queue[...position].map(\.card) == played && !queue.last!.isPractice)
+                lastTurn[turn.card] = position
+                position += 1
+            }
+            #expect(practiceTurns.values.allSatisfy { $0 <= 2 })
+            #expect(queue.filter { !$0.isPractice }.count == cards.count)
+            #expect(Set(queue.map(\.card)) == Set(cards.map(\.id)))
+            // The rule only gives way to "practice after 3 to 5 others": three practice turns that cannot move,
+            // or no easier new card left to put between, only easier practice.
+            for index in breaks(queue, hard: hard) {
+                let isEasierNewLeft = queue[index...].contains { !$0.isPractice && !hard.contains($0.card) }
+                #expect(!isEasierNewLeft || queue[index - 2...index].allSatisfy(\.isPractice), "seed \(seed)")
+            }
+        }
+    }
+
     // MARK: A saved place
 
     @Test func aPlaceThatFitsStaysAsItIs() {
         let cards = [card(), card(.trueFalse), card(.thisOrThat), card(.flashcard)] + cards(8)
         var picker = picker(1)
-        let queue = picker.afterAnswer(.wrong, at: 0, in: queue(cards))
+        let queue = picker.afterAnswer(.wrong, at: 0, in: queue(cards), difficulty: [:])
         var edited = cards
         edited[0].prompt = "Better words"
         // The option setting changed too. That counts from the next round on.
@@ -263,7 +343,7 @@ struct CardPickerTests {
     @Test func deletedCardsLeaveThePlace() {
         let cards = cards(12)
         var picker = picker(1)
-        let queue = picker.afterAnswer(.wrong, at: 0, in: queue(cards))
+        let queue = picker.afterAnswer(.wrong, at: 0, in: queue(cards), difficulty: [:])
         let saved = place(queue, at: 3, answers: cards.prefix(3).map { answer($0.id) })
         // Card 0 was played and has practice waiting. Card 3 is the next one.
         let repaired = picker.repaired(saved, cards: cards.filter { $0.id != cards[0].id && $0.id != cards[3].id }, optionCount: 3)
@@ -277,7 +357,7 @@ struct CardPickerTests {
     @Test func practiceWithNoNewCardAfterItIsDropped() {
         let cards = cards(5)
         var picker = picker(1)
-        let queue = picker.afterAnswer(.wrong, at: 0, in: queue(cards))  // practice waits at 4, the last new card at 5
+        let queue = picker.afterAnswer(.wrong, at: 0, in: queue(cards), difficulty: [:])  // practice waits at 4, the last new card at 5
         let repaired = picker.repaired(place(queue, at: 4), cards: Array(cards.prefix(4)), optionCount: 3)
         #expect(repaired.position == 4 && repaired.queue.count == 4)
     }
@@ -310,5 +390,11 @@ struct CardPickerTests {
         #expect(repaired.queue.map(\.card) == cards.map(\.id))
         #expect(repaired.position == 5 && repaired.answers.map(\.result) == [.wrong] && repaired.activeSeconds == 0)
         #expect(Set(repaired.queue[1].shownAnswers).count == 3)
+        broken.activeSeconds = 1e300
+        #expect(picker.repaired(broken, cards: cards, optionCount: 3).activeSeconds == 86_400)
+        for position in [Int.min, Int.max] {
+            #expect((0...5).contains(picker.repaired(place(queue, at: position), cards: cards, optionCount: 3).position))
+            #expect(picker.afterAnswer(.wrong, at: position, in: queue, difficulty: [:]).count == 5)
+        }
     }
 }

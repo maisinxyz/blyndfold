@@ -14,6 +14,7 @@ struct LocalDay: Hashable, Comparable {
 
     /// nil if this is not the name of a real day.
     init?(name: String) {
+        guard name.utf8.count == 10 else { return nil }  // a damaged year can be too big to count with
         let numbers = name.split(separator: "-").compactMap { Int($0) }
         guard numbers.count == 3 else { return nil }
         self.init(parts: DateComponents(year: numbers[0], month: numbers[1], day: numbers[2]))
@@ -50,6 +51,12 @@ struct LocalDay: Hashable, Comparable {
 
 struct StudyDaysSettings {
     var secondsForStreak = 300.0  // a day counts after five active minutes (D-150)
+    var longestSession = 86_400.0  // one day. More than that is a damaged number
+}
+
+extension Double {
+    /// Study time from a file, made safe to add up and to show: a damaged number would crash the app (engineering-spec 4.3).
+    var asStudySeconds: Double { self > 0 ? min(self, StudyDaysSettings().longestSession) : 0 }
 }
 
 /// Study time and streak, from the saved sessions (engineering-spec 3.9).
@@ -61,7 +68,7 @@ struct StudyDays {
     init(sessions: [SessionRecord], finished: Set<UUID>, settings: StudyDaysSettings = StudyDaysSettings()) {
         for session in sessions {
             guard let day = LocalDay(name: session.day) else { continue }  // a broken file must not crash the app
-            seconds[day, default: 0] += max(0, session.activeSeconds)
+            seconds[day, default: 0] += session.activeSeconds.asStudySeconds
             if finished.contains(session.id) { counted.insert(day) }
         }
         counted.formUnion(seconds.filter { $0.value >= settings.secondsForStreak }.keys)

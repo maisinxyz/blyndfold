@@ -4,13 +4,10 @@ import Foundation
 extension SessionEngine {
     // MARK: Starting
 
-    /// MODULE 6: flashcards are left out until the app can listen. See also SessionRound.
-    private func playable(_ cards: [Card]) -> [Card] { cards.filter { $0.kind != .flashcard } }
-
     func begin(_ new: RoundRequest) {
         guard state.phase == .idle || state.phase == .finished else { return }
         var new = new
-        new.cards = playable(new.cards)
+        new.cards = new.cards.filter(SessionRound.canBeAsked)
         guard !new.cards.isEmpty || new.place != nil else { return }
         hush()
         round = nil
@@ -47,14 +44,15 @@ extension SessionEngine {
 
     private func play(_ request: RoundRequest) {
         self.request = nil
+        state.roundKind = request.kind
         if let old = request.place {
             let place = picker.repaired(old, cards: request.cards, optionCount: request.optionCount)
-            round = SessionRound(set: request.set, kind: request.kind, cards: request.cards, queue: place.queue,
-                                 position: place.position, answers: place.answers, seconds: place.activeSeconds)
+            round = SessionRound(set: request.set, kind: request.kind, cards: request.cards, difficulty: request.difficulty,
+                                 queue: place.queue, position: place.position, answers: place.answers, seconds: place.activeSeconds)
         } else {
             let queue = picker.queue(for: request.cards, inSetOrder: request.inSetOrder, difficulty: request.difficulty,
                                      optionCount: request.optionCount)
-            round = SessionRound(set: request.set, kind: request.kind, cards: request.cards, queue: queue)
+            round = SessionRound(set: request.set, kind: request.kind, cards: request.cards, difficulty: request.difficulty, queue: queue)
         }
         save(.started)
         showProgress()

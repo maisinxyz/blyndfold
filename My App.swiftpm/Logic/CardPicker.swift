@@ -29,25 +29,49 @@ struct CardPicker: CardPicking {
     mutating func queue(for cards: [Card], inSetOrder: Bool, difficulty: [UUID: Double], optionCount: Int) -> [QueuedCard] {
         var seen = Set<UUID>()
         var order = cards.filter { seen.insert($0.id).inserted }
-        if !inSetOrder { order = spaced(order.shuffled(using: &random), difficulty: difficulty) }
-        return order.map { card in
+        if !inSetOrder { order.shuffle(using: &random) }
+        let queue = order.map { card in
             QueuedCard(card: card.id, isPractice: false, shownAnswers: shownAnswers(of: card, optionCount: optionCount),
                        termFirst: Bool.random(using: &random), usedPrevious: false)
         }
+        return inSetOrder ? queue : spaced(queue, difficulty: difficulty)
     }
 
-    /// Takes the cards one by one. After two hard ones, the next easier one goes first, as long as there is one.
-    private func spaced(_ cards: [Card], difficulty: [UUID: Double]) -> [Card] {
-        func isHard(_ card: Card) -> Bool { difficulty[card.id, default: settings.difficultyStart] > settings.hardOver }
-        var waiting = cards, order: [Card] = [], hardRun = 0
-        while !waiting.isEmpty {
-            let easier = hardRun >= settings.hardInARow ? waiting.firstIndex { !isHard($0) } : nil
-            let next = waiting.remove(at: easier ?? 0)
-            hardRun = isHard(next) ? hardRun + 1 : 0
-            order.append(next)
+    // MARK: Hard cards
+
+    private func isHard(_ turn: QueuedCard, _ difficulty: [UUID: Double]) -> Bool {
+        difficulty[turn.card, default: settings.difficultyStart] > settings.hardOver
+    }
+
+    /// Fills the queue place by place. Practice keeps its place. Every other place gets the next new card, or the next easier one
+    /// if a hard card would make a run of more than two there. A queue that is fine comes back as it was.
+    private func spaced(_ waiting: [QueuedCard], after played: [QueuedCard] = [], difficulty: [UUID: Double]) -> [QueuedCard] {
+        var new = waiting.filter { !$0.isPractice }, order = waiting
+        var run = played.reversed().prefix { isHard($0, difficulty) }.count
+        for place in waiting.indices {
+            if !waiting[place].isPractice {
+                // Hard practice right behind this place belongs to the same run.
+                let behind = waiting[(place + 1)...].prefix { $0.isPractice && isHard($0, difficulty) }.count
+                let easier = run + 1 + behind > settings.hardInARow ? new.firstIndex { !isHard($0, difficulty) } : nil
+                order[place] = new.remove(at: easier ?? 0)
+            }
+            run = isHard(order[place], difficulty) ? run + 1 : 0
         }
         return order
     }
+
+    /// How often a hard card would play after two others while an easier one still waits.
+    private func hardRuleBreaks(in waiting: [QueuedCard], after played: [QueuedCard], difficulty: [UUID: Double]) -> Int {
+        guard let lastEasier = waiting.lastIndex(where: { !isHard($0, difficulty) }) else { return 0 }
+        var run = played.reversed().prefix { isHard($0, difficulty) }.count, breaks = 0
+        for turn in waiting[...lastEasier] {
+            run = isHard(turn, difficulty) ? run + 1 : 0
+            if run > settings.hardInARow { breaks += 1 }
+        }
+        return breaks
+    }
+
+    // MARK: Shown answers
 
     private mutating func shownAnswers(of card: Card, optionCount: Int) -> [String] {
         switch card.kind {
@@ -63,32 +87,43 @@ struct CardPicker: CardPicking {
 
     // MARK: Practice
 
-    mutating func afterAnswer(_ result: Result, at position: Int, in queue: [QueuedCard]) -> [QueuedCard] {
+    mutating func afterAnswer(_ result: Result, at position: Int, in queue: [QueuedCard], difficulty: [UUID: Double]) -> [QueuedCard] {
         guard queue.indices.contains(position) else { return queue }
         let turn = queue[position]
-        let played = queue[...position]
-        var waiting = queue[(position + 1)...].filter { !($0.isPractice && $0.card == turn.card) }
+        let played = Array(queue[...position])
+        let waiting = queue[(position + 1)...].filter { !($0.isPractice && $0.card == turn.card) }
 
         let comesBack = result == .wrong || (result == .skipped && !turn.isPractice)
         let turns = played.filter { $0.isPractice && $0.card == turn.card }.count
-        if comesBack, turns < settings.practiceTurns, let gap = practiceGap(played: played, waiting: waiting) {
-            var practice = turn
-            practice.isPractice = true
-            practice.usedPrevious = false
-            practice.termFirst = Bool.random(using: &random)
-            if practice.shownAnswers != Self.trueFalseAnswers { practice.shownAnswers.shuffle(using: &random) }
-            waiting.insert(practice, at: gap)
+        guard comesBack, turns < settings.practiceTurns, let gaps = practiceGaps(played: played, waiting: waiting) else {
+            // Taking practice out can bring hard cards together.
+            return played + spaced(waiting, after: played, difficulty: difficulty)
         }
-        return played + waiting
+        var practice = turn
+        practice.isPractice = true
+        practice.usedPrevious = false
+        practice.termFirst = Bool.random(using: &random)
+        if practice.shownAnswers != Self.trueFalseAnswers { practice.shownAnswers.shuffle(using: &random) }
+
+        let choices = gaps.map { gap in Array(waiting[..<gap]) + [practice] + waiting[gap...] }
+        func breaks(_ waiting: [QueuedCard]) -> Int { hardRuleBreaks(in: waiting, after: played, difficulty: difficulty) }
+        // First the places where nothing has to move. Else new cards change places, and the place with the fewest breaks wins.
+        // A break can stay, near the end: coming back after 3 to 5 others goes before the hard rule.
+        if let fitting = choices.filter({ breaks($0) == 0 }).randomElement(using: &random) { return played + fitting }
+        let moved = choices.map { spaced($0, after: played, difficulty: difficulty) }
+        let fewest = moved.map(breaks).min()
+        return played + (moved.filter { breaks($0) == fewest }.randomElement(using: &random) ?? waiting)
     }
 
-    /// How many waiting cards play before the practice. nil if too few are left.
-    private mutating func practiceGap(played: ArraySlice<QueuedCard>, waiting: [QueuedCard]) -> Int? {
+    /// How many waiting cards can play before the practice. nil if too few are left.
+    /// Example: the practice of A already waits with 5 cards before it, the most allowed. One more in front of A would make it 6,
+    /// so the practice of B goes behind A.
+    private func practiceGaps(played: [QueuedCard], waiting: [QueuedCard]) -> ClosedRange<Int>? {
         // The round ends after the last new card, so practice must stand before it.
         guard let lastNew = waiting.lastIndex(where: { !$0.isPractice }), lastNew >= settings.practiceAfter.lowerBound else { return nil }
         let latest = min(settings.practiceAfter.upperBound, lastNew)
-        // Practice that already waits as long as it may is not pushed back further.
         let order = played + waiting
+        // The last practice that already has the most cards before it.
         let full = waiting.indices.last { index in
             guard waiting[index].isPractice else { return false }
             let turn = played.count + index
@@ -96,7 +131,7 @@ struct CardPicker: CardPicking {
             return turn - before - 1 >= settings.practiceAfter.upperBound
         }
         let earliest = max(settings.practiceAfter.lowerBound, full.map { $0 + 1 } ?? 0)
-        return Int.random(in: min(earliest, latest)...latest, using: &random)
+        return min(earliest, latest)...latest
     }
 
     // MARK: A saved place
@@ -117,7 +152,7 @@ struct CardPicker: CardPicking {
         place.queue = queue
         place.position = position
         place.answers = place.answers.filter { cardOf[$0.card] != nil && answered.insert($0.card).inserted }
-        place.activeSeconds = max(0, place.activeSeconds)
+        place.activeSeconds = place.activeSeconds.asStudySeconds
         return place
     }
 

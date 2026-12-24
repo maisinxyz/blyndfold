@@ -53,7 +53,6 @@ struct SessionEngineStateTests {
         for presses in 1...3 { expectIgnored(bench, "\(presses) presses") { bench.engine.stemPress(presses) } }
         expectIgnored(bench, "skip") { bench.engine.skip() }
         expectIgnored(bench, "tap") { bench.engine.tapAnswer(0) }
-        expectIgnored(bench, "repeat") { bench.engine.repeatQuestion() }
     }
 
     // MARK: question
@@ -89,8 +88,6 @@ struct SessionEngineStateTests {
         #expect(bench.after { bench.engine.stemPress(2) } == "say Q3 > question")
         bench = standing(.multipleChoice, phase)
         #expect(bench.after { bench.engine.stemPress(3) } == "gotIt, say Q2 > question")
-        bench = standing(.multipleChoice, phase)
-        #expect(bench.after { bench.engine.repeatQuestion() } == "gotIt, say Q2 > question")
         bench = standing(.multipleChoice, phase)
         expectIgnored(bench, "4 presses") { bench.engine.stemPress(4) }
         #expect(bench.after { bench.engine.back() } == "pause > paused")
@@ -221,7 +218,7 @@ struct SessionEngineStateTests {
         for gesture in Self.all { expectIgnored(bench, "\(gesture)") { bench.head(gesture) } }
         expectIgnored(bench, "buttons") {
             let engine = bench.engine
-            engine.pause(.button); engine.back(); engine.resume(); engine.exit(); engine.skip(); engine.repeatQuestion()
+            engine.pause(.button); engine.back(); engine.resume(); engine.exit(); engine.skip()
             engine.tapAnswer(0); engine.confirm(true); engine.chooseScope(onlyMissed: true); engine.stemPress(1)
             engine.studyAgain(); engine.studyMissed(); engine.permissionBox(isOpen: true); engine.permissionBox(isOpen: false)
         }
