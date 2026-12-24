@@ -147,4 +147,58 @@ struct DeletingSetsTests {
         open().store.bringBack([biology, history])
         #expect(try folder.names().isEmpty)
     }
+
+    // MARK: The disk
+
+    /// All files as they are now, but not the ones that block sets.json.
+    private func files() throws -> [String: String] {
+        let names = try folder.names().filter { !$0.hasPrefix("sets.json") }
+        return try Dictionary(uniqueKeysWithValues: names.map { ($0, try folder.text($0)) })
+    }
+
+    /// Biology is there and was played, History and the folder are gone. Then sets.json cannot be written.
+    private func expectNothingChanges(_ app: SetsApp) throws {
+        let before = try files()
+        #expect(!app.store.deleteSet(biology.id))
+        #expect(!app.store.bringBack([biology, history]))
+        #expect(app.store.sets.map(\.id) == [biology.id] && app.store.folders.isEmpty)
+        #expect(app.store.progress.places.map(\.set) == [biology.id] && app.store.progress.cards.count == 1)
+        #expect(app.store.drafts.map(\.editing) == [biology.id] && app.store.appState.currentSet == biology.id)
+        #expect(try files() == before)
+        // Nothing to do is no failure.
+        #expect(app.store.deleteSet(UUID()) && app.store.bringBack([biology]))
+    }
+    private func prepare(_ app: SetsApp) throws {
+        try app.play(biology.id, false)
+        app.store.drafts = [Draft(editing: biology)]
+        #expect(app.store.deleteSet(history.id))
+        app.store.folders = []
+    }
+    private func expectItWorks(_ app: SetsApp) {
+        #expect(app.store.deleteSet(biology.id) && app.store.bringBack([history]))
+        let store = open().store
+        #expect(store.sets.map(\.id) == [history.id] && store.folders.map(\.id) == [Folder.premade])
+        #expect(store.progress.cards.isEmpty && store.drafts.isEmpty && store.appState.currentSet == nil)
+    }
+
+    @Test func aFailedWriteChangesNothingAndALaterOneWorks() throws {
+        let app = open()
+        try prepare(app)
+        try folder.block("sets.json.new")
+        try expectNothingChanges(app)
+        try folder.unblock("sets.json.new")
+        expectItWorks(app)
+    }
+
+    @Test func setsThatCouldNotBeOpenedStayUntilTheNextStart() throws {
+        try prepare(open())
+        let sets = try folder.text("sets.json")
+        try folder.unblock("sets.json")  // only removes the file
+        try folder.block("sets.json")    // it cannot be opened, and not be kept aside either
+        // Without the file the app shows the starter sets. Here that is only Biology.
+        try expectNothingChanges(SetsApp(folder, [biology], clock))
+        try folder.unblock("sets.json")
+        try folder.write(sets, to: "sets.json")
+        expectItWorks(open())
+    }
 }

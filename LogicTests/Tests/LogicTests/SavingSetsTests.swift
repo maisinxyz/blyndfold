@@ -285,6 +285,97 @@ struct SavingSetsTests {
         #expect(app.store.progress.cards.keys.sorted { $0.uuidString < $1.uuidString } == [ids[0]])
     }
 
+    /// The set was written, but its draft is still there. The two sets may share no card, or they would share its difficulty.
+    @Test func aNewSetSavedTwiceSharesNoCards() throws {
+        let draft = newDraft(draftCard("Water is wet.", "true", kind: .trueFalse), draftCard("Osmosis", "Water moving"))
+        do {
+            let app = open()
+            app.store.drafts = [draft]
+            let old = try folder.text("draft.json")
+            _ = app.store.save(draft, now: now)
+            try folder.write(old, to: "draft.json")
+        }
+        let app = open()
+        var again = try #require(app.store.drafts.first)
+        again.cards.append(draftCard("Cell", "The smallest unit of life"))
+        _ = app.store.save(again, now: now)
+        let sets = open().store.sets.suffix(2).map(\.cards)
+        #expect(sets.map { $0.map(\.prompt) } == [["Water is wet.", "Osmosis"], ["Water is wet.", "Osmosis", "Cell"]])
+        #expect(sets.first?.map(\.id) == draft.cards.map(\.id))
+        #expect(Set(sets.joined().map(\.id)).count == 5)
+        #expect(sets.last?.last?.id == again.cards.last?.id)  // a card in no other set keeps its id
+    }
+
+    // MARK: The disk
+
+    /// A new set and an edit, both while sets.json cannot be written.
+    private func expectNothingIsLost(_ app: SetsApp, _ kind: FileProblem) throws {
+        var edited = Draft(editing: biology)
+        edited.name = "Changed"
+        edited.cards.removeFirst()
+        let new = newDraft(draftCard("Osmosis", "Water moving"))
+        app.store.drafts = [new, edited]
+        let progress = try folder.text("progress.json"), drafts = try folder.text("draft.json")
+        for draft in [new, edited] {
+            #expect(app.store.save(draft, now: now) == .notSaved)
+            #expect(app.store.sets.map(\.name) == ["Biology", "History"] && app.store.sets[0].cards.count == 4)
+            #expect(app.store.drafts.count == 2)
+            #expect(try folder.text("progress.json") == progress && folder.text("draft.json") == drafts)
+            #expect(app.store.problems.map(\.kind) == [kind] && app.store.problems.map(\.file) == ["Your sets"])
+        }
+    }
+
+    @Test func aFailedWriteIsNoSaveAndALaterOneWorks() throws {
+        let app = open()
+        try app.play(biology.id, false, true)
+        let sets = try folder.text("sets.json")
+        try folder.block("sets.json.new")
+        try expectNothingIsLost(app, .notSaved)
+        #expect(try folder.text("sets.json") == sets)
+
+        try folder.unblock("sets.json.new")
+        for draft in app.store.drafts {
+            guard case .saved = app.store.save(draft, now: now) else {
+                Issue.record("not saved")
+                return
+            }
+        }
+        #expect(app.store.problems.isEmpty)
+        let again = open()
+        #expect(again.store.sets.map(\.name) == ["Changed", "History", "Bus notes"] && again.store.drafts.isEmpty)
+        #expect(again.store.progress.cards[ids[0]] == nil)
+    }
+
+    @Test func setsThatCouldNotBeOpenedAreNotSavedUntilTheNextStart() throws {
+        try open().play(biology.id, false, true)
+        let sets = try folder.text("sets.json")
+        try folder.unblock("sets.json")  // only removes the file
+        try folder.block("sets.json")    // it cannot be opened, and not be kept aside either
+        let app = open()
+        try expectNothingIsLost(app, .notOpened)
+
+        try folder.unblock("sets.json")
+        try folder.write(sets, to: "sets.json")
+        let again = open(), draft = try #require(again.store.drafts.first)
+        guard case .saved(let id) = again.store.save(draft, now: now) else {
+            Issue.record("not saved")
+            return
+        }
+        #expect(open().store.sets.map(\.id) == [biology.id, history.id, id])
+    }
+
+    /// The app started over with the starter sets, and those can be written.
+    @Test func afterStartingOverASaveWorks() throws {
+        try folder.write("{", to: "sets.json")
+        let app = open()
+        #expect(app.store.problems.map(\.kind) == [.startedOver])
+        guard case .saved = app.store.save(newDraft(draftCard("Osmosis", "Water moving")), now: now) else {
+            Issue.record("not saved")
+            return
+        }
+        #expect(open().store.sets.count == 3)
+    }
+
     /// The app dies after sets.json: the other files are still the old ones.
     @Test func diedBetweenTheFilesOfAnEdit() throws {
         do {

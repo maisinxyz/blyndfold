@@ -5,6 +5,7 @@ enum SaveOutcome: Equatable {
     case saved(UUID)              // the id of the set
     case notReady                 // no name or no full card: the button is off
     case waits([HalfFilledCard])  // these need filling in first
+    case notSaved                 // it did not reach the disk. The draft is kept, and Store.problems says why
 }
 
 // Saving and deleting sets (engineering-spec 3.8, 3.9).
@@ -18,45 +19,69 @@ extension Store {
         let halfFilled = draft.halfFilled
         guard halfFilled.isEmpty else { return .waits(halfFilled) }
 
-        let name = draft.name.trimmingCharacters(in: .whitespacesAndNewlines), cards = draft.finishedCards
+        let name = draft.name.trimmingCharacters(in: .whitespacesAndNewlines)
+        var all = sets, cards = draft.finishedCards, gone = Set<UUID>()
         let id: UUID
-        if let index = sets.firstIndex(where: { $0.id == draft.editing }) {
-            var set = sets[index]
+        if let index = all.firstIndex(where: { $0.id == draft.editing }) {
+            var set = all[index]
             id = set.id
-            let gone = Set(set.cards.map(\.id)).subtracting(cards.map(\.id))
+            gone = Set(set.cards.map(\.id)).subtracting(cards.map(\.id))
             set.name = name
             set.cover = draft.cover
             set.cards = cards
-            sets[index] = set
-            // Cards that stay keep their id, so their difficulty, missed mark and place in an open round need nothing.
-            if !gone.isEmpty { progress.remove(gone, from: id, unused: unused(gone)) }
+            all[index] = set
         } else {  // also when the set that was edited is gone, so nothing typed is lost
             id = UUID()
-            sets.append(StudySet(id: id, name: name, cover: draft.cover, folder: nil, cards: cards, isStarter: false, made: now, lastStudied: nil))
+            // If the app died before the draft was thrown away, its cards are in a set already. Two sets must not share difficulty.
+            let taken = Set(sets.flatMap(\.cards).map(\.id))
+            for index in cards.indices where taken.contains(cards[index].id) { cards[index].id = UUID() }
+            all.append(StudySet(id: id, name: name, cover: draft.cover, folder: nil, cards: cards, isStarter: false, made: now, lastStudied: nil))
         }
+        guard write(all) else { return .notSaved }
+        // Cards that stay keep their id, so their difficulty, missed mark and place in an open round need nothing.
+        if !gone.isEmpty { progress.remove(gone, from: id, unused: unused(gone)) }
         discardDraft(editing: draft.editing)
         return .saved(id)
     }
 
     /// Its sessions stay, so study time and streak stay true.
-    func deleteSet(_ id: UUID) {
+    /// False: it did not reach the disk, and everything is as it was. A set that is gone already is fine.
+    @discardableResult
+    func deleteSet(_ id: UUID) -> Bool {
         let deleted = sets.filter { $0.id == id }
-        guard !deleted.isEmpty else { return }
-        sets.removeAll { $0.id == id }
+        guard !deleted.isEmpty else { return true }
+        guard write(sets.filter { $0.id != id }) else { return false }
         progress.removeSet(id, unused: unused(Set(deleted.flatMap(\.cards).map(\.id))))
         discardDraft(editing: id)
         if appState.currentSet == id { appState.currentSet = nil }
+        return true
     }
 
     /// Adds the starter sets that were deleted. One that is still there stays as the user changed it.
-    func bringBack(_ starterSets: [StudySet]) {
+    /// False: they did not reach the disk, and everything is as it was. Nothing to bring back is fine.
+    @discardableResult
+    func bringBack(_ starterSets: [StudySet]) -> Bool {
         let there = Set(sets.map(\.id))
         var missing = starterSets.filter { !there.contains($0.id) }
-        guard !missing.isEmpty else { return }
+        guard !missing.isEmpty else { return true }
         for index in missing.indices { missing[index].folder = Folder.premade }
         // The folder first: an empty folder is a smaller loss than sets that are in none.
-        if !folders.contains(where: { $0.id == Folder.premade }) { folders.append(Folder.premadeSets) }
-        sets += missing
+        let foldersBefore = folders, needsFolder = !folders.contains(where: { $0.id == Folder.premade })
+        if needsFolder { folders.append(Folder.premadeSets) }
+        guard write(sets + missing) else {
+            if needsFolder { folders = foldersBefore }
+            return false
+        }
+        return true
+    }
+
+    /// False: the change did not reach the disk, and the sets are back as they were.
+    private func write(_ new: [StudySet]) -> Bool {
+        let before = sets
+        sets = new
+        if setsAreOnDisk { return true }
+        sets = before
+        return false
     }
 
     /// The ones that are in no set. A damaged file can have the same card in two.

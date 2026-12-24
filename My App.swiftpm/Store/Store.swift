@@ -31,6 +31,8 @@ final class Store {
 
     /// For the screen to tell the user. The ones about opening stay until the app closes. A failed save goes away when a save works.
     private(set) var problems: [StoreProblem] = []
+    /// False when the last change to the sets is only in memory. After starting over, writing works again.
+    var setsAreOnDisk: Bool { !problems.contains { $0.file == Self.setsName && $0.kind != .startedOver } }
 
     private let setsFile: JSONFile<[StudySet]>
     private let foldersFile: JSONFile<[Folder]>
