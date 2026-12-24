@@ -11,7 +11,7 @@ Updated 2026-12-24, about 02:00. In a new chat in `~/Desktop/blyndfold`, paste:
 | 2 | Reading head movements | Passed by Vince, on `main` |
 | 3 | Cards and starter sets | Passed by Vince, on `main` |
 | 4 | Voice, sounds, vibration | Built, not passed. The voice must be replaced, and Vince's iPhone results are missing |
-| 5 | Study session | Rules written in the cloud, check and review were running. No screen yet |
+| 5 | Study session | Rules written in the cloud, last fixes and retest were running. No screen yet |
 | 6 | Spoken flashcards | Not started. Needs T-15 on a real iPhone first |
 | 7 | Saving and score | Logic written in the cloud, together with 5 |
 | 8 | Question screens | Not started |
@@ -40,7 +40,7 @@ Vince tests every module last. Nothing from 5, 7 or 13 goes to `main` before he 
 - Then Vince goes through "Module 4" in `work/vince-checks.md` on the iPhone 13. No results from him yet. After his OK: commit on `main`.
 
 ## 3. What came back from the cloud
-- Branch `brains-5-and-7`. At 01:57 the session rules, card order, score and saving were pushed, up to `defb8e7`, and its own full check and review were running.
+- Branch `brains-5-and-7`. At 01:58 the session rules, card order, score and saving were pushed, up to `877f33f`. The cloud's own check (3 fails) and review (2 must fix, 4 should fix) are answered with fixes, and 311 tests pass there by its own count. A last small round of fixes and a full retest were still to come. Nothing of it was compiled in Xcode, and the lead on the Mac has not read the code.
 - Run: trigger `trig_018ciFeJKetpjA3JTwZNcN7L`, session `cse_01MjqZDGosgXm1uimsAquprE`, https://claude.ai/code/session_01MjqZDGosgXm1uimsAquprE. "Idle" can mean that its lead waits for an agent.
 - It should end with `work/reports/brains-report.md` on that branch. Read it, and bring its questions to Vince. One is known: `SessionRecord` has no field for "round finished".
 - Then on the Mac: merge the newest module 4 into it, build, run the tests. Check that:
