@@ -10,9 +10,13 @@ struct MadeCardCheck {
     /// The good cards in the same order, with new ids: a model may repeat an id, or use one of another set.
     func passed(_ cards: [DraftCard]) -> [DraftCard] {
         var seen = Set<[String]>()
+        // The same statement as true and as false: one of them is wrong, and nothing here can tell which. Both go.
+        let statements = cards.map(\.card).filter { $0.kind == .trueFalse && isGood($0) }
+        let unsure = Set(statements.filter { $0.answer == "true" }.map { Self.key($0.prompt) })
+            .intersection(statements.filter { $0.answer == "false" }.map { Self.key($0.prompt) })
         return cards.compactMap { made in
             var card = made.card
-            guard isGood(card), seen.insert([Self.key(card.prompt), Self.key(card.answer)]).inserted else { return nil }
+            guard isGood(card), !(card.kind == .trueFalse && unsure.contains(Self.key(card.prompt))), seen.insert([Self.key(card.prompt), Self.key(card.answer)]).inserted else { return nil }
             card.id = UUID()
             if card.kind == .flashcard || card.kind == .trueFalse { card.wrong = [] }  // these types show none
             return DraftCard(id: card.id, card: card, originalWords: made.originalWords, textAnswer: nil)

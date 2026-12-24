@@ -86,7 +86,7 @@ struct NoteLines {
         } else {
             guard text.contains("\t") || text.contains("  ") else { return [] }
             let gap = String(repeating: " ", count: settings.columnSpaces)
-            parts = text.replacingOccurrences(of: "\t", with: gap).components(separatedBy: gap).map(\.trimmed).filter { !$0.isEmpty }
+            parts = text.replacingOccurrences(of: "\t", with: gap).components(separatedBy: gap).map(\.trimmed).filter(\.saysSomething)
         }
         return parts.count > 1 ? parts : []
     }

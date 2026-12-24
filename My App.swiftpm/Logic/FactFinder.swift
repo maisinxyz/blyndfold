@@ -29,7 +29,8 @@ struct FactFinder {
 
     // MARK: Lines
 
-    /// A row of a table: the first two columns.
+    /// A row of a table: the first two columns. The others are left out and NOT listed as skipped: with a card made from the
+    /// row, listing the row too would say that nothing came of it.
     private func readRow(_ line: NoteLine, into found: inout FoundFacts) {
         let term = line.cells[0], meaning = line.cells[1]
         if term.endsWithQuestionMark {

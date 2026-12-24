@@ -23,22 +23,24 @@ struct WrongAnswers {
     }
 
     /// The fact whose meaning makes the best false sentence with the term of this one.
+    /// None for a question: "Who wrote Hamlet? Austen." is no statement.
     func meaning(for index: Int) -> Fact? {
-        candidates(for: index, alike: \.meaningSide).first { wrong in
+        guard facts[index].link != .question else { return nil }
+        return candidates(for: index, alike: \.meaningSide).first { wrong in
             isSpecific(wrong) && meanings(of: facts[index]).allSatisfy { !saysTheSame($0.meaningSide, wrong.meaningSide) }
         }
     }
 
     // MARK: Which facts to compare
 
-    /// Facts nearby in the notes with another term of the same sort. Questions stand only against questions, and years only against
-    /// years: else the wrong answer stands out at once.
+    /// Facts nearby in the notes with another term of the same sort. A question stands only against questions with the same question
+    /// word, and years only against years: else the wrong answer stands out at once.
     private func candidates(for index: Int, alike side: KeyPath<Fact, Fact.Side>) -> [Fact] {
         let fact = facts[index]
         let start = max(0, min(index - settings.neighbours / 2, facts.count - settings.neighbours - 1))
         let nearby = facts[start...].prefix(settings.neighbours + 1).filter { other in
-            (other.link == .question) == (fact.link == .question) && other.startsWithNumber == fact.startsWithNumber
-                && !saysTheSame(other.termSide, fact.termSide)
+            (other.link == .question) == (fact.link == .question) && other.questionWord == fact.questionWord
+                && other.startsWithNumber == fact.startsWithNumber && !saysTheSame(other.termSide, fact.termSide)
         }
         return nearby.map { ($0, difference($0, fact, side)) }.sorted { $0.1 < $1.1 }.map(\.0)
     }

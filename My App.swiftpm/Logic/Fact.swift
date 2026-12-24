@@ -33,8 +33,11 @@ struct Fact: Sendable {
     init(term: String, link: Link, meaning: String, line: String) {
         (self.term, self.link, self.meaning, self.line) = (term, link, meaning, line)
         (termSide, meaningSide) = (Side(term), Side(meaning))
+        questionWord = link == .question ? NoteWords.questionWord(in: meaning) : nil
         key = NoteWords.key(term) + "|" + NoteWords.key(meaning)
     }
+
+    let questionWord: String?                // of a question, such as "who"
 
     var startsWithNumber: Bool { term.first?.isNumber == true }
 

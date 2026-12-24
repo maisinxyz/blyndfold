@@ -104,6 +104,15 @@ struct MadeCardCheckTests {
         #expect(check.passed(cards).map(\.card.answer) == ["Water", "Ice"])
     }
 
+    /// One of the two is wrong, and the check cannot know which.
+    @Test func aStatementThatIsTrueAndFalseGoes() {
+        let cards = [made(.trueFalse, "Water is wet.", "true"), made(.trueFalse, "Ice is cold", "true"), made(.trueFalse, "water is  wet", "false"),
+                     made(.trueFalse, "Water is wet", "true"), made(.flashcard, "Water is wet", "true")]
+        #expect(MadeCardCheck(notes: "true").passed(cards).map(\.card.kind) == [.trueFalse, .flashcard])
+        // One that says neither is rejected, and takes no other with it.
+        #expect(MadeCardCheck(notes: "").passed([made(.trueFalse, "Ice is cold", "true"), made(.trueFalse, "Ice is cold", "no")]).count == 1)
+    }
+
     /// A rejected card must not count as the first one of a pair.
     @Test func aRejectedCardDoesNotBlockAGoodOne() {
         let cards = [made(.thisOrThat, "Rain", "Water"), made(.flashcard, "Rain", "Water")]

@@ -4,7 +4,7 @@ import Foundation
 struct SentenceReader {
     let settings: QuestionMakerSettings
     // Patterns are kept: building one takes longer than using it.
-    private let links = #/\s+(?:is|are|was|were)\s+(?:also\s+|often\s+|sometimes\s+|usually\s+)?called\s+|\s+(?:is|are|was|were|means)(?:\s+that)?\s+|\s*[:：]\s*|\s*[-–—]{1,2}\s+/#
+    private let links = #/\s+(?:is|are|was|were)\s+(?:also\s+|often\s+|sometimes\s+|usually\s+)?called\s+|\s+(?:is|are|was|were|means)(?:\s+that)?\s+|\s*[:：]+(?:[-–—](?!\d))?\s*|\s*[-–—]{1,2}\s+/#
         .ignoresCase()
     private let commaInside = #/,(?!\s*\d)/#
 
