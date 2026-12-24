@@ -81,26 +81,26 @@ struct SessionKeeperTests {
         let (store, keeper) = open()
         let start = outside.date
         let sitting = try self.start(keeper.newRound(of: biology.id), keeper)
-        #expect(store.history.sessions.isEmpty)  // no answer yet
+        #expect(store.sessions.isEmpty)  // no answer yet
         sitting.answer(.right, .wrong)
         sitting.send(.moved)
         sitting.pass(5)
         sitting.send(.paused)
-        #expect(store.history.sessions.count == 1)
-        let record = try #require(open().0.history.sessions.first)
+        #expect(store.sessions.count == 1)
+        let record = try #require(open().0.sessions.first)
         #expect(record.id == sitting.round.session && record.set == biology.id && record.kind == .wholeSet)
         #expect(record.start == start && record.end == start + 25 && record.activeSeconds == 25)
         #expect(results(record) == [.right, .wrong])
-        #expect(store.history.finished.isEmpty)
+        #expect(store.sessions.filter(\.finished).map(\.id).isEmpty)
         sitting.answer(.skipped, .right)
         sitting.send(.finished)
-        #expect(store.history.sessions.count == 1 && store.history.finished == [record.id])
+        #expect(store.sessions.count == 1 && store.sessions.filter(\.finished).map(\.id) == [record.id])
     }
 
     @Test func aSittingWithoutAnAnswerLeavesNoRecordButKeepsThePlace() throws {
         let (store, keeper) = open()
         try start(keeper.newRound(of: biology.id), keeper).send(.left)
-        #expect(store.history.sessions.isEmpty)
+        #expect(store.sessions.isEmpty)
         #expect(store.progress.places.count == 1)
     }
 
@@ -119,10 +119,10 @@ struct SessionKeeperTests {
         let second = try start(request, keeper)
         second.answer(.right, .skipped)
         second.send(.finished)
-        #expect(store.history.sessions.map(\.id) == [first.round.session, second.round.session])
-        #expect(store.history.sessions.map(results) == [[.right, .wrong], [.right, .skipped]])
-        #expect(store.history.sessions.map(\.activeSeconds) == [20, 20])
-        #expect(store.history.finished == [second.round.session])
+        #expect(store.sessions.map(\.id) == [first.round.session, second.round.session])
+        #expect(store.sessions.map(results) == [[.right, .wrong], [.right, .skipped]])
+        #expect(store.sessions.map(\.activeSeconds) == [20, 20])
+        #expect(store.sessions.filter(\.finished).map(\.id) == [second.round.session])
         #expect(store.progress.places.isEmpty)
         // The whole round counts once, also the answers of the first sitting.
         #expect(biology.cards.map { store.progress.cards[$0.id]?.missed } == [false, true, false, true])
@@ -138,11 +138,11 @@ struct SessionKeeperTests {
         let (store, keeper) = open()
         let second = try start(keeper.continueRound(of: biology.id), keeper)
         second.correct(1, to: .right)  // the last one of the first sitting
-        #expect(store.history.sessions.map(results) == [[.wrong, .right], []])  // this sitting has only its time so far
-        #expect(store.history.sessions[0].answers[1].corrected)
+        #expect(store.sessions.map(results) == [[.wrong, .right], []])  // this sitting has only its time so far
+        #expect(store.sessions[0].answers[1].corrected)
         second.answer(.wrong)
         second.correct(2, to: .right)  // one of its own
-        #expect(store.history.sessions.map(results) == [[.wrong, .right], [.right]])
+        #expect(store.sessions.map(results) == [[.wrong, .right], [.right]])
         #expect(store.progress.cards.values.allSatisfy { $0.difficulty == 0.5 })  // the difficulty waits for the end
         second.answer(.right)
         second.send(.finished)
@@ -159,7 +159,7 @@ struct SessionKeeperTests {
         first.answer(.wrong)
         first.send(.left)
         try start(keeper.continueRound(of: biology.id), keeper).correct(0, to: .right)
-        #expect(store.history.sessions.map(results) == [[.wrong, .wrong, .wrong, .wrong], [.right], []])
+        #expect(store.sessions.map(results) == [[.wrong, .wrong, .wrong, .wrong], [.right], []])
     }
 
     /// Practice, and a card met again after flipping back, are sent as `moved` and add no answer. Their time counts.
@@ -173,14 +173,14 @@ struct SessionKeeperTests {
         second.round.position -= 1  // Previous question: nothing is answered yet
         second.send(.moved)
         second.send(.paused)
-        #expect(store.history.sessions.count == 1)
+        #expect(store.sessions.count == 1)
         second.round.position += 1
         second.pass(6)
         second.send(.moved)
         second.pass(2)
         second.send(.left)
-        #expect(store.history.sessions.map(\.activeSeconds) == [20, 12])
-        #expect(store.history.sessions.map(results) == [[.wrong, .right], []])
+        #expect(store.sessions.map(\.activeSeconds) == [20, 12])
+        #expect(store.sessions.map(results) == [[.wrong, .right], []])
     }
 
     @Test func nothingFollowsTheEnd() throws {
@@ -201,10 +201,10 @@ struct SessionKeeperTests {
         outside.date = Date(timeIntervalSince1970: 1_798_070_395)  // 5 seconds before midnight
         let first = try start(keeper.newRound(of: biology.id), keeper)
         first.answer(.right, .right)
-        #expect(store.history.sessions[0].day == "2026-12-23")
+        #expect(store.sessions[0].day == "2026-12-23")
         first.send(.left)
         try start(keeper.continueRound(of: biology.id), keeper).answer(.right)
-        #expect(store.history.sessions.map(\.day) == ["2026-12-23", "2026-12-24"])
+        #expect(store.sessions.map(\.day) == ["2026-12-23", "2026-12-24"])
     }
 
     @Test func theDayFollowsTheTimeZoneOfTheStart() throws {
@@ -214,7 +214,7 @@ struct SessionKeeperTests {
         first.answer(.right)
         first.send(.left)
         try start(keeper.continueRound(of: biology.id), keeper).answer(.right)
-        #expect(store.history.sessions.map(\.day) == ["2026-12-23", "2026-12-22"])
+        #expect(store.sessions.map(\.day) == ["2026-12-23", "2026-12-22"])
     }
 
     @Test(arguments: [Calendar.Identifier.buddhist, .islamicUmmAlQura, .japanese])
@@ -224,7 +224,7 @@ struct SessionKeeperTests {
         outside.calendar.locale = Locale(identifier: "ar_SA")
         outside.calendar.timeZone = TimeZone(identifier: "UTC")!
         try start(keeper.newRound(of: biology.id), keeper).answer(.right)
-        #expect(store.history.sessions[0].day == "2026-12-23")
+        #expect(store.sessions[0].day == "2026-12-23")
     }
 
     // MARK: Places
@@ -259,12 +259,12 @@ struct SessionKeeperTests {
         var request = try #require(keeper.continueRound(of: biology.id))
         request.kind = .flipping
         let flipping = try start(request, keeper)
-        #expect(store.history.sessions.count == 1)
+        #expect(store.sessions.count == 1)
         flipping.round.position = 2
         flipping.pass(7)
         flipping.send(.moved)
-        #expect(store.history.sessions.count == 2 && store.history.sessions[1].answers.isEmpty)  // flipping has no answers
-        #expect(store.history.sessions[1].kind == .flipping && store.history.sessions[1].activeSeconds == 7)
+        #expect(store.sessions.count == 2 && store.sessions[1].answers.isEmpty)  // flipping has no answers
+        #expect(store.sessions[1].kind == .flipping && store.sessions[1].activeSeconds == 7)
         #expect(keeper.continueRound(of: biology.id)?.kind == .wholeSet)
         #expect(keeper.continueRound(of: biology.id)?.place?.position == 2)
         flipping.send(.finished)
@@ -431,7 +431,7 @@ struct SessionKeeperTests {
         #expect(store.progress.cards[picked[0]]?.difficulty == 0.75)  // counted once
         #expect(store.progress.places.isEmpty)
         #expect(store.progress.cards[picked[0]]?.missed == true && store.progress.cards.count == 1)
-        #expect(store.history.sessions.map(results) == [[.wrong]] && store.history.finished.isEmpty)
+        #expect(store.sessions.map(results) == [[.wrong]] && store.sessions.filter(\.finished).map(\.id).isEmpty)
         #expect(keeper.newRound(of: biology.id)?.inSetOrder == true)
     }
 
@@ -457,7 +457,7 @@ struct SessionKeeperTests {
         store.sets.removeFirst()
         sitting.answer(.right)
         #expect(store.progress.places.isEmpty)
-        #expect(store.history.sessions.map(results) == [[.wrong, .right]])  // what was studied stays
+        #expect(store.sessions.map(results) == [[.wrong, .right]])  // what was studied stays
         sitting.answer(.right, .right)
         sitting.send(.finished)
         #expect(keeper.nextRound(after: sitting.round, onlyMissed: false) == nil)
@@ -492,7 +492,7 @@ struct SessionKeeperTests {
         #expect(second.round.queue[second.round.position].card == biology.cards[3].id)
         second.answer(.right)
         second.send(.finished)
-        #expect(store.history.sessions.map(results) == [[.wrong, .right], [.right]])
+        #expect(store.sessions.map(results) == [[.wrong, .right], [.right]])
         #expect(keeper.newRound(of: biology.id)?.missed == [biology.cards[0].id])
     }
 
@@ -507,19 +507,47 @@ struct SessionKeeperTests {
 
     // MARK: Reset
 
-    @Test func anOpenPlaceGoesOnAfterAReset() throws {
+    /// Vince, 2026-12-24: every set starts at its first question, and no old miss comes back.
+    @Test func aResetEndsEveryOpenRound() throws {
+        let (store, keeper) = open()
+        let done = try start(keeper.newRound(of: biology.id), keeper)
+        done.answer(.wrong, .wrong, .right, .right)
+        done.send(.finished)
+        let missed = try start(keeper.nextRound(after: done.round, onlyMissed: true), keeper)
+        missed.answer(.wrong)
+        missed.send(.left)
+        for set in sets {
+            let sitting = try start(keeper.newRound(of: set.id), keeper)
+            sitting.answer(.wrong)
+            sitting.send(.left)
+        }
+        #expect(store.progress.places.count == 3)
+        store.resetStats()
+        let (again, fresh) = open()
+        #expect(again.progress.places.isEmpty && again.progress.cards.isEmpty && again.sessions.isEmpty)
+        for set in sets {
+            #expect(fresh.continueRound(of: set.id) == nil)
+            let request = try #require(fresh.newRound(of: set.id))
+            #expect(request.missed.isEmpty && request.difficulty.isEmpty && request.inSetOrder && request.place == nil)
+            #expect(request.cards.map(\.id) == set.cards.map(\.id))
+        }
+    }
+
+    // MARK: Lost sessions
+
+    @Test func anOpenPlaceGoesOnWithoutItsRecord() throws {
         let (store, keeper) = open()
         let first = try start(keeper.newRound(of: biology.id), keeper)
         first.answer(.wrong, .right)
         first.send(.left)
-        store.resetStats()
+        store.sessions = []  // the file could not be read, so it started fresh
         let second = try start(keeper.continueRound(of: biology.id), keeper)
         #expect(second.round.position == 2 && second.round.answers.count == 2)
         second.correct(1, to: .skipped)  // its record is gone, and stays gone
-        #expect(store.history.sessions.map(results) == [[]])
+        #expect(store.sessions.map(results) == [[]])
         second.answer(.right, .right)
         second.send(.finished)
-        #expect(store.history.sessions.map(results) == [[.right, .right]])
+        #expect(store.sessions.map(results) == [[.right, .right]])
         // The missed list says the same as Set finished, which shows the whole round.
         #expect(keeper.newRound(of: biology.id)?.missed == [biology.cards[0].id, biology.cards[1].id])
     }

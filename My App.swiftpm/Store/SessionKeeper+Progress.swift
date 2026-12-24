@@ -40,7 +40,7 @@ extension SessionKeeper {
 
 extension Progress {
     /// A round with a place ends: its answers count for the difficulty. Missed is known already, from the newest answer.
-    /// Only a card that is not known, after a reset, takes missed from this round.
+    /// Only a card that is not known takes missed from this round.
     mutating func end(_ answers: [AnswerRecord]) {
         let known = cards
         count(answers)

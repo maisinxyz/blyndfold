@@ -22,7 +22,7 @@ struct StoreTests {
 
     private var record: SessionRecord {
         SessionRecord(id: UUID(), set: starters[0].id, kind: .wholeSet, start: day, end: day + 60, day: "2026-12-23", activeSeconds: 41.5,
-                      answers: [AnswerRecord(card: starters[0].cards[0].id, result: .wrong, seconds: 2, peeled: true, corrected: false, mode: .manual)])
+                      answers: [AnswerRecord(card: starters[0].cards[0].id, result: .wrong, seconds: 2, peeled: true, corrected: false, mode: .manual)], finished: true)
     }
     private var place: Place {
         Place(set: starters[0].id, kind: .wholeSet, queue: [QueuedCard(card: starters[0].cards[0].id, isPractice: false, shownAnswers: [], termFirst: true, usedPrevious: false)],
@@ -35,8 +35,7 @@ struct StoreTests {
         store.sets[0].name = "My biology"
         store.sets[0].lastStudied = day
         store.progress = Logic.Progress(places: [place], cards: [starters[0].cards[0].id: CardProgress(difficulty: 0.75, missed: true)])
-        let record = record
-        store.history = SessionHistory(sessions: [record], finished: [record.id])
+        store.sessions = [record]
         store.settings.optionCount = 4
         store.appState.bestGameScore = 12
         return store
@@ -45,22 +44,22 @@ struct StoreTests {
     @Test func aNewUserGetsTheStarterSets() throws {
         let store = open()
         #expect(store.sets.map(\.id) == starters.map(\.id))
-        #expect(store.progress.places.isEmpty && store.history.sessions.isEmpty)
+        #expect(store.progress.places.isEmpty && store.sessions.isEmpty)
         #expect(store.settings.optionCount == 3 && store.appState.currentSet == nil)
         #expect(store.problems.isEmpty)
         #expect(try folder.names().isEmpty)  // nothing is written until something changes
     }
 
     @Test func everyFileIsSavedAtOnce() throws {
-        let store = filled()
+        _ = filled()
         #expect(try folder.names() == ["app-state.json", "progress.json", "sessions.json", "sets.json", "settings.json"])
         let again = open()
         #expect(again.sets.map(\.name) == ["My biology", "History"])
         #expect(again.sets[0].lastStudied == day)
         #expect(again.progress.places.first?.activeSeconds == 3)
         #expect(again.progress.cards[starters[0].cards[0].id]?.difficulty == 0.75)
-        #expect(again.history.sessions.first?.start == day)
-        #expect(again.history.finished == store.history.finished)
+        #expect(again.sessions.first?.start == day)
+        #expect(again.sessions.first?.finished == true)
         #expect(again.settings.optionCount == 4)
         #expect(again.appState.bestGameScore == 12)
         #expect(again.problems.isEmpty)
@@ -77,7 +76,7 @@ struct StoreTests {
         try folder.write("{", to: "sessions.json")
         let store = open()
         #expect(store.sets.map(\.name) == ["Biology", "History"])
-        #expect(store.history.sessions.isEmpty && store.history.finished.isEmpty)
+        #expect(store.sessions.isEmpty)
         #expect(store.progress.places.count == 1 && store.settings.optionCount == 4)
         #expect(store.problems.map(\.kind) == [.startedOver, .startedOver])
         #expect(store.problems.first?.text == "Your sets could not be read, so the app starts over with them. The old file is kept.")
@@ -121,12 +120,28 @@ struct StoreTests {
         #expect(open().settings.optionCount == 4 && !open().settings.vibration)
     }
 
+    /// Version 1 of sessions.json had a list of finished sessions next to them.
+    @Test func sessionsOfAnEarlierBuildStay() throws {
+        let done = UUID(), left = UUID()
+        func old(_ id: UUID) -> String {
+            """
+            {"id":"\(id)","kind":"wholeSet","start":819692800.123,"end":819692860.123,"day":"2026-12-23","activeSeconds":41.5,"answers":[]}
+            """
+        }
+        try folder.write("{\"version\":1,\"content\":{\"sessions\":[\(old(left)),\(old(done))],\"finished\":[\"\(done)\"]}}", to: "sessions.json")
+        let store = open()
+        #expect(store.problems.isEmpty)
+        #expect(store.sessions.map(\.id) == [left, done] && store.sessions.map(\.finished) == [false, true])
+        #expect(store.sessions[0].start == Date(timeIntervalSinceReferenceDate: 819_692_800.123) && store.sessions[0].activeSeconds == 41.5)
+        store.sessions[0].finished = true  // saved in the new form, and read again
+        #expect(open().sessions.map(\.finished) == [true, true] && open().problems.isEmpty)
+    }
+
     @Test func resetClearsOnlyTheStats() {
         filled().resetStats()
         let store = open()
-        #expect(store.history.sessions.isEmpty && store.history.finished.isEmpty)
-        #expect(store.progress.cards.isEmpty)
-        #expect(store.progress.places.count == 1)
+        #expect(store.sessions.isEmpty)
+        #expect(store.progress.cards.isEmpty && store.progress.places.isEmpty)
         #expect(store.sets.map(\.name) == ["My biology", "History"] && store.sets[0].lastStudied == day)
         #expect(store.settings.optionCount == 4 && store.appState.bestGameScore == 12)
     }

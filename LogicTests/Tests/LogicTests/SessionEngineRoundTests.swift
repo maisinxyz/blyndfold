@@ -640,14 +640,24 @@ struct SessionEngineRoundTests {
         return bench
     }
 
-    @Test func pocketModeSaysTheScoreAndClosesByItself() {
+    @Test func pocketModeSaysTheScoreAndTheOfferEndsByItself() {
         let bench = finishedInPocket()
         #expect(bench.state.phase == .finished && bench.state.head == [])
         #expect(bench.after { bench.clock.advance(1.5) } == "say 1 of 2 right. Nod to go again. > finished")
         bench.voice.finish()
         #expect(bench.after { bench.clock.advance(7.9) } == " > finished")
-        #expect(bench.after { bench.clock.advance(0.1) } == " > idle")
+        // Everything stops, but Set finished is still there when the phone comes out (Vince, 2026-12-24).
+        #expect(bench.state.head == [.nod])
+        bench.sounds.calls = []
+        #expect(bench.after { bench.clock.advance(0.1) } == " > finished")
+        #expect(bench.sounds.calls == ["stop"] && !bench.voice.isReading && bench.clock.running == 0)
+        #expect(bench.state.head == [] && !bench.state.keepsScreenOn)
+        bench.keeper.next = Bench.request(Bench.cards(.trueFalse))
+        #expect(bench.after { bench.head(.nod) } == " > finished" && bench.keeper.askedForMissed == [])
+        #expect(bench.after { bench.clock.advance(60) } == " > finished")
         #expect(bench.keeper.events.last == "finished")
+        #expect(bench.state.page?.title == "Set finished" && bench.state.score?.right == 1)
+        #expect(bench.after { bench.engine.studyMissed() } == "say Q1 > question")  // the buttons still work
     }
 
     @Test func aNodInPocketModeGoesAgain() {
@@ -658,6 +668,15 @@ struct SessionEngineRoundTests {
         bench.keeper.next = Bench.request(Bench.cards(.trueFalse))
         #expect(bench.after { bench.head(.nod) } == "say Q1 > question")
         #expect(bench.keeper.askedForMissed == [false])
+    }
+
+    @Test func aNodInPocketModeAsksWhichCardsWhenSomeWereMissed() {
+        let bench = finishedInPocket()
+        bench.clock.advance(1.5)
+        let cards = Bench.cards(.trueFalse, .trueFalse)
+        bench.keeper.next = Bench.request(cards, missed: [cards[0].id])
+        #expect(bench.after { bench.head(.nod) }
+            == "say You missed 1 last time. Nod for only that one. Shake for the whole set. > askingScope")
     }
 
     @Test func leavingPocketModeOrTheAppStopsTheOffer() {

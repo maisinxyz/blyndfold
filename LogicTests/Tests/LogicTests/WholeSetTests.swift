@@ -106,15 +106,15 @@ struct WholeSetTests {
         #expect(saved.progress.places.isEmpty)
         #expect(Set(saved.progress.cards.filter { $0.value.missed }.keys) == wrong.union(skipped))
         #expect(saved.progress.cards.count == 15)
-        let sessions = saved.history.sessions
+        let sessions = saved.sessions
         try #require(sessions.count == 2)
         #expect(sessions.map(\.answers.count) == [8, 7] && sessions.map(\.day) == ["2026-12-23", "2026-12-24"])
         #expect(sessions.allSatisfy { $0.set == biology.id && $0.kind == .wholeSet })
         #expect(sessions[0].answers.map(\.corrected) == [false, true] + Array(repeating: false, count: 6))
-        #expect(saved.history.finished == [sessions[1].id])
+        #expect(saved.sessions.filter(\.finished).map(\.id) == [sessions[1].id])
         #expect(abs(sessions[0].activeSeconds - firstSeconds) < 1e-6)
         #expect(abs(sessions[1].activeSeconds - secondSeconds) < 1e-6)
-        let days = StudyDays(sessions: sessions, finished: saved.history.finished)
+        let days = StudyDays(sessions: sessions)
         #expect(abs(days.seconds(on: try #require(LocalDay(name: "2026-12-24"))) - secondSeconds) < 1e-6)
 
         // A new round now asks about the missed cards, and is shuffled.

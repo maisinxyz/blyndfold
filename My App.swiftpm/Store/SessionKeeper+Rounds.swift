@@ -15,9 +15,7 @@ extension SessionKeeper {
     }
 
     private func isFirstTime(through set: UUID) -> Bool {
-        !store.history.sessions.contains {
-            $0.set == set && ($0.kind == .wholeSet || $0.kind == .flipping) && store.history.finished.contains($0.id)
-        }
+        !store.sessions.contains { $0.set == set && ($0.kind == .wholeSet || $0.kind == .flipping) && $0.finished }
     }
 
     /// Continue: the newest place of the set. The place can hold cards that are gone, so the card picker must repair it.

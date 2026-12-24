@@ -39,7 +39,7 @@ struct SessionTypesTests {
     @Test func answersAndSessionsSurviveSaving() throws {
         #expect(try survivesSaving(answer(.skipped)))
         let session = SessionRecord(id: UUID(), set: UUID(), kind: .wholeSet, start: day, end: day + 60, day: "2026-12-23",
-                                    activeSeconds: 41.5, answers: [answer(.right), answer(.wrong)])
+                                    activeSeconds: 41.5, answers: [answer(.right), answer(.wrong)], finished: true)
         #expect(try survivesSaving(session))
         var picked = session
         picked.set = nil

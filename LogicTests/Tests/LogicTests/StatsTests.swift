@@ -12,12 +12,18 @@ struct StatsTests {
         AnswerRecord(card: card, result: result, seconds: 1, peeled: peeled, corrected: false, mode: .manual)
     }
     private func session(_ day: String, set: UUID?, seconds: Double = 60, kind: RoundKind = .wholeSet, start: Double = 0, _ answers: [AnswerRecord]) -> SessionRecord {
-        SessionRecord(id: UUID(), set: set, kind: kind, start: Date(timeIntervalSince1970: start), end: .distantFuture, day: day, activeSeconds: seconds, answers: answers)
+        SessionRecord(id: UUID(), set: set, kind: kind, start: Date(timeIntervalSince1970: start), end: .distantFuture, day: day, activeSeconds: seconds, answers: answers, finished: true)
     }
-    private func stats(_ sessions: [SessionRecord]) -> Stats { Stats(sessions: sessions, setOfCard: setOfCard) }
+    private func stats(_ sessions: [SessionRecord]) -> Stats { Stats(sessions: sessions, setOfCard: setOfCard, calendar: week(from: 1)) }
+    /// 1 is Sunday, 2 is Monday.
+    private func week(from first: Int) -> Calendar {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.firstWeekday = first
+        return calendar
+    }
 
     @Test func periodsHoldToday() {
-        func periods(_ day: String) -> [StatsPeriod] { StatsPeriod.allCases.filter { $0.contains(LocalDay(name: day)!, today: today) } }
+        func periods(_ day: String) -> [StatsPeriod] { StatsPeriod.allCases.filter { $0.contains(LocalDay(name: day)!, today: today, calendar: week(from: 1)) } }
         #expect(periods("2026-12-24") == [.week, .month, .year, .allTime])
         #expect(periods("2026-12-20") == [.week, .month, .year, .allTime])  // the Sunday the week starts on
         #expect(periods("2026-12-19") == [.month, .year, .allTime])
@@ -27,8 +33,23 @@ struct StatsTests {
     }
 
     @Test func aWeekGoesOverNewYear() {
-        #expect(StatsPeriod.week.contains(LocalDay(name: "2026-12-31")!, today: LocalDay(name: "2027-01-02")!))
-        #expect(!StatsPeriod.year.contains(LocalDay(name: "2026-12-31")!, today: LocalDay(name: "2027-01-02")!))
+        #expect(StatsPeriod.week.contains(LocalDay(name: "2026-12-31")!, today: LocalDay(name: "2027-01-02")!, calendar: week(from: 1)))
+        #expect(!StatsPeriod.year.contains(LocalDay(name: "2026-12-31")!, today: LocalDay(name: "2027-01-02")!, calendar: week(from: 1)))
+    }
+
+    /// Vince, 2026-12-24: the week starts on the first day set on the phone.
+    @Test func theWeekStartsOnTheFirstDayOfTheCalendar() {
+        func days(from first: Int, today: String) -> [String] {
+            let today = LocalDay(name: today)!
+            return (-7...7).map(today.adding).filter { StatsPeriod.week.contains($0, today: today, calendar: week(from: first)) }.map(\.name)
+        }
+        // Thursday the 24th, and Sunday the 27th: the first day of one week, or the last day of the other.
+        #expect(days(from: 1, today: "2026-12-24").first == "2026-12-20" && days(from: 1, today: "2026-12-24").last == "2026-12-26")
+        #expect(days(from: 2, today: "2026-12-24").first == "2026-12-21" && days(from: 2, today: "2026-12-24").last == "2026-12-27")
+        #expect(days(from: 1, today: "2026-12-27").first == "2026-12-27" && days(from: 2, today: "2026-12-27").first == "2026-12-21")
+        let sunday = session("2026-12-20", set: biology, [answer(cell, .wrong)])
+        #expect(Stats(sessions: [sunday], setOfCard: setOfCard, calendar: week(from: 1)).missedCards(in: .week, today: today) == [cell])
+        #expect(Stats(sessions: [sunday], setOfCard: setOfCard, calendar: week(from: 2)).missedCards(in: .week, today: today).isEmpty)
     }
 
     @Test func setsAreRankedByTime() {

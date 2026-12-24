@@ -765,7 +765,7 @@ Pictures 18 and 70. D-59, D-101, D-104. One long scroll. 64 between the parts, 3
 | Title | **Stats** at (24, 102) |
 | Today card | 166 by 156 at (24, 168). "14", 56/800, and **min today**, 15/600. Seven thin bars, 5 wide and up to 34 high, with day letters. Today is white, other days #6D727E, missed days #33353C and 3 high |
 | Streak card | 166 by 156 at (200, 168). "6" and **day streak**. At the bottom **Best streak** and "7 days" |
-| Calendar | Month name at y 388, and "19 days studied". Day letters S M T W T F S. Squares 43.5, gaps of 6, corner 13, 14/650. This month only. There is no way to other months |
+| Calendar | Month name at y 388, and "19 days studied". Day letters S M T W T F S, starting on the first day of the week set on the phone. Squares 43.5, gaps of 6, corner 13, 14/650. This month only. There is no way to other months |
 | Calendar legend | **Less**, four small squares, **More**. At the right the chosen day, such as "Tue, Dec 22" and "14 min" |
 | Top sets | Title at y 810, with a key: Right and Wrong. Then the period switch, Week by default |
 | Each top set | Cover 60 by 60. Name 17/700. "46 questions, 24 min". A 7-high bar split into right (#E3E5EA) and wrong (#B5545A) with a gap of 3. "39 right" and "7 wrong" below |

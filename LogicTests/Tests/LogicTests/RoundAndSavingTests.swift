@@ -74,9 +74,9 @@ struct RoundAndSavingTests {
             // Closed here: this sitting has only the correction, and its time counts.
         }
         let app = open()
-        #expect(app.store.history.sessions.map { $0.answers.map(\.result) } == [[.right, .right], []])
-        #expect(app.store.history.sessions[0].answers.map(\.corrected) == [false, true])
-        #expect(isClose(app.store.history.sessions[1].activeSeconds, 5))
+        #expect(app.store.sessions.map { $0.answers.map(\.result) } == [[.right, .right], []])
+        #expect(app.store.sessions[0].answers.map(\.corrected) == [false, true])
+        #expect(isClose(app.store.sessions[1].activeSeconds, 5))
         try app.start(app.keeper.continueRound(of: small.id))
         try app.finish()
         #expect(app.engine.state.score?.right == 4)
@@ -95,9 +95,9 @@ struct RoundAndSavingTests {
         #expect(app.engine.state.isPractice)
         app.tap(true)
         app.engine.exit()
-        #expect(app.store.history.sessions.count == 2)
-        #expect(app.store.history.sessions.last?.answers.isEmpty == true)
-        #expect(isClose(app.store.history.sessions.last?.activeSeconds, 6.1))
+        #expect(app.store.sessions.count == 2)
+        #expect(app.store.sessions.last?.answers.isEmpty == true)
+        #expect(isClose(app.store.sessions.last?.activeSeconds, 6.1))
         #expect(missed(app.store) == [large.cards[0].id])
     }
 
@@ -106,7 +106,7 @@ struct RoundAndSavingTests {
         try app.start(app.keeper.newRound(of: small.id))
         clock.advance(4)
         app.engine.exit()
-        #expect(app.store.history.sessions.isEmpty)
+        #expect(app.store.sessions.isEmpty)
     }
 
     @Test func aPickedRoundClosedWithoutAGoodbye() throws {
@@ -129,7 +129,7 @@ struct RoundAndSavingTests {
         #expect(app.store.progress.places.isEmpty)
         #expect(wrong.count == 1 && missed(app.store) == wrong)
         #expect(app.store.progress.cards.values.map(\.difficulty).sorted().map { Int(($0 * 100).rounded()) } == [35, 75])
-        #expect(app.store.history.sessions.map(\.answers.count) == [2] && app.store.history.finished.isEmpty)
+        #expect(app.store.sessions.map(\.answers.count) == [2] && app.store.sessions.filter(\.finished).map(\.id).isEmpty)
     }
 
     @Test func flippingBackThenContinue() throws {
@@ -143,8 +143,8 @@ struct RoundAndSavingTests {
         #expect(app.engine.state.number == 1)
         (0..<3).forEach { _ in app.tap(true) }
         app.engine.exit()
-        #expect(app.store.history.sessions.count == 2)
-        #expect(isClose(app.store.history.sessions.last?.activeSeconds, 18.3))
+        #expect(app.store.sessions.count == 2)
+        #expect(isClose(app.store.sessions.last?.activeSeconds, 18.3))
         try app.start(app.keeper.continueRound(of: small.id))
         #expect(app.engine.state.number == 4)
         try app.finish()
@@ -152,7 +152,7 @@ struct RoundAndSavingTests {
         #expect(app.store.progress.cards.count == 4)
         // The first tries stay, although the same three were right after flipping back.
         #expect(app.engine.state.score?.wrong == 3 && app.engine.state.score?.right == 1)
-        #expect(app.store.history.sessions.map { $0.answers.map(\.result) } == [[.wrong, .wrong, .wrong], [], [.right]])
+        #expect(app.store.sessions.map { $0.answers.map(\.result) } == [[.wrong, .wrong, .wrong], [], [.right]])
         #expect(missed(app.store) == Set(small.cards.prefix(3).map(\.id)))
     }
 
@@ -194,7 +194,7 @@ struct RoundAndSavingTests {
         app.tap(false)
         #expect(app.store.progress.places[0].queue.filter { !$0.isPractice }.map(\.card) == ids)
         try app.finish()
-        #expect(app.store.history.sessions.suffix(2).flatMap(\.answers).map(\.card) == ids)
+        #expect(app.store.sessions.suffix(2).flatMap(\.answers).map(\.card) == ids)
         #expect(app.keeper.newRound(of: large.id)?.inSetOrder == false)
     }
 
@@ -234,7 +234,7 @@ struct RoundAndSavingTests {
         }
         #expect(app.keeper.continueRound(of: small.id) == nil)
         try app.start(app.keeper.newRound(of: small.id))
-        #expect(app.store.history.finished.isEmpty)
+        #expect(app.store.sessions.filter(\.finished).map(\.id).isEmpty)
         #expect(app.engine.state.missedCount == answered && app.engine.state.phase == (answered == 0 ? .idle : .askingScope))
         app.engine.chooseScope(onlyMissed: false)
         #expect(missed(app.store) == Set(small.cards.prefix(answered).map(\.id)))
@@ -365,7 +365,7 @@ struct RoundAndSavingTests {
                     #expect(answers.count == tries.count, "seed \(seed)")
                     #expect(answers.allSatisfy { tries[$0.card] == $0.result && corrected.contains($0.card) == $0.corrected }, "seed \(seed)")
                 }
-                let history = app.store.history.sessions.flatMap(\.answers).filter { left.contains($0.card) }
+                let history = app.store.sessions.flatMap(\.answers).filter { left.contains($0.card) }
                 #expect(history.count == tries.count && history.allSatisfy { tries[$0.card] == $0.result }, "seed \(seed)")
             }
         }

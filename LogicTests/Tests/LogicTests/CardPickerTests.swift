@@ -300,6 +300,20 @@ struct CardPickerTests {
         }
     }
 
+    /// Vince, 2026-12-24: practice wins over the rule for hard cards, and a round may end with several hard ones.
+    @Test func practiceMayBeAThirdHardCardAndHardCardsMayEndTheRound() {
+        let cards = cards(8), hard = Dictionary(uniqueKeysWithValues: cards.dropLast().map { ($0.id, 0.9) })
+        for seed in seeds {
+            var picker = picker(seed)
+            let queue = picker.queue(for: cards, inSetOrder: false, difficulty: hard, optionCount: 3)
+            #expect(queue.count == 8 && queue.suffix(3).allSatisfy { hard[$0.card] != nil })
+            // The easy card played among the first three, so from here on everything is hard.
+            let after = picker.afterAnswer(.wrong, at: 3, in: queue, difficulty: hard)
+            let turns = practice(of: queue[3].card, in: after)
+            #expect(turns.count == 1 && after[3...].allSatisfy { hard[$0.card] != nil }, "seed \(seed)")
+        }
+    }
+
     @Test func cardsMoveOnlyWhenNoPlaceFits() {
         // H e e e e e H e: the practice of card 0 fits everywhere.
         let cards = cards(8), hard = [cards[0].id: 0.9, cards[6].id: 0.9]

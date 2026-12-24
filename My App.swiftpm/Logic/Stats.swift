@@ -1,12 +1,12 @@
 import Foundation
 
-/// The calendar week, month or year that today is in. A week starts on Sunday, like the calendar in Stats.
+/// The calendar week, month or year that today is in. A week starts on the first day of the phone's calendar.
 enum StatsPeriod: CaseIterable {
     case week, month, year, allTime
 
-    func contains(_ day: LocalDay, today: LocalDay) -> Bool {
+    func contains(_ day: LocalDay, today: LocalDay, calendar: Calendar) -> Bool {
         switch self {
-        case .week: day.adding(-day.weekday) == today.adding(-today.weekday)
+        case .week: day.adding(-day.placeInWeek(calendar)) == today.adding(-today.placeInWeek(calendar))
         case .month: day.parts.year == today.parts.year && day.parts.month == today.parts.month
         case .year: day.parts.year == today.parts.year
         case .allTime: true
@@ -26,6 +26,7 @@ struct SetStats: Equatable {
 struct Stats {
     var sessions: [SessionRecord]
     var setOfCard: [UUID: UUID]  // the set of every card that still exists
+    var calendar: Calendar       // of the phone, for the first day of the week
 
     /// The most studied set first.
     func topSets(in period: StatsPeriod, today: LocalDay) -> [SetStats] {
@@ -59,7 +60,7 @@ struct Stats {
     }
 
     private func sessions(in period: StatsPeriod, today: LocalDay) -> [SessionRecord] {
-        sessions.filter { session in LocalDay(name: session.day).map { period.contains($0, today: today) } ?? false }
+        sessions.filter { session in LocalDay(name: session.day).map { period.contains($0, today: today, calendar: calendar) } ?? false }
     }
 }
 

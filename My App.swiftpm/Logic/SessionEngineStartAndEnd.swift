@@ -96,7 +96,7 @@ extension SessionEngine {
         }
     }
 
-    /// The user looks at the phone again, or left the app: the screen stays, the voice and the nod do not.
+    /// The user looks at the phone again, left the app or did nothing for 8 s: the screen stays, the voice and the nod do not.
     func endPocketOffer() {
         guard state.phase == .finished else { return }
         hush()

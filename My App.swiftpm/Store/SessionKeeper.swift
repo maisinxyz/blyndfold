@@ -76,15 +76,15 @@ final class SessionKeeper: SessionKeeping {
 
     // MARK: Records
 
-    /// A corrected answer from a sitting before this one belongs in the record of that sitting. After a reset that is gone.
+    /// A corrected answer from a sitting before this one belongs in the record of that sitting. It is gone if sessions.json could not be read.
     private func correctEarlier(_ answer: AnswerRecord, in round: RoundSnapshot, _ sitting: Sitting) {
         guard round.answers.prefix(sitting.earlier).contains(where: { $0.card == answer.card }) else { return }
         // The newest record with this card is the one of this round: a card has one first try per round.
-        for index in store.history.sessions.indices.reversed() {
-            let record = store.history.sessions[index]
+        for index in store.sessions.indices.reversed() {
+            let record = store.sessions[index]
             guard record.set == round.set, record.kind == round.kind,
                   let place = record.answers.firstIndex(where: { $0.card == answer.card }) else { continue }
-            store.history.sessions[index].answers[place] = answer
+            store.sessions[index].answers[place] = answer
             return
         }
     }
@@ -95,14 +95,11 @@ final class SessionKeeper: SessionKeeping {
         // Only what was answered now. It can be empty: then the record is there for its time.
         let answers = Array(round.answers.dropFirst(sitting.earlier))
         let record = SessionRecord(id: sitting.id, set: round.set, kind: round.kind, start: sitting.start, end: max(sitting.start, date()),
-                                   day: sitting.day, activeSeconds: round.sessionSeconds, answers: answers)
-        var history = store.history
-        if let index = history.sessions.lastIndex(where: { $0.id == sitting.id }) {
-            history.sessions[index] = record
+                                   day: sitting.day, activeSeconds: round.sessionSeconds, answers: answers, finished: isFinished)
+        if let index = store.sessions.lastIndex(where: { $0.id == sitting.id }) {
+            store.sessions[index] = record
         } else {
-            history.sessions.append(record)
+            store.sessions.append(record)
         }
-        if isFinished { history.finished.insert(sitting.id) }
-        store.history = history
     }
 }

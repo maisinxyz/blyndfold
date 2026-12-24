@@ -32,3 +32,5 @@ What AI did in each step, for the Swift Student Challenge disclosure.
 - 2026-12-24, module 3 committed after Vince passed it on the iPhone 13.
 - 2026-12-24, modules 5 and 7 logic (task 16, cloud session; coders and reviewer on Opus, checker on Sonnet, runner on Haiku): session engine, card order, score, study days, stats and saving. Report: `work/reports/brains-report.md`.
 - 2026-12-24, task 20 (coder on Opus, read and rerun by the lead): merged with module 4, N3 fixed with the saved field `isCorrecting` (D-70), 322 tests on the Mac, first Xcode build passed.
+- 2026-12-24, voice samples (lead): Phonon 31M run on the Mac, voices Harper, Toby, Tilly, Zoey and Easton read the Biology set. Vince chose Phonon 31M.
+- 2026-12-24, tasks 21, 22 and 24 (coders on Opus, read and rerun by the lead): the finale plays to its end, the plain session screen, and Vince's answers to the cloud questions. Lead's choices [P]: Skip stops any sound that plays, the day letters in Stats turn with the first day of the week, Reset stats says that places go too. Open: the sound engine keeps running silently after a session.

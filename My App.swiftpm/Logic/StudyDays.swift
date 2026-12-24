@@ -32,6 +32,8 @@ struct LocalDay: Hashable, Comparable {
     }
     /// 0 is Sunday. January 1, 1970 was a Thursday, 4.
     var weekday: Int { ((number + 4) % 7 + 7) % 7 }
+    /// 0 is the first day of the week of this calendar, which counts Sunday as 1.
+    func placeInWeek(_ calendar: Calendar) -> Int { (weekday - (calendar.firstWeekday - 1) + 7) % 7 }
 
     func adding(_ days: Int) -> LocalDay {
         var day = self
@@ -64,12 +66,11 @@ struct StudyDays {
     private var seconds: [LocalDay: Double] = [:]
     private var counted: Set<LocalDay> = []  // the days that count for the streak
 
-    /// `finished`: the ids of the sessions that ended a round.
-    init(sessions: [SessionRecord], finished: Set<UUID>, settings: StudyDaysSettings = StudyDaysSettings()) {
+    init(sessions: [SessionRecord], settings: StudyDaysSettings = StudyDaysSettings()) {
         for session in sessions {
             guard let day = LocalDay(name: session.day) else { continue }  // a broken file must not crash the app
             seconds[day, default: 0] += session.activeSeconds.asStudySeconds
-            if finished.contains(session.id) { counted.insert(day) }
+            if session.finished { counted.insert(day) }
         }
         counted.formUnion(seconds.filter { $0.value >= settings.secondsForStreak }.keys)
     }
@@ -94,13 +95,13 @@ struct StudyDays {
 
     /// The calendar in Stats.
     struct Month {
-        var emptyBefore: Int  // empty squares before the 1st. The first column is Sunday
+        var emptyBefore: Int  // empty squares before the 1st. The first column is the first day of the phone's week
         var days: [(day: LocalDay, seconds: Double)]
         var daysStudied: Int { days.filter { $0.seconds > 0 }.count }
     }
-    func month(of day: LocalDay) -> Month {
+    func month(of day: LocalDay, calendar: Calendar) -> Month {
         let first = day.adding(1 - (day.parts.day ?? 1))
         let days = (0..<31).map(first.adding).filter { $0.parts.month == day.parts.month }
-        return Month(emptyBefore: first.weekday, days: days.map { ($0, seconds(on: $0)) })
+        return Month(emptyBefore: first.placeInWeek(calendar), days: days.map { ($0, seconds(on: $0)) })
     }
 }

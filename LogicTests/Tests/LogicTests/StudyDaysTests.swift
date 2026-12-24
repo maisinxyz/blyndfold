@@ -11,11 +11,11 @@ struct StudyDaysTests {
     }
     private func date(_ text: String) -> Date { ISO8601DateFormatter().date(from: text)! }
     private func day(_ name: String) -> LocalDay { LocalDay(name: name)! }
-    private func session(_ day: String, minutes: Double, id: UUID = UUID()) -> SessionRecord {
+    private func session(_ day: String, minutes: Double, finished: Bool = false) -> SessionRecord {
         // start and end are far off on purpose: only `day` may count.
-        SessionRecord(id: id, set: nil, kind: .wholeSet, start: .distantPast, end: .distantFuture, day: day, activeSeconds: minutes * 60, answers: [])
+        SessionRecord(id: UUID(), set: nil, kind: .wholeSet, start: .distantPast, end: .distantFuture, day: day, activeSeconds: minutes * 60, answers: [], finished: finished)
     }
-    private func days(_ sessions: [SessionRecord], finished: Set<UUID> = []) -> StudyDays { StudyDays(sessions: sessions, finished: finished) }
+    private func days(_ sessions: [SessionRecord]) -> StudyDays { StudyDays(sessions: sessions) }
 
     // MARK: The day of a date
 
@@ -100,7 +100,7 @@ struct StudyDaysTests {
             let days = days([broken, broken, session(today.name, minutes: 6)])
             // More than a day counts as one day.
             #expect(days.minutes(on: today) == (seconds > 0 ? 2 * 1440 + 6 : 6))
-            #expect(days.streak(today: today) == 1 && days.month(of: today).daysStudied == 1)
+            #expect(days.streak(today: today) == 1 && days.month(of: today, calendar: calendar("UTC")).daysStudied == 1)
         }
         for name in ["9223372036854775807-01-01", "99999999999999999999-01-01", "2026-9223372036854775807-01", "999999999-1-1", "999999-1-1", "0000-00-00", "0000-01-01"] {
             _ = days([session(name, minutes: 5)]).bestStreak
@@ -110,12 +110,12 @@ struct StudyDaysTests {
     // MARK: Streak
 
     @Test func fiveMinutesInTotalOrOneFinishedRoundCount() {
-        let today = day("2026-12-24"), id = UUID()
+        let today = day("2026-12-24")
         #expect(days([session(today.name, minutes: 5)]).streak(today: today) == 1)
         #expect(days([session(today.name, minutes: 2), session(today.name, minutes: 3)]).streak(today: today) == 1)
         #expect(days([session(today.name, minutes: 4.99)]).streak(today: today) == 0)
-        #expect(days([session(today.name, minutes: 0.5, id: id)], finished: [id]).streak(today: today) == 1)
-        #expect(days([session(today.name, minutes: 0.5)], finished: [id]).streak(today: today) == 0)
+        #expect(days([session(today.name, minutes: 0.5, finished: true)]).streak(today: today) == 1)
+        #expect(days([session(today.name, minutes: 0.5)]).streak(today: today) == 0)
     }
 
     @Test func theStreakEndsTodayOrYesterday() {
@@ -153,11 +153,22 @@ struct StudyDaysTests {
 
     @Test func theMonthHoldsEveryDay() {
         let days = days([session("2026-12-01", minutes: 2), session("2026-12-24", minutes: 3), session("2026-12-24", minutes: 4), session("2026-11-30", minutes: 9)])
-        let month = days.month(of: day("2026-12-24"))
+        let month = days.month(of: day("2026-12-24"), calendar: calendar("UTC"))
         #expect(month.days.count == 31 && month.days.first?.day.name == "2026-12-01" && month.days.last?.day.name == "2026-12-31")
         #expect(month.emptyBefore == 2)  // December 1 is a Tuesday
         #expect(month.days[23].seconds == 420)
         #expect(month.daysStudied == 2)
-        #expect(days.month(of: day("2028-02-10")).days.count == 29)
+        #expect(days.month(of: day("2028-02-10"), calendar: calendar("UTC")).days.count == 29)
+    }
+
+    /// Vince, 2026-12-24: the week starts on the first day set on the phone.
+    @Test func theFirstColumnIsTheFirstDayOfTheWeek() {
+        // December 1, 2026 is a Tuesday and November 1 a Sunday. 1 is Sunday, 2 is Monday, 7 is Saturday.
+        for (first, december, november) in [(1, 2, 0), (2, 1, 6), (7, 3, 1)] {
+            var phone = calendar("UTC")
+            phone.firstWeekday = first
+            #expect(days([]).month(of: day("2026-12-24"), calendar: phone).emptyBefore == december)
+            #expect(days([]).month(of: day("2026-11-24"), calendar: phone).emptyBefore == november)
+        }
     }
 }

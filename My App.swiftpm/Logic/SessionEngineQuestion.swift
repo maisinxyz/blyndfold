@@ -91,7 +91,7 @@ extension SessionEngine {
         silences += 1
         switch state.phase {
         case .askingScope: if silences == 1 { askScope() } else { hush() }  // the sheet stays
-        case .finished: leave()
+        case .finished: stopFor(.noAnswer)  // the offer of pocket mode ends, the page stays
         default: if silences == 1 { readQuestion() } else { stopFor(.noAnswer) }
         }
     }
