@@ -171,7 +171,7 @@ There is no silent way to answer. A user who cannot speak skips the card. [S]
 If head tracking stops while the AirPods microphone is on (T-02), turn left and head down do nothing while listening. Stem presses and taps still work.
 
 ### 3.4 A study session
-1. If the user missed some last time, the app asks: the whole set, or only the missed ones (D-72, D-149). [S] The voice says "You missed 3 last time. Nod for only those. Shake for the whole set." [P] It asks only when a new round starts. Continue in the middle of a round never asks. With nothing missed it starts at once. [P]
+1. If the user missed some last time, the app asks: the whole set, or only the missed ones (D-72, D-149). [S] The voice says "You missed 3 last time. Nod for only those. Shake for the whole set." In manual mode only the first sentence: there the buttons answer. [P] It asks only when a new round starts. Continue in the middle of a round never asks. With nothing missed it starts at once. [P]
 2. Other audio is paused and stays paused afterwards (D-90). [S]
 3. **Timing** [P]:
 

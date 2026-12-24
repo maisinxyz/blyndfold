@@ -1186,7 +1186,7 @@ A sheet comes up from the bottom (3.10) over the dimmed Study screen.
 | Silver button | **Only the 3 I missed** |
 | Second button | **The whole set** |
 
-**Proposed:** the voice says "You missed 3 last time. Nod for only those. Shake for the whole set." After two times 8 seconds of nothing the voice stops and the sheet stays. A swipe down closes it and nothing starts. For one card the button says **Only the 1 I missed**.
+**Proposed:** the voice says "You missed 3 last time. Nod for only those. Shake for the whole set." In manual mode only the first sentence, because there the buttons answer. After two times 8 seconds of nothing the voice stops and the sheet stays. A swipe down closes it and nothing starts. For one card the button says **Only the 1 I missed**.
 
 ### 4.27 Bus mode pop-up
 
