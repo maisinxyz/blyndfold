@@ -6,12 +6,12 @@ import Testing
 struct SessionVoiceTests {
     private struct Broken: Error {}
     private final class Heard { var reports: [String] = [] }
-    private let maker = FakeMaker(), player = FakePlayer(), log = OutputLog(), heard = Heard()
+    private let maker = FakeMaker(), player = FakePlayer(), clock = FakeClock(), log = OutputLog(), heard = Heard()
     private let apple: FakeVoice, voice: SessionVoice
 
     init() {
         apple = FakeVoice(log: log)
-        voice = SessionVoice(apple: apple, phonon: PhononVoice(maker: maker, player: player))
+        voice = SessionVoice(apple: apple, phonon: PhononVoice(maker: maker, player: player, clock: clock))
         voice.usesPhonon = true
     }
 
@@ -92,7 +92,7 @@ struct SessionVoiceTests {
         #expect(heard.reports == ["A finished"])
     }
 
-    enum Failure: CaseIterable { case notLoaded, noSound, brokenHalfway, madeNothing, otherHeadphones }
+    enum Failure: CaseIterable { case notLoaded, noSound, brokenHalfway, madeNothing, otherHeadphones, hangs, hangsHalfway }
 
     @Test(arguments: Failure.allCases) func whenPhononCannotReadAppleReadsTheWholeText(failure: Failure) async {
         maker.isLoaded = failure != .notLoaded
@@ -105,6 +105,11 @@ struct SessionVoiceTests {
             maker.making?.finish(throwing: Broken())
         case .madeNothing: maker.making?.finish()
         case .otherHeadphones: player.onLost(false)
+        case .hangs: clock.advance(PhononSettings().longestWait)
+        case .hangsHalfway:
+            maker.making?.yield([1])
+            await settle()
+            clock.advance(PhononSettings().longestWait)
         }
         await settle()
         #expect(log.lines == ["say A (right)"])

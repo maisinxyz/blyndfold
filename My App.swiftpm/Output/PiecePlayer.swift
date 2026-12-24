@@ -10,7 +10,7 @@ final class PiecePlayer: PiecePlaying {
     var onLost: (_ isCutOff: Bool) -> Void = { _ in }
     private var ear = Ear.both
     private var hadHeadphones = false  // when the text began
-    // Nil until the first text, and after iOS took the sound away. The next text makes a new one.
+    // Nil until the first text, after a rest, and after iOS took the sound away. The next text makes a new one.
     private var playing: (engine: AVAudioEngine, node: AVAudioPlayerNode, stretch: AVAudioUnitTimePitch)?
     private var watching: Set<AnyCancellable> = []
 
@@ -49,6 +49,9 @@ final class PiecePlayer: PiecePlaying {
         playing?.node.stop()
         playing?.stretch.reset()  // or the bit it still holds would be heard with the next text
     }
+
+    /// As SoundPlayer.stop(): an engine that is kept goes on running in silence and costs battery.
+    func rest() { dropEngine() }
 
     private func buffer(of samples: [Float]) -> AVAudioPCMBuffer? {
         guard let buffer = AVAudioPCMBuffer(pcmFormat: Self.format, frameCapacity: AVAudioFrameCount(samples.count)),
