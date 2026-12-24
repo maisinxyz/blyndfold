@@ -168,7 +168,7 @@ There is no silent way to answer. A user who cannot speak skips the card. [S]
 
 **No speech or no microphone:** the card shows, a tap flips it, and two buttons appear, "Knew it" (right) and "Missed it" (wrong). [P]
 
-If head tracking stops while the AirPods microphone is on (T-02), turn left and head down do nothing while listening. Stem presses and taps still work.
+If head tracking stops while the AirPods microphone is on (T-02), head down does nothing while listening. Stem presses and taps still work.
 
 ### 3.4 A study session
 1. If the user missed some last time, the app asks: the whole set, or only the missed ones (D-72, D-149). [S] The voice says "You missed 3 last time. Nod for only those. Shake for the whole set." In manual mode only the first sentence: there the buttons answer. [P] It asks only when a new round starts. Continue in the middle of a round never asks. With nothing missed it starts at once. [P]
@@ -521,7 +521,7 @@ any state except idle and finished -> paused -> question, same card
 | question | Ignored | Count. The voice stops |
 | option, window | Counts | Count |
 | confirming | Only nod and shake | The two buttons on the sheet. Stem presses still pause and skip |
-| listening | Only turn left and head down, while the source still reports movement | Count. A tap flips the card |
+| listening | Only head down, while the source still reports movement | Count. A tap flips the card |
 | feedback | Ignored | Pause and Back. A tap flips a flashcard. Skip goes to the next card at once |
 | paused | Ignored | Keep going, Exit, one stem press |
 | finished | Only in pocket mode: a nod starts again, for 8 s. It asks "whole set or missed" first if some were missed | The buttons |
