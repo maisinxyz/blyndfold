@@ -1,0 +1,226 @@
+import Foundation
+import Testing
+@testable import Logic
+
+/// Random numbers that are the same every time for one seed.
+private struct Seeded: RandomNumberGenerator {
+    var state: UInt64
+    mutating func next() -> UInt64 {
+        state = state &* 6_364_136_223_846_793_005 &+ 1_442_695_040_888_963_407
+        return state ^ (state >> 32)
+    }
+}
+
+/// Every point and question mark ends a sentence. Texts are as far apart as the words they do not share, unless the test says otherwise.
+private struct FakeLanguage: NoteLanguage {
+    var same: Set<Set<String>> = []
+    func sentences(in line: String) -> [String] {
+        line.replacingOccurrences(of: ". ", with: ".\n").replacingOccurrences(of: "? ", with: "?\n").components(separatedBy: "\n")
+    }
+    func distance(_ a: String, _ b: String) -> Double {
+        if same.contains([a, b]) { return 0 }
+        let a = Set(a.lowercased().split(separator: " ")), b = Set(b.lowercased().split(separator: " "))
+        return 2 - 2 * Double(a.intersection(b).count) / Double(max(1, a.union(b).count))
+    }
+}
+
+struct QuestionMakerTests {
+    private let seeds = UInt64(1)...40
+    private let cell = """
+        Nucleus: holds the genetic material
+        Ribosome: makes protein for the cell
+        Vacuole: stores water and waste
+        Chloroplast: turns light into sugar
+        Lysosome: breaks down old parts
+        Cytoplasm: fluid that fills the inside
+        Cell wall: stiff layer around a plant cell
+        Flagellum: tail that helps it swim
+        """
+
+    private func make(_ notes: String, seed: UInt64 = 1, same: Set<Set<String>> = []) async throws -> MadeCards {
+        try await RulesCardMaker(language: FakeLanguage(same: same), random: Seeded(state: seed)).cards(from: notes)
+    }
+    private func cards(_ notes: String, seed: UInt64 = 1, same: Set<Set<String>> = []) async throws -> [Card] {
+        try await make(notes, seed: seed, same: same).cards.map(\.card)
+    }
+
+    // MARK: Which types
+
+    @Test func theTypesTakeTurns() async throws {
+        let kinds = try await cards(cell).map(\.kind)
+        #expect(kinds.count == 8)
+        for kind in [CardKind.multipleChoice, .trueFalse, .thisOrThat, .flashcard] { #expect(kinds.filter { $0 == kind }.count == 2) }
+    }
+
+    @Test func fewerThanFourFactsGiveNoMultipleChoice() async throws {
+        let three = cell.split(separator: "\n").prefix(3).joined(separator: "\n")
+        let kinds = try await cards(three).map(\.kind)
+        #expect(kinds.count == 3)
+        #expect(!kinds.contains(.multipleChoice))
+        #expect(Set(kinds).count == 3)
+    }
+
+    @Test func oneFactIsAFlashcard() async throws {
+        let card = try #require(try await cards("osmosis - the movement of water\nOsmosis:").first)
+        #expect(card.kind == .flashcard)
+        #expect(card.prompt == "Osmosis")
+        #expect(card.answer == "The movement of water")
+        #expect(card.wrong.isEmpty)
+    }
+
+    @Test func aTypeWithoutGoodWrongAnswersFallsBack() async throws {
+        // Every meaning is the same, so nothing can be a wrong answer.
+        let made = try await cards("Aa: a gas\nBb: a gas\nCc: a gas\nDd: a gas")
+        #expect(made.count == 4)
+        #expect(made.allSatisfy { $0.kind == .flashcard })
+    }
+
+    // MARK: What a card says
+
+    @Test func everyCardIsFairAndComesFromTheNotes() async throws {
+        let facts = Dictionary(uniqueKeysWithValues: cell.split(separator: "\n").map { line in
+            let sides = line.split(separator: ":").map { $0.trimmingCharacters(in: .whitespaces).lowercased() }
+            return (sides[0], sides[1])
+        })
+        for seed in seeds {
+            for card in try await cards(cell, seed: seed) {
+                switch card.kind {
+                case .flashcard: #expect(facts[card.prompt.lowercased()] == card.answer.lowercased())
+                case .multipleChoice, .thisOrThat:
+                    #expect(facts[card.answer.lowercased()] == card.prompt.lowercased())
+                    #expect(card.wrong.count == (card.kind == .multipleChoice ? 3 : 1))
+                    #expect(card.wrong.allSatisfy { facts[$0.lowercased()] != nil })
+                    #expect(Set((card.wrong + [card.answer]).map { $0.lowercased() }).count == card.wrong.count + 1)
+                case .trueFalse:
+                    let isTrue = facts.contains { "\($0.key): \($0.value)." == card.prompt.lowercased() }
+                    #expect(card.answer == (isTrue ? "true" : "false"))
+                }
+            }
+        }
+    }
+
+    @Test func aboutHalfOfTheStatementsAreFalse() async throws {
+        let notes = (1...80).map { "Term\($0): meaning number \($0) of the list" }.joined(separator: "\n")
+        for seed in seeds.prefix(5) {
+            let statements = try await cards(notes, seed: seed).filter { $0.kind == .trueFalse }
+            #expect(statements.count == 20)
+            #expect((9...11).contains(statements.filter { $0.answer == "false" }.count))
+        }
+    }
+
+    @Test func statementsUseTheWordsOfTheNotes() async throws {
+        let notes = "Mitochondria are the powerhouse of the cell\nThe study of life is called biology\nQ: Who wrote Hamlet?\nA: Shakespeare\nQ: Who wrote Emma?\nA: Austen"
+        var statements = Set<String>()
+        for seed in seeds { statements.formUnion(try await cards(notes, seed: seed).filter { $0.kind == .trueFalse }.map(\.prompt)) }
+        // The second card is the statement. Its false side puts the other meaning into its own words.
+        #expect(statements == ["The study of life is called biology.", "The powerhouse of the cell is called biology."])
+    }
+
+    @Test func smallLettersInANameStay() async throws {
+        #expect(try await cards("mRNA: carries the code").first?.prompt == "mRNA")
+        #expect(try await cards("pH: how acidic something is").first?.prompt == "pH")
+    }
+
+    // MARK: Wrong answers
+
+    @Test func aWrongAnswerIsNeverAlsoRight() async throws {
+        let notes = "Redox: moves electrons between atoms\nOxidation: loses some electrons now\nBurning: loses some electrons now\nIce: water in its solid form\nSteam: water as a hot gas\nSnow: frozen flakes from clouds"
+        for seed in seeds {
+            for card in try await cards(notes, seed: seed, same: [["loses some electrons now", "water in its solid form"]]) {
+                let sides = [card.prompt, card.answer].joined(separator: " ")
+                if sides.contains("Oxidation") { #expect(!card.wrong.contains("Burning") && !card.wrong.contains("Ice")) }
+                if card.prompt.hasPrefix("Oxidation:") { #expect(card.answer == (card.prompt.contains("loses") ? "true" : "false")) }
+            }
+        }
+    }
+
+    @Test func aMeaningInsideAnotherIsNotUsedAgainstIt() async throws {
+        // "A gas" also fits nitrogen, so nitrogen is no wrong answer for it.
+        for seed in seeds {
+            for card in try await cards("Oxygen: a gas\nNitrogen: a gas in the air", seed: seed) {
+                #expect(card.kind == .flashcard)
+            }
+        }
+    }
+
+    @Test func twoMeaningsOfOneTermAreNotUsedAgainstEachOther() async throws {
+        for seed in seeds {
+            for card in try await cards("Bank: side of a river\nBank: place for your money", seed: seed) {
+                #expect(card.kind != .thisOrThat)
+                #expect(card.answer != "false")
+            }
+        }
+    }
+
+    @Test func theAnswerIsNotInTheQuestion() async throws {
+        let notes = cell.replacingOccurrences(of: "holds the genetic", with: "the nucleus holds the genetic")
+        #expect(try await cards(notes).first { ($0.prompt + $0.answer).contains("nucleus holds") }?.kind == .trueFalse)
+    }
+
+    @Test func aMeaningThatFitsManyThingsIsNoQuestion() async throws {
+        let notes = "Water is important\nEnzymes are proteins\nThe sky is blue\nParis is the capital of France\nRome is the capital of Italy"
+        for seed in seeds {
+            for card in try await cards(notes, seed: seed) where card.kind == .multipleChoice || card.kind == .thisOrThat {
+                #expect(card.prompt.hasPrefix("The capital"))
+            }
+        }
+    }
+
+    @Test func datesStandAgainstDates() async throws {
+        let notes = "1914: the war begins\nTrench: ditch where soldiers hide\n1918: peace is signed again\nTank: armed car on tracks\n1916: battle of the Somme\nGas mask: keeps poison out"
+        for card in try await cards(notes) {
+            #expect(card.wrong.allSatisfy { (Int($0) != nil) == (Int(card.answer) != nil) })
+        }
+    }
+
+    @Test func questionsGetAnswersOfOtherQuestions() async throws {
+        let notes = "Who wrote Hamlet? | Shakespeare\nWho wrote Emma? | Austen\nWho wrote Dracula? | Stoker\nWho wrote Ulysses? | Joyce\n" + cell
+        for card in try await cards(notes) where card.prompt.hasSuffix("?") {
+            #expect(Set(card.wrong).isSubset(of: ["Shakespeare", "Austen", "Stoker", "Joyce"]))
+        }
+    }
+
+    // MARK: Needs your help, skipped lines
+
+    @Test func cardsThatNeedHelpComeFirstAndAreNeverFull() async throws {
+        let made = try await make(cell + "\n- What is **osmosis**?\nSome loose words here that say nothing at all")
+        let first = try #require(made.cards.first)
+        #expect(first.card.kind == .flashcard)
+        #expect(first.card.prompt == "What is osmosis?")
+        #expect(first.card.answer.isEmpty)
+        #expect(first.originalWords == "- What is **osmosis**?")
+        #expect(made.cards.dropFirst().allSatisfy { $0.originalWords == nil })
+        #expect(made.cards.allSatisfy { $0.id == $0.card.id })
+        #expect(Set(made.cards.map(\.id)).count == 9)
+        #expect(made.skipped == ["Some loose words here that say nothing at all"])
+    }
+
+    // MARK: Around it
+
+    @Test func theSameSeedGivesTheSameCards() async throws {
+        #expect(try await cards(cell, seed: 7).map(\.prompt) == cards(cell, seed: 7).map(\.prompt))
+    }
+
+    @Test func nothingUsable() async throws {
+        let made = try await make("asdf qwer\nlorem ipsum")
+        #expect(made.cards.isEmpty)
+        #expect(made.skipped == ["asdf qwer", "lorem ipsum"])
+    }
+
+    @Test func cancellingStopsIt() async {
+        let task = Task { () throws -> Int in
+            withUnsafeCurrentTask { $0?.cancel() }
+            return try await cards(cell).count
+        }
+        await #expect(throws: CancellationError.self) { try await task.value }
+    }
+
+    /// A list, one long paragraph of sentences, one line without any end mark, and questions with answers.
+    @Test(arguments: [("Term#: meaning number # of the list here", "\n", 1250), ("The part# is meaning number # of the list.", " ", 1100),
+                      ("loose words here", " ", 3300), ("What is number # of the list? It is answer#.", "\n", 1000)])
+    func tenThousandWordsAreFast(_ pattern: String, _ separator: String, _ times: Int) async throws {
+        let notes = (1...times).map { pattern.replacingOccurrences(of: "#", with: "\($0)") }.joined(separator: separator)
+        let time = try await ContinuousClock().measure { _ = try await cards(notes) }
+        #expect(time < .seconds(2))
+    }
+}
