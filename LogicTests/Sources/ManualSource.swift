@@ -1,0 +1,1 @@
+../../My App.swiftpm/Inputs/ManualSource.swift

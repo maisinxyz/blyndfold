@@ -3,13 +3,11 @@ import RealityKit
 
 /// The 3D bust. Drag anywhere on it; it follows the finger and springs back when let go.
 struct HeadView: View {
-    var sideways: Sideways
+    var source: ManualSource
     var settings = HeadSettings()
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var rig = HeadRig()
     @State private var loaded = false
-    // Resets on its own when the gesture ends or the system cancels it (a call, Control Centre), where onEnded may not run.
-    @GestureState private var dragging = false
 
     var body: some View {
         RealityView { content in
@@ -35,7 +33,7 @@ struct HeadView: View {
                 let bust = try await Entity(contentsOf: url)
                 content.add(bust)
                 rig.attach(bust, settings: settings)
-                rig.stepEveryFrame(of: content, settings: settings)  // only now: a drag before this waits for the head
+                rig.stepEveryFrame(of: content, following: source, settings: settings)
                 loaded = true
             } catch {
                 HeadRig.log.error("Could not load the head: \(error.localizedDescription)")
@@ -51,20 +49,9 @@ struct HeadView: View {
         .animation(.easeOut(duration: settings.fadeInTime), value: loaded)  // a fade is fine with Reduce Motion
         .frame(width: settings.size, height: settings.size)  // layout and touch keep the head area
         .contentShape(Rectangle())
-        .gesture(
-            DragGesture(minimumDistance: 0)
-                .onChanged { drag in
-                    rig.target = DragAngle.angles(dx: drag.translation.width, dy: drag.translation.height,
-                                                  headWidth: settings.size, sideways: sideways)
-                    rig.spring = settings.dragSpring
-                }
-                .updating($dragging) { _, isDragging, _ in isDragging = true }
-        )
-        .onChange(of: dragging) { _, isDragging in
-            guard !isDragging else { return }
-            rig.target = (0, 0, 0)
-            rig.spring = reduceMotion ? settings.calmReleaseSpring : settings.releaseSpring
-        }
+        .gesture(HeadTouch(source: source, headWidth: settings.size))
+        .allowsHitTesting(loaded)  // no answers from a head nobody can see
+        .onChange(of: reduceMotion, initial: true) { rig.reduceMotion = reduceMotion }
         .accessibilityElement()
         .accessibilityLabel("Head")
         .accessibilityHint("Drag to turn, nod or lean the head.")

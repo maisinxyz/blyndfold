@@ -1,6 +1,6 @@
 # Module 2, reading movements: report for Vince
 
-Status: a few Simulator checks are left (`module2-round1.md`), then your test. Your list is in `work/vince-checks.md`.
+Status: passed. Every check on the Mac (`module2-round1.md`), two reviews (`module2-review.md`), and Vince on the iPhone 13, all on 2026-12-23.
 
 ## What it does
 Drag the head, and the words above it say what the app read: Yes, No, Lean left, Lean right, Next, Previous or Repeat. The switch below picks the card type, because the same drag means different things on each. The switch is only for testing and goes away in module 5.

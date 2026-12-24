@@ -21,3 +21,6 @@ What Vince decided and why, in his words. The lead adds them to the right spec a
 | 2026-12-23 | Module 1, the head: tested on the iPhone 13 and passed by Vince | "ok it looks good. this is passed from me" |
 | 2026-12-23 | Control Centre during a drag, and Reduce Motion, are good on the iPhone 13 | "it was good" to the lead's question about both |
 | 2026-12-23 | Module 3 runs in the cloud next to module 2, with the same workflow and up to 4 agents at once for that module | "for this module you can use up to 4 parallel agents at once" |
+| 2026-12-23 | Starter questions: fix the 3 with a second possible answer, make the 3 unclear ones clear, improve the 11 others. The appendix of engineering-spec changes with them (task 14) | "fix the wrong answers, fix the unclear ones by wording differntly ... and try to make the 11 that are just okay into better" |
+| 2026-12-23 | Physics 5 stays "Ohm, volt, ampere, watt", without "the" | "that should be okay without adding the before the unit" |
+| 2026-12-23 | Module 2, reading movements: tested on the iPhone 13 and passed by Vince | "module 2 passed." |

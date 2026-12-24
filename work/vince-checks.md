@@ -12,7 +12,8 @@ Things the Simulator cannot test. Vince checks them by hand.
 - [x] Hold the head turned and pull down Control Centre, then close it: the head is back in the middle. (Vince, 2026-12-23)
 - [x] Settings > Accessibility > Motion > Reduce Motion on: the head goes back without a wobble. (Vince, 2026-12-23)
 
-## Module 2, on the iPhone 13 (wait until the lead says it is ready)
+## Module 2, on the iPhone 13: passed as a whole by Vince, 2026-12-23
+Vince did not report the points one by one, so the boxes stay open. VoiceOver is worth a try once.
 The words above the head say what the app read. Drag the way you naturally would, also a bit slanted.
 
 - [ ] **Multiple choice:** down and let go = Yes. Quick down and up = Yes. Down and hold = Repeat. Right = Next. Left = Previous.
