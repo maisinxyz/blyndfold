@@ -113,4 +113,46 @@ struct DraftStoreTests {
         store.keepDraft(draft)
         #expect(store.drafts.map(\.name) == ["Second"])
     }
+
+    // MARK: The notes that already became cards
+
+    private var made: DraftCard { DraftCard(Card(id: UUID(), kind: .flashcard, prompt: "Osmosis", answer: "Water moving", wrong: [])) }
+
+    @Test func usedNotesSurviveClosingTheApp() {
+        let store = open()
+        var draft = store.newSetDraft()
+        draft.notes = "Osmosis: water moving"
+        draft.addCards([made])
+        store.keepDraft(draft)
+        var again = open().newSetDraft()
+        #expect(again.notesToUse.isEmpty)
+        again.notes += "\nCell: small"
+        #expect(again.notesToUse == "Cell: small")
+    }
+
+    @Test func aDraftWithNotesAndCardsRemovedIsNotKept() {
+        let store = open()
+        var draft = store.newSetDraft()
+        draft.notes = "Osmosis: water moving"
+        draft.addCards([made])
+        store.keepDraft(draft)
+        draft.notes = ""
+        draft.cards = Draft.new().cards
+        store.keepDraft(draft)
+        #expect(store.drafts.isEmpty)
+    }
+
+    /// Written before there was `usedNotes`.
+    @Test func anOldDraftFileStillLoads() throws {
+        let id = UUID()
+        try folder.write("""
+            {"version":1,"content":[{"name":"Bus notes","cover":"rays","notes":"Osmosis: water",
+             "cards":[{"id":"\(id)","card":{"id":"\(id)","kind":"flashcard","prompt":"Osmosis","answer":"Water","wrong":[]}}]}]}
+            """, to: "draft.json")
+        let store = open()
+        #expect(store.problems.isEmpty)
+        let draft = store.newSetDraft()
+        #expect(draft.name == "Bus notes" && draft.cards.map(\.id) == [id])
+        #expect(draft.usedNotes == nil && draft.notesToUse == "Osmosis: water")
+    }
 }

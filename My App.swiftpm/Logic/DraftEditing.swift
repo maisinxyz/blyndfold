@@ -173,9 +173,32 @@ extension Draft {
         cards.insert(card, at: min(max(index, 0), cards.count))
     }
 
+    /// What to make cards from: only the lines that did not become cards yet, else a card the user fixed would come again.
+    /// Empty: nothing new, so the screen just opens New set. A changed line counts as new.
+    var notesToUse: String {
+        guard let usedNotes, hasCards else { return notes }
+        var used: [String: Int] = [:]  // how often a line may still be left out
+        for line in Self.lines(of: usedNotes) { used[DraftCard.trimmed(String(line)), default: 0] += 1 }
+        let new = Self.lines(of: notes).filter { line in
+            let text = DraftCard.trimmed(String(line))
+            guard !text.isEmpty, let left = used[text], left > 0 else { return true }  // blank lines stay: they part the paragraphs
+            used[text] = left - 1
+            return false
+        }.joined(separator: "\n")
+        return DraftCard.trimmed(new).isEmpty ? "" : new
+    }
+
+    private var hasCards: Bool { cards.contains { $0.state != .empty } }
+
+    private static func lines(of text: String) -> [Substring] { text.split(omittingEmptySubsequences: false, whereSeparator: \.isNewline) }
+
     /// Cards made from the notes join the typed ones. Blank cards go, and the ones that need help come first.
+    /// Call it while `notes` is still the text they were made from: those lines are then used.
     mutating func addCards(_ made: [DraftCard]) {
         guard !made.isEmpty else { return }
+        // Lines of an earlier time stay used, also when they are no longer in the field: their cards are still here.
+        let earlier = hasCards ? usedNotes : nil
+        usedNotes = [earlier, notesToUse].compactMap { $0 }.joined(separator: "\n")
         var all = cards.filter { $0.state != .empty }
         for card in made where !all.contains(where: { $0.showsTheSame(as: card) }) { all.append(card) }
         cards = all.filter(\.needsHelp) + all.filter { !$0.needsHelp }

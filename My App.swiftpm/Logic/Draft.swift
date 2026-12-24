@@ -14,4 +14,5 @@ struct Draft: Codable {
     var name, cover: String
     var cards: [DraftCard]
     var notes: String   // the pasted text
+    var usedNotes: String?  // the lines the cards were made from, so making cards again only uses new ones. Not in older files
 }

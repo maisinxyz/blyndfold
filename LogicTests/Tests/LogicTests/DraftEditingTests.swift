@@ -239,4 +239,72 @@ struct DraftEditingTests {
         draft.addCards([])
         #expect(draft.cards.count == 3)
     }
+
+    // MARK: Making cards again
+
+    /// A draft whose cards were made from these notes.
+    private func made(from notes: String, _ cards: [DraftCard]? = nil) -> Draft {
+        var draft = Draft.new()
+        draft.notes = notes
+        draft.addCards(cards ?? [full])
+        return draft
+    }
+
+    @Test func beforeTheFirstTimeAllNotesAreUsed() {
+        var draft = draft([full])
+        draft.notes = " Osmosis:\n\nCell: small"
+        #expect(draft.notesToUse == draft.notes)
+    }
+
+    @Test func onlyNewLinesAreUsedTheSecondTime() {
+        var draft = made(from: "Osmosis: water\nCell: small")
+        #expect(draft.notesToUse.isEmpty)
+        draft.notes = "Gene: DNA\n  Osmosis: water \r\nCell: very small\nAtom: tiny\n"
+        #expect(draft.notesToUse == "Gene: DNA\nCell: very small\nAtom: tiny\n")
+    }
+
+    @Test func newBlankLinesAreNothingNew() {
+        var draft = made(from: "Osmosis: water\nCell: small")
+        draft.notes = "\nOsmosis: water\n \nCell: small\n\n"
+        #expect(draft.notesToUse.isEmpty)
+    }
+
+    @Test func aLineThatStandsTwiceCountsTwice() {
+        var draft = made(from: "a\nb\na")
+        draft.notes = "a\na\nb\na"
+        #expect(draft.notesToUse == "a")
+    }
+
+    @Test func linesOfEveryTimeStayUsed() {
+        var draft = made(from: "a")
+        draft.notes = "b"  // other notes in the same field
+        draft.addCards([typedCard(.flashcard, "b", "b")])
+        draft.notes = "a\nb\nc"
+        #expect(draft.notesToUse == "c")
+    }
+
+    @Test func linesWithoutCardsCanBeTriedAgain() {
+        var draft = made(from: "a")
+        draft.notes = "a\nb"
+        draft.addCards([])
+        #expect(draft.notesToUse == "b")
+    }
+
+    @Test func allNotesAreUsedAgainWhenNoCardIsLeft() {
+        var draft = made(from: "a\nb")
+        _ = draft.deleteCard(full.id)
+        #expect(draft.notesToUse == "a\nb")
+        draft.addCard()
+        #expect(draft.notesToUse == "a\nb")  // blank cards are no cards
+        draft.addCards([full])
+        #expect(draft.notesToUse.isEmpty && draft.usedNotes == "a\nb")
+    }
+
+    @Test func aCompletedCardThatNeededHelpDoesNotComeBack() {
+        var draft = made(from: "Osmosis:", [typedCard(.flashcard, "Osmosis", "", originalWords: "Osmosis:")])
+        draft.cards[0][.answer] = "Water moving"
+        #expect(draft.notesToUse.isEmpty)
+        draft.notes += "\nCell: small"
+        #expect(draft.notesToUse == "Cell: small")
+    }
 }
