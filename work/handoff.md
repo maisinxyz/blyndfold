@@ -29,9 +29,10 @@ Vince tests every module last. Nothing from 5, 7 or 13 goes to `main` before he 
 - The iPhone voice is "too robotic and monotone", and the voice "should be very pleasant".
 - He heard a draft of Kokoro's voice Heart: "its okay but it doesnt have the intonation or human-like sound quality that I wanted". That was lines 1 to 4. He has not heard Bella. The other four planned voices were never made.
 - The plan itself is not rejected: natural recordings of all fixed texts ship as sound files and play offline. Sets people make themselves keep the best Apple voice on the iPhone.
-- Not chosen yet. Options to put to him: his own voice or a friend's, or samples from a more expressive voice generator. For any generator, check first that the recordings may be shipped in a contest entry. Ask before downloading, signing up or paying.
+- Qwen3-TTS samples are made (2026-12-24): warm woman, calm man, lively woman. Listen: `work/voice-options/qwen/listen.html` on branch `worktree-voice-samples`. Waiting for his pick. Nobody has checked the words by ear yet. The voice drifts a little from line to line. For the real recordings that must be solved, for example with the Base model that copies one sample (another download, so ask first).
+- Still possible: his own voice or a friend's, or a paid ElevenLabs plan.
 - Changing to recordings touches D-43 and D-44 [S]: show him the exact sentences and get his yes first.
-- Files: `work/tasks/19-voice-samples.md`, `work/voice-options/` (Heart and Bella, 5 lines each, and `make-voices.py`; `listen.html` was not checked, and `LICENSES.md` was never written). The model is in `~/Library/Caches/blyndfold-voice`, 846 MB. If Kokoro is dropped, ask Vince whether to delete it.
+- Files: `work/tasks/19-voice-samples.md`. Heart and Bella are in `work/voice-options/` of the main folder; the Kokoro model is deleted. Everything downloaded and its size: `work/storage.md`, measured by `work/storage.sh`.
 
 ## 2. Finish module 4
 - Code: branch `module-4-sound`, `8040c1c`, pushed. The same app code and tests lie uncommitted in this folder, so Run in Xcode gives this version. **Do not run `git checkout .`, `git stash` or `git clean` here.**

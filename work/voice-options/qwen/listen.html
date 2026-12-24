@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Blyndfold's voice: three new ones</title>
+<style>
+  :root { color-scheme: dark }
+  body { margin: 0 auto; max-width: 720px; padding: 32px 20px 64px; background: #0A0A0B; color: #C9CCD2;
+         font: 16px/1.5 -apple-system, system-ui, sans-serif }
+  h1, h2 { color: #fff; letter-spacing: -.03em; line-height: 1.15; margin: 0 0 8px }
+  h1 { font-size: 34px } h2 { font-size: 24px }
+  section { background: #131417; border: 1px solid #2B2C30; border-radius: 20px; padding: 20px; margin-top: 20px }
+  p { margin: 0 0 12px }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px }
+  button { font: 600 16px -apple-system, system-ui, sans-serif; min-height: 48px; min-width: 56px; padding: 0 18px; border-radius: 14px;
+           border: 1px solid #33353C; background: #1C1D22; color: #fff; cursor: pointer }
+  button.run { background: #E3E5EA; color: #0A0A0B; border-color: #E3E5EA }
+  button.on { outline: 3px solid #fff; outline-offset: 2px }
+  button:focus-visible { outline: 3px solid #A4A8B2; outline-offset: 2px }
+  #now { min-height: 1.5em; color: #fff }
+</style>
+<h1>Three new voices, the same five lines</h1>
+<p>Use your AirPods first, then the iPhone or Mac speaker, with your eyes closed. Then once more with some bus noise.
+   Which one could you listen to for half an hour when you are tired? Are the questions and the four options clear?</p>
+<p id="now" role="status"></p>
+<button id="stop">Stop</button>
+<main></main>
+<script>
+const GAP = 1100; // quiet between two lines of the whole script
+const VOICES = [
+  ['warm', 'Warm', 'American woman, soft and calm, like a kind tutor.'],
+  ['calm', 'Calm', 'American man, relaxed, like a podcast host.'],
+  ['lively', 'Lively', 'Young American woman, curious, like a friend quizzing you.'],
+];
+const LINES = [
+  'What is the powerhouse of the cell? Nucleus. Mitochondria. Ribosome. Cell wall.',
+  'True or false: The symbol for gold is spelled G, O.',
+  'At room temperature, a pH below 7 is acidic.',
+  'Which city did Julius Caesar rule from? Rome. Athens.',
+  'You missed 3 last time. Nod for only those. Shake for the whole set.',
+];
+const now = document.getElementById('now');
+let timer = null, playing = null;
+
+function stop() {
+  clearTimeout(timer);
+  if (playing) { playing.audio.onended = null; playing.audio.pause(); playing.button.classList.remove('on'); playing = null; }
+  now.textContent = '';
+}
+function play(button, voice, lines) {
+  stop();
+  const [line, ...rest] = lines, audio = new Audio(`${voice[0]}-${line}.wav`);
+  playing = { audio, button };
+  button.classList.add('on');
+  now.textContent = `${voice[1]}: ${LINES[line - 1]}`;
+  audio.onended = () => {
+    if (rest.length) timer = setTimeout(() => play(button, voice, rest), GAP);
+    else stop();
+  };
+  audio.play().catch(error => { if (error.name !== 'AbortError') now.textContent = 'This sound could not play: ' + error.message; });
+}
+function add(parent, tag, text) {
+  const e = document.createElement(tag);
+  e.textContent = text; parent.append(e);
+  return e;
+}
+function button(parent, text, voice, lines) {
+  const b = add(parent, 'button', text);
+  b.setAttribute('aria-label', `${voice[1]}, ${lines.length > 1 ? 'whole script' : 'line ' + lines[0]}`);
+  b.onclick = () => play(b, voice, lines);
+  return b;
+}
+function section(title, text) {
+  const s = add(document.querySelector('main'), 'section', '');
+  add(s, 'h2', title); add(s, 'p', text);
+  return s;
+}
+VOICES.forEach(voice => {
+  const s = section(voice[1], voice[2]);
+  button(s, 'Play the whole script', voice, [1, 2, 3, 4, 5]).className = 'run';
+  const row = add(s, 'div', ''); row.className = 'row';
+  LINES.forEach((_, i) => button(row, `Line ${i + 1}`, voice, [i + 1]));
+});
+LINES.forEach((line, i) => {
+  const row = add(section(`Line ${i + 1}, all voices`, line), 'div', ''); row.className = 'row';
+  VOICES.forEach(voice => button(row, voice[1], voice, [i + 1]));
+});
+document.getElementById('stop').onclick = stop;
+</script>
+</html>

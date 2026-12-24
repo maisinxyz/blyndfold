@@ -33,3 +33,5 @@ What Vince decided and why, in his words. The lead adds them to the right spec a
 | 2026-12-24 | The Right sounds are version B, Rise: five sounds that build up, the fifth is the finale | "I like B, rise" |
 | 2026-12-24 | Download the free Kokoro voice to the Mac and make samples of a few voices reading the real questions. The app and the spec change only after Vince has picked a voice | "yes" |
 | 2026-12-24 | Kokoro voice Heart (draft, lines 1 to 4) is not good enough. The voice stays open. Work on the Mac stops for the night, the cloud run goes on | "its okay but it doesnt have the intonation or human-like sound quality that I wanted" |
+| 2026-12-24 | Download Qwen3-TTS (3 GB) to the Mac and make voice samples | "yes, download Qwen3-TTS and make the samples" |
+| 2026-12-24 | Keep a list of everything downloaded for the project and its size. Clear what is not needed any more | "keep track of everthing downloaded for this project", "please delete whatever is not needed anymore" |

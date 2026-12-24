@@ -1,0 +1,19 @@
+135972.71 loaded answer-now frames=35280 channels=2 rate=44100.0 peakL=0.30874634 peakR=0.30874634 same=true
+135972.74 loaded got-it frames=35280 channels=2 rate=44100.0 peakL=0.22018433 peakR=0.22018433 same=true
+135972.77 loaded pause frames=37221 channels=2 rate=44100.0 peakL=0.29275513 peakR=0.29275513 same=true
+135972.80 loaded play-again frames=47628 channels=2 rate=44100.0 peakL=0.464386 peakR=0.464386 same=true
+135972.82 loaded right-1 frames=22932 channels=2 rate=44100.0 peakL=0.4437256 peakR=0.29421997 same=false
+135972.83 loaded right-2 frames=28224 channels=2 rate=44100.0 peakL=0.45419312 peakR=0.38510132 same=false
+135972.85 loaded right-3 frames=34398 channels=2 rate=44100.0 peakL=0.51474 peakR=0.38275146 same=false
+135972.87 loaded right-4 frames=39690 channels=2 rate=44100.0 peakL=0.4736023 peakR=0.40960693 same=false
+135972.93 loaded right-5 frames=110250 channels=2 rate=44100.0 peakL=0.5128174 peakR=0.5437012 same=false
+135972.99 loaded set-finished frames=87760 channels=2 rate=44100.0 peakL=0.41360474 peakR=0.41360474 same=true
+135973.01 loaded wrong frames=35280 channels=2 rate=44100.0 peakL=0.37420654 peakR=0.37420654 same=true
+135994.87 RUN tap vibrating=false
+135995.84 ENGINE start
+135995.86 play right-1 engineRunning=true nodePlaying=true
+135999.75 ENGINE start
+135999.78 play right-2 engineRunning=true nodePlaying=true
+136007.12 play right-3 engineRunning=true nodePlaying=true
+136009.96 CLOSED
+136015.65 ALIVE SoundPlayer born=1 alive=0 | Speaker born=1 alive=0 | Haptics born=1 alive=0
