@@ -1,0 +1,94 @@
+import Foundation
+
+/// Checks the cards a model made from notes (engineering-spec 3.8). A model can make things up, so a card with an answer
+/// that is not in the notes is dropped, like one that cannot be asked. It cannot see whether a true or false card is right.
+struct MadeCardCheck {
+    private let notes: String
+
+    init(notes: String) { self.notes = Self.plain(notes) }
+
+    /// The good cards in the same order, with new ids: a model may repeat an id, or use one of another set.
+    func passed(_ cards: [DraftCard]) -> [DraftCard] {
+        var seen = Set<[String]>()
+        return cards.compactMap { made in
+            var card = made.card
+            guard isGood(card), seen.insert([Self.key(card.prompt), Self.key(card.answer)]).inserted else { return nil }
+            card.id = UUID()
+            if card.kind == .flashcard || card.kind == .trueFalse { card.wrong = [] }  // these types show none
+            return DraftCard(id: card.id, card: card, originalWords: made.originalWords, textAnswer: nil)
+        }
+    }
+
+    private func isGood(_ card: Card) -> Bool {
+        guard !Self.key(card.prompt).isEmpty else { return false }
+        switch card.kind {
+        case .trueFalse: return CardPicker.trueFalseAnswers.contains(card.answer)
+        case .flashcard: return isInNotes(card.answer)
+        case .thisOrThat: return hasDifferentAnswers(card, count: 2) && isInNotes(card.answer)
+        case .multipleChoice: return hasDifferentAnswers(card, count: 4) && isInNotes(card.answer)
+        }
+    }
+
+    private func hasDifferentAnswers(_ card: Card, count: Int) -> Bool {
+        let answers = ([card.answer] + card.wrong).map(Self.key)
+        return answers.count == count && Set(answers).count == count && !answers.contains("")
+    }
+
+    // MARK: Finding an answer
+
+    private func isInNotes(_ answer: String) -> Bool {
+        let answer = Self.key(answer)
+        guard !answer.isEmpty else { return false }
+        var rest = notes.startIndex..<notes.endIndex
+        while let place = notes.range(of: answer, options: .literal, range: rest) {
+            if isWhole(place) { return true }
+            rest = notes.unicodeScalars.index(after: place.lowerBound)..<notes.endIndex
+        }
+        return false
+    }
+
+    /// Whether the text at this place is not a piece of a longer word or number.
+    private func isWhole(_ place: Range<String.Index>) -> Bool {
+        let letters = notes.unicodeScalars
+        let before = letters[..<place.lowerBound].suffix(2), after = letters[place.upperBound...].prefix(2)
+        guard let first = letters[place].first, let last = letters[place].last else { return false }
+        // "-5" is another number than "5". In "1914-1918" the line is no minus.
+        if first.isDigit, before.last == "-", before.count < 2 || before.first?.isPartOfWord == false { return false }
+        return !Self.goesOn(last, Array(after)) && !Self.goesOn(first, before.reversed())
+    }
+
+    /// Whether the word at this edge goes on. `outside` is what stands next to it, the nearest first.
+    private static func goesOn(_ edge: Unicode.Scalar, _ outside: [Unicode.Scalar]) -> Bool {
+        guard edge.isPartOfWord, let near = outside.first else { return false }
+        if near.isPartOfWord { return !edge.isWrittenWithoutSpaces && !near.isWrittenWithoutSpaces }
+        guard outside.count > 1, outside[1].isPartOfWord else { return false }
+        let areDigits = edge.isDigit && outside[1].isDigit
+        switch near {
+        case "-": return !areDigits      // "non-metal" is one word, "1914-1918" is two years
+        case ".", ",": return areDigits  // "3.5", "1,000"
+        default: return false
+        }
+    }
+
+    // MARK: What does not count
+
+    /// Lower case, one space between words, and one kind of quote and hyphen: a model often types others than the notes.
+    private static func plain(_ text: String) -> String {
+        let signs: [Character: Character] = ["’": "'", "‘": "'", "“": "\"", "”": "\"", "‐": "-", "‑": "-", "–": "-", "−": "-"]
+        return String(text.map { signs[$0] ?? $0 }).split(whereSeparator: \.isWhitespace).joined(separator: " ")
+            .lowercased().precomposedStringWithCanonicalMapping
+    }
+
+    /// For comparing two texts: also without the quotes around them and the marks at the end.
+    private static func key(_ text: String) -> String {
+        let quotes: Set<Character> = ["\"", "'", " ", "«", "»", "¿", "¡"]
+        let ends = quotes.union([".", ",", ";", ":", "!", "?", "…", "。", "，", "；", "：", "！", "？", "؟", "،", "؛", "۔", "।", "॥"])
+        let rest = plain(text).drop(while: quotes.contains)
+        guard let last = rest.lastIndex(where: { !ends.contains($0) }) else { return "" }
+        return String(rest[...last])
+    }
+}
+
+private extension Unicode.Scalar {
+    var isDigit: Bool { properties.numericType == .decimal }
+}
