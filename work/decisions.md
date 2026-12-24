@@ -46,3 +46,4 @@ What Vince decided and why, in his words. The lead adds them to the right spec a
 | 2026-12-24 | Cloud question 7: practice comes back even if it is a third hard card in a row. As built | Chose "Practice wins" |
 | 2026-12-24 | Cloud question 8: a round may end with several hard cards. As built | Chose "Yes, that's fine" |
 | 2026-12-24 | Cloud question 10: the week in Stats starts on the phone's own first day of the week | Chose "Follow the phone" |
+| 2026-12-24 | Work that can be done in the cloud goes there. Each cloud task may use up to 10 subagents. The Mac stays at 3. Started: tasks 26 (full check of modules 5 and 7), 27 (rules of module 6) and 28 (rules of modules 10 and 12). Vince still tests and passes the modules in order | "do any work that can be done on the cloud. you have new permissions to use up to 10 subagents each for each task done in the cloud" |
