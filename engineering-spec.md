@@ -184,7 +184,7 @@ If head tracking stops while the AirPods microphone is on (T-02), turn left and 
 | 8 seconds of nothing | Repeats once, the same as Repeat | |
 | 8 more seconds of nothing | Pauses. Never marked wrong (D-28) [S] | |
 
-4. **Right:** the Right sound and a light confetti-pop vibration. **Wrong:** the Wrong sound and a soft buzz. The voice never says the answer after a miss (D-41, D-46). [S] The next question comes after 1.1 seconds. [P]
+4. **Right:** the Right sound and a light confetti-pop vibration. **Wrong:** the Wrong sound and a soft buzz. The voice never says the answer after a miss (D-41, D-46). [S] The next question comes after 1.1 seconds, but after the finale at five in a row (ui-spec 6) only when that sound has ended. [P]
 5. **Got it** plays for next, previous, repeat, and an unclear movement that needs a check. A clear answer goes straight to Right or Wrong. [P]
 6. Right answers in a row build up through sound and vibration only. No spoken cheering (D-62). [S]
 7. **Skip:** every question of every type, in every mode (D-164). [S] A small button on screen, or two stem presses. The card stays in the set and counts as skipped.
@@ -401,7 +401,7 @@ Apple frameworks only. [S]
 | Camera head angles | Vision or ARKit face tracking, chosen after T-05. Vision unless ARKit is clearly better [P] |
 | 3D head | RealityKit, `blyndfold-head.usdz` with a neck joint, see 4.7 |
 | Voice | `AVSpeechSynthesizer`, best installed voice by default (D-43) |
-| Sounds and spatial audio | `AVAudioEngine`. The finished sound files ship with the app. Code makes only sounds that change: the note for right answers in a row, and the cues in Follow the sound (D-171). The quiet warm-up backgrounds are also made in code, because there are no files for them [P] |
+| Sounds and spatial audio | `AVAudioEngine`. The finished sound files ship with the app. Code makes only sounds that change: the cues in Follow the sound (D-171). The quiet warm-up backgrounds are also made in code, because there are no files for them [P] |
 | Covers | The finished picture files ship with the app (D-171) |
 | Vibration | Core Haptics, iPhone only |
 | Stem presses | `MPRemoteCommandCenter`, as the active Now Playing app |

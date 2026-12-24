@@ -9,6 +9,8 @@ struct SoundCheckView: View {
     @State private var vibrates = true
     @State private var voiceName = "Looking for a voice"
     @State private var reading = "Nothing read yet"
+    @State private var run: Task<Void, Never>?
+    private let pause = 3.0  // seconds between two sounds of a run
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
@@ -23,9 +25,10 @@ struct SoundCheckView: View {
                     row("Set finished") { sounds.play(.setFinished) }
                 }
                 Section("Right, sound only") {
-                    ForEach(1..<7) { n in
+                    ForEach(1..<6) { n in
                         row("Right, \(n) in a row") { sounds.play(.right(inARow: n)) }
                     }
+                    row("Right, 1 to 6 in a row", "The sixth starts again") { playRun(vibrating: false) }
                 }
                 Section {
                     row("Slow") { read(.slow) }
@@ -47,12 +50,13 @@ struct SoundCheckView: View {
                     row("Wrong") { haptics.wrong() }
                 }
                 Section("Sound and vibration") {
-                    ForEach(1..<7) { n in
+                    ForEach(1..<6) { n in
                         row("Right, \(n) in a row") {
                             sounds.play(.right(inARow: n))
                             haptics.right(inARow: n)
                         }
                     }
+                    row("Right, 1 to 6 in a row", "The sixth starts again") { playRun(vibrating: true) }
                     row("Wrong") {
                         sounds.play(.wrong)
                         haptics.wrong()
@@ -72,10 +76,14 @@ struct SoundCheckView: View {
         .preferredColorScheme(.dark)  // dark only (D-89)
         .task { voiceName = await speaker.voiceName ?? "none on this device" }
         .onDisappear(perform: stop)
+        .onReceive(AudioSession.losses) { run?.cancel() }  // or the run would start the sound again by itself
     }
 
     private func row(_ name: String, _ about: String? = nil, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
+        Button {
+            run?.cancel()
+            action()
+        } label: {
             HStack {
                 VStack(alignment: .leading) {
                     Text(name).foregroundStyle(.white)
@@ -97,7 +105,18 @@ struct SoundCheckView: View {
         }
     }
 
+    private func playRun(vibrating: Bool) {
+        run = Task {
+            for n in 1...6 {
+                sounds.play(.right(inARow: n))
+                if vibrating { haptics.right(inARow: n) }
+                guard (try? await Task.sleep(for: .seconds(sounds.length(of: .right(inARow: n)) + pause))) != nil else { return }
+            }
+        }
+    }
+
     private func stop() {
+        run?.cancel()
         sounds.stop()
         speaker.stop()
         haptics.stop()

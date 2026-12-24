@@ -1,22 +1,19 @@
 import AVFAudio
 import Combine
 
-/// Plays the app's sounds. All of them are read or made when it is created, so a right answer never waits.
+/// Plays the app's sounds. All of them are read when it is created, so a right answer never waits.
 @MainActor
 final class SoundPlayer: SoundPlaying {
-    private let mostInARow = FeltSettings().climb.count
-    private var buffers: [Sound: AVAudioPCMBuffer] = [:]
+    // One format for all, so any sound can follow any other without a restart.
+    private static let format = AVAudioFormat(standardFormatWithSampleRate: 44_100, channels: 2)!  // never nil: a plain stereo format
+    private let buffers: [String: AVAudioPCMBuffer]  // by the name of the file
     // Nil until the first sound, and after iOS took the sound away. The next sound makes a new one.
     private var playing: (engine: AVAudioEngine, node: AVAudioPlayerNode)?
     private var watching: Set<AnyCancellable> = []
 
     init() {
-        for sound in [Sound.answerNow, .gotIt, .right(inARow: 1), .wrong, .pause, .playAgain, .setFinished] {
-            buffers[sound] = Self.read(sound.file)
-        }
-        for n in 2...mostInARow {
-            buffers[.right(inARow: n)] = Self.buffer(FeltSound.right(inARow: n))
-        }
+        let sounds = [Sound.answerNow, .gotIt, .wrong, .pause, .playAgain, .setFinished] + (1...RightStep.count).map { .right(inARow: $0) }
+        buffers = Dictionary(uniqueKeysWithValues: sounds.compactMap { sound in Self.read(sound.file).map { (sound.file, $0) } })
         AudioSession.losses.sink { [weak self] in self?.dropEngine() }.store(in: &watching)
         // Other headphones can want another kind of sound. The engine has stopped itself by now.
         NotificationCenter.default.publisher(for: .AVAudioEngineConfigurationChange)
@@ -28,24 +25,26 @@ final class SoundPlayer: SoundPlaying {
     }
 
     func play(_ sound: Sound) {
-        var sound = sound
-        if case .right(let n) = sound { sound = .right(inARow: min(max(n, 1), mostInARow)) }
-        guard let buffer = buffers[sound] else { return }  // a missing file is in the log already
-        if playing?.engine.isRunning != true { startEngine(buffer.format) }
+        guard let buffer = buffers[sound.file] else { return }  // a missing file is in the log already
+        if playing?.engine.isRunning != true { startEngine() }
         guard let node = playing?.node else { return }
         node.scheduleBuffer(buffer, at: nil, options: .interrupts)
         node.play()
     }
 
+    func length(of sound: Sound) -> Double {
+        buffers[sound.file].map { Double($0.frameLength) / Self.format.sampleRate } ?? 0
+    }
+
     func stop() { playing?.node.stop() }
 
-    private func startEngine(_ format: AVAudioFormat) {
+    private func startEngine() {
         dropEngine()
         guard AudioSession.activate() else { return }
         let engine = AVAudioEngine()
         let node = AVAudioPlayerNode()
         engine.attach(node)
-        engine.connect(node, to: engine.mainMixerNode, format: format)
+        engine.connect(node, to: engine.mainMixerNode, format: Self.format)
         do {
             try engine.start()
             playing = (engine, node)
@@ -66,22 +65,26 @@ final class SoundPlayer: SoundPlaying {
         }
         do {
             let file = try AVAudioFile(forReading: url)
-            guard let buffer = AVAudioPCMBuffer(pcmFormat: file.processingFormat, frameCapacity: AVAudioFrameCount(file.length)) else { return nil }
+            guard file.processingFormat.sampleRate == format.sampleRate, file.processingFormat.channelCount <= 2,
+                  let buffer = AVAudioPCMBuffer(pcmFormat: file.processingFormat, frameCapacity: AVAudioFrameCount(file.length)) else {
+                AudioSession.log.error("\(name).wav is not mono or stereo at \(format.sampleRate) samples a second")
+                return nil
+            }
             try file.read(into: buffer)
-            return buffer
+            return stereo(buffer)
         } catch {
             AudioSession.log.error("Could not read \(name).wav: \(error.localizedDescription)")
             return nil
         }
     }
 
-    /// The same format as the files: one channel, 44,100 samples a second.
-    private static func buffer(_ samples: [Float]) -> AVAudioPCMBuffer? {
-        guard let format = AVAudioFormat(standardFormatWithSampleRate: FeltSettings().sampleRate, channels: 1),
-              let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: AVAudioFrameCount(samples.count)),
-              let channel = buffer.floatChannelData?[0] else { return nil }
-        channel.update(from: samples, count: samples.count)
-        buffer.frameLength = buffer.frameCapacity
-        return buffer
+    /// The right answers are stereo, the other files have one channel. That one goes to both ears, as loud as in the file.
+    private static func stereo(_ buffer: AVAudioPCMBuffer) -> AVAudioPCMBuffer? {
+        guard buffer.format.channelCount == 1 else { return buffer }
+        guard let both = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: buffer.frameLength),
+              let from = buffer.floatChannelData?[0], let to = both.floatChannelData else { return nil }
+        for ear in 0..<2 { to[ear].update(from: from, count: Int(buffer.frameLength)) }
+        both.frameLength = buffer.frameLength
+        return both
     }
 }

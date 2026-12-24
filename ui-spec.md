@@ -601,7 +601,7 @@ Going back to the previous question fixes a wrong reading. The new answer replac
 3. **True or false:** Answer now plays 1 second after the statement. **This or that:** both answers are read first, one in each ear, then Answer now plays.
 4. While an answer is read, and after it, movements count. A nod picks the answer being read, or the one read last. The result comes at once and the voice stops (D-145).
 5. **Right:** the Right sound and a light vibration like confetti popping. **Wrong:** the Wrong sound and a soft buzz, not too strong. The voice does not say the answer (D-41, D-46).
-6. The picked answer lights up, the next piece of the bar fills in over 0.3 seconds, and the next question comes after 1.1 seconds.
+6. The picked answer lights up, the next piece of the bar fills in over 0.3 seconds, and the next question comes after 1.1 seconds, or when the finale at five in a row has ended (section 6).
 7. Nothing for 8 seconds after Answer now: the question is read once more. Nothing again: the app pauses.
 
 - **Got it** plays for next, previous, repeat, and an unclear movement. A clear answer goes straight to Right or Wrong.
@@ -1263,7 +1263,7 @@ That is the full angle at the top, fading to nothing at the shoulders. The files
 
 One calm family. Vince approved the set on December 21, 2026. Felt is the default. Glass and Drop come later (D-119).
 
-**Ship the finished WAV files** in `ui-kit/sounds`. The app makes in code only the sounds that change while it runs: the note that climbs with right answers in a row, and the cues of Follow the sound (D-171). **Proposed:** the quiet background of the warm-up is also made in code, because there is no file for it (4.19).
+**Ship the finished WAV files** in `ui-kit/sounds`. The app makes in code only the sounds that change while it runs: the cues of Follow the sound (D-171). **Proposed:** the quiet background of the warm-up is also made in code, because there is no file for it (4.19).
 
 Each note below is: pitch, start in seconds, length in seconds, loudness. The key is the name in `ui-kit/sounds/sound-recipes.js`. That file also holds versions that were not chosen. Only the keys in this table are final.
 
@@ -1271,7 +1271,7 @@ Each note below is: pitch, start in seconds, length in seconds, loudness. The ke
 | --- | --- | --- | --- | --- |
 | Answer now | `answer-now.wav` | `open` | It is the user's turn, see 4.6 | D5 0, 0.13, 0.42. A5 0.075, 0.22, 0.50 |
 | Got it | `got-it.wav` | `got` | Next, previous, repeat, or an unclear movement. Not for clear answers | A5 0, 0.09, 0.44 |
-| Right | `right.wav` | `right` | Right answer | A5 0, 0.10, 0.40. D6 0.055, 0.30, 0.55. Plus six tiny high ticks for the confetti pop |
+| Right | `right-1.wav` to `right-5.wav` | None, see `ui-kit/sounds/make-right-sounds.py` | Right answer, one file for each in a row | Five steps of one tune in D major, in stereo. Each adds a layer. The fifth is the finale, 2.5 seconds long |
 | Wrong | `wrong.wav` | `wrongG` | Wrong answer | E4 0, 0.30, 0.42. C4 0.012, 0.34, 0.46 |
 | Pause | `pause.wav` | `pause` | Session stops | A5 0, 0.16, 0.42. D5 0.11, 0.32, 0.46 |
 | Play again | `play-again.wav` | `play2` | Session goes on | A4 0, 0.10, 0.42. A4 0.12, 0.10, 0.42. Chord at 0.25 for 0.40: D5 0.32, F♯5 0.27, A5 0.26 |
@@ -1281,17 +1281,17 @@ Each note below is: pitch, start in seconds, length in seconds, loudness. The ke
 | Dozing, second call | `wake-up-second.wav` | `dzB2` | Still down 8 seconds later. Repeats every 2.1 s until the head lifts (later) | D6 0, 0.30, 1. A5 0.26, 0.20, 0.85. A5 0.39, 0.20, 0.85. B5 0.52, 0.30, 1. A5 0.78, 0.35, 0.95. C♯6 1.30, 0.25, 1. D6 1.56, 0.45, 1. Bass D5 at 0 and 0.52, 0.30, 0.60. A4 at 1.30, 0.25, 0.70. D5 at 1.56, 0.45, 0.70 |
 | Set finished | `set-finished.wav` | `done` | A set ends | D5 0, 0.30, 0.40. F♯5 0.10, 0.30, 0.42. A5 0.20, 0.35, 0.45. D6 0.32, 1.10, 0.55 |
 
-**The recipe for one Felt sound.** The app needs it for the streak note and the game cues, so they fit the files. Work at 44,100 samples a second.
+**The recipe for one Felt sound.** The app needs it for the game cues, so they fit the files. Work at 44,100 samples a second.
 
 1. Each note is three sine waves added together, at 1, 2 and 3.93 times the pitch, with loudness 1, 0.16 and 0.20. Leave out any wave above 16,000 Hz.
 2. Their ring times are 1, 0.6 and 0.14 of T, where T is the note length times 0.75.
 3. Each wave fades in over 4 ms and falls as e^(-4.2t / its ring time). It runs for 1.6 times its ring time, and its last 600 samples fade to nothing.
 4. Multiply by the note's loudness and by 0.61. Add all the notes.
-5. For Right, add the confetti pop: six ticks, about 21 ms apart, starting at 50 ms with a small random shift. Each is a sine between 2,600 and 5,800 Hz, 420 samples long, that falls as e^(-i/70), where i counts samples. The first has loudness 0.10, and each next one is lower by 12% of that.
+5. Only the first Right sound, no longer used, had a confetti pop: six ticks, about 21 ms apart, starting at 50 ms with a small random shift. Each is a sine between 2,600 and 5,800 Hz, 420 samples long, that falls as e^(-i/70), where i counts samples. The first has loudness 0.10, and each next one is lower by 12% of that.
 6. Add two quiet echoes of the dry sound: at 83 ms (5%) and 137 ms (3%).
 7. Last step, for every sample: `tanh(v * 1.15) * 0.9`.
 
-- **Right answers in a row:** the second note of Right climbs D6, E6, F♯6, A6, B6 and then stays at B6. The first note is always 0.75 times its pitch. The first right answer uses the file. A wrong answer starts again at D6. **Proposed:** a skipped one does too. This is the only cheering. The app never speaks encouragement (D-62).
+- **Right answers in a row:** they build up from `right-1.wav` to a finale at five in a row, `right-5.wav`. A wrong answer starts again at the first. **Proposed:** a skipped one does too. After the finale it also starts again, so every five in a row get one, and the next question comes when the finale has ended. This is the only cheering. The app never speaks encouragement (D-62).
 - In this or that, one answer plays in each ear.
 - Missed cards come back from one side in spatial audio (D-12).
 - Bus mode plays its sound and shows a pop-up. It does not speak (D-27).
