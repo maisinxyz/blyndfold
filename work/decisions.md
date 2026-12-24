@@ -28,3 +28,5 @@ What Vince decided and why, in his words. The lead adds them to the right spec a
 | 2026-12-23 | Module 3 pictures checked and good. Module 4 may start before module 3 is passed, because it does not depend on it | "checked the images they are good ... coud we get started with module 4 or is module 4 dependent on module 3" |
 | 2026-12-24 | Module 3, cards and starter sets: tested on the iPhone 13 and passed by Vince, the 75 questions included | "okay looks good!" |
 | 2026-12-24 | One extra saved field, `isCorrecting`, marks the card that is being corrected (engineering-spec 4.3). It fixes mistake N3 of the cloud run | "sure you can add th saved field" |
+| 2026-12-24 | Go on with modules 5 and 7 on their branch, before module 4 is passed: the finale wait, a plain session screen, check and review. `main` still waits for his OK of each module in order | "go ahead and do the todos for module 5 and 7" |
+| 2026-12-24 | The cloud run's open questions wait until the voice is chosen. **The lead reminds Vince then** | "remind me after we determine the voice" |
