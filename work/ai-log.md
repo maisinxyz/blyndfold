@@ -28,3 +28,5 @@ What AI did in each step, for the Swift Student Challenge disclosure.
 - 2026-12-23, module 2 committed after Vince passed it on the iPhone 13. The drag test tool `work/ui-tests` comes with it.
 - 2026-12-23, name and icon set by Vince in Xcode. The build scheme is now `Blyndfold` (CLAUDE.md, `work/ui-tests/run.sh`). Builds. One Xcode note to look at: "Skipping duplicate build file" for Assets.xcassets.
 - 2026-12-23, module 4 (task 15, coder on Opus): built, reviewed on Opus, 3 must-fix findings fixed (a lost finished report, refused audio in a call, voices of other apps). 81 tests. Not run on a Simulator or iPhone yet. For module 5: ignore a finished report of an old question, pause when the scene is not active, say "left" and "right" without headphones.
+- 2026-12-24, module 3 round 1 (checker agent): all 8 checks PASS. Merged with the new name and icon, 73 tests, builds for the iPhone.
+- 2026-12-24, module 3 committed after Vince passed it on the iPhone 13.
