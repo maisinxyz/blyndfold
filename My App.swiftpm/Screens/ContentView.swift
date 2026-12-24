@@ -14,7 +14,7 @@ struct ContentView: View {
     @State private var kind = CardKind.multipleChoice
     @State private var source = ManualSource()
     @State private var read: GestureEvent?  // the movement whose label shows now
-    @State private var readCount = 0
+    @State private var history = ""         // every label so far, for the drag tests
     private let words = HeadWordsSettings()
     @ScaledMetric(relativeTo: .title3) private var size = HeadWordsSettings().size  // grows with the text size
 
@@ -27,7 +27,7 @@ struct ContentView: View {
                     .foregroundStyle(read == nil ? Color(red: 164 / 255, green: 168 / 255, blue: 178 / 255) : .white)  // Muted text #A4A8B2 (ui-spec 3.1)
                     .lineLimit(1)  // always one line, so the head never jumps when the words change
                     .minimumScaleFactor(words.smallest)
-                    .accessibilityIdentifier("Movement \(readCount)")  // never spoken. The drag tests see the same movement twice by it
+                    .accessibilityIdentifier("Movement" + history)  // never spoken. The drag tests cannot miss a movement in it
                 HeadView(source: source)
             }
             Picker("Card type", selection: $kind) {
@@ -46,9 +46,9 @@ struct ContentView: View {
         .onChange(of: kind, initial: true) { source.setUp(for: kind) }
         .onAppear {
             // Holds the two values, not the view: the view holds the source, so they would keep each other in memory.
-            source.onMovement = { [read = $read, readCount = $readCount] event in
+            source.onMovement = { [read = $read, history = $history] event in
                 read.wrappedValue = event
-                readCount.wrappedValue += 1
+                history.wrappedValue += "," + event.gesture.label
             }
         }
         .task(id: read?.end) {  // a new movement restarts the second, also when it is the same one again

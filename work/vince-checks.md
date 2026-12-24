@@ -19,6 +19,7 @@ The words above the head say what the app read. Drag the way you naturally would
 - [ ] **True or false:** down = Yes. Left and right in one drag = No. One side and let go = nothing. Left and hold = Previous. Down and hold = Repeat.
 - [ ] **This or that:** left = Lean left. Right = Lean right. Down and let go = nothing. Down and hold = Repeat.
 - [ ] Letting go never gives a second answer, and the wobble never answers.
+- [ ] Nods with a slanted or curved thumb: do they ever say Next or nothing?
 - [ ] A slow, careful nod: does it turn into Repeat too easily? (half a second)
 - [ ] Several quick swipes in a row: each one counts.
 - [ ] Open Control Centre, or get a call, in the middle of a drag: no answer.
