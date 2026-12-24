@@ -189,7 +189,7 @@ If head tracking stops while the AirPods microphone is on (T-02), turn left and 
 6. Right answers in a row build up through sound and vibration only. No spoken cheering (D-62). [S]
 7. **Skip:** every question of every type, in every mode (D-164). [S] A small button on screen, or two stem presses. The card stays in the set and counts as skipped.
 8. The set ends when every card is answered, skipped or flipped past (3.9), or when the user stops. There is no timer (D-40). [S]
-9. Set finished shows, with Study missed and See answers. With nothing missed, the silver button says "Study again". In pocket mode the voice also says "12 of 15 right. Nod to go again." After 8 seconds of nothing the session closes. [P]
+9. Set finished shows, with Study missed and See answers. With nothing missed, the silver button says "Study again". In pocket mode the voice also says "12 of 15 right. Nod to go again." After 8 seconds of nothing the voice and the head stop, but Set finished stays, so the user sees it when the phone comes out. [S]
 
 **Missed answers** stay hidden under a strip of tape. The user presses the tape to peel it and see the answer, and presses again to put it back (D-42, D-105). The app never reveals an answer by itself, except a flashcard answered right. [S]
 
@@ -197,7 +197,7 @@ If head tracking stops while the AirPods microphone is on (T-02), turn left and 
 - The first try counts. A new answer after Previous question replaces it.
 - **Missed** means wrong or skipped, everywhere: Set finished, Stats, the question at the start, Study missed.
 - Percent right is right cards out of all cards in the round, so 12 of 15 is 80%.
-- A missed card comes back in the same session as practice, after 3 to 5 other cards, at most twice. If fewer than 3 cards are left, it does not come back. The round ends after the last new card, and practice still waiting is dropped. A practice card that is skipped does not come back.
+- A missed card comes back in the same session as practice, after 3 to 5 other cards, at most twice. If fewer than 3 cards are left, it does not come back. The round ends after the last new card, and practice still waiting is dropped (Vince, 2026-12-24). A practice card that is skipped does not come back.
 - Practice adds no piece to the bar, does not change "Question 7 of 15", and does not change the score.
 - A card leaves the missed list when its first try is right in a later round. A right practice answer does not remove it, so the numbers on Set finished stay true.
 - The bar has one piece per question up to 30 questions. Above that it is one plain bar.
@@ -205,7 +205,7 @@ If head tracking stops while the AirPods microphone is on (T-02), turn left and 
 **Card order** (D-12, D-61). [S] Easy cards are spaced between hard ones, and every card still comes up. Practice plays from one side, so the user can hear it is a retry. Starting rule [P]:
 - The first time through a set, use the order of the set. After that, start with a shuffled order.
 - Each card has a difficulty from 0 to 1, starting at 0.5. A first try that is right lowers it by 0.15, wrong raises it by 0.25, skipped raises it by 0.1.
-- Never play more than two hard cards (over 0.6) in a row if an easier one is left.
+- Never play more than two hard cards (over 0.6) in a row if an easier one is left. A practice card may be a third one, and a round may end with several hard ones (Vince, 2026-12-24).
 
 ### 3.5 Pausing
 A pause stops the voice, sounds, camera, microphone, head reading and all timers at once.
@@ -226,7 +226,7 @@ A pause stops the voice, sounds, camera, microphone, head reading and all timers
 - Only the user resumes: the play button, a stem press, or Keep going. Putting an AirPod back does not resume. There is no countdown (D-65). [S]
 - On resume, read the current question again from the start. If the pause came after the answer, go on with the next question. [P]
 - An iOS permission box that the app opened itself is not leaving the app. The question starts again after it. [P]
-- The Pause sound plays on a pause and Play again on resume. When the app is left, no sound is needed. [P]
+- The Pause sound plays on a pause and Play again on resume. When the app is left, no sound is needed. [P] When headphones are lost or a call comes in, no Pause sound plays: it could come out of the phone speaker. [S]
 
 ### 3.6 Pocket mode, bus mode and dozing
 **Pocket mode** (D-16, D-126). [S, T-01] The app stays open and the phone is not locked. The screen stays on during a session and turns off only while the top of the phone is covered, as on a phone call.
@@ -324,8 +324,8 @@ Order: welcome (about 3 seconds, every launch, with "Best experienced with AirPo
 - **Study time** counts only active time: from the first question, without pauses. [P]
 - **Streak:** a day counts after one finished round or five active minutes (D-150). [S] Days follow the phone's local calendar. A session belongs to the day it started. The streak is the number of days in a row that ends today or yesterday. [P]
 - **Flipping cards** on the Study stack has no speaking and no right or wrong. It counts toward progress and the streak (D-132). [S] It moves the card number, and time counts while cards are flipped or swiped, stopping after 30 seconds without a touch. Cards passed this way count as done, but not as right, wrong or missed, and they are left out of the score. Flipping through the whole set counts as finishing it. [P]
-- Stats: daily streak, a calendar of this month, minutes today, top sets by study time, with week, month, year and all time (D-59, D-101, D-104). [S]
-- **Reset stats** clears sessions, streak, study time, card difficulty and the missed lists. It keeps sets, the place in each set, settings and head data. [P]
+- Stats: daily streak, a calendar of this month, minutes today, top sets by study time, with week, month, year and all time (D-59, D-101, D-104). [S] A week starts on the first day set on the phone (Vince, 2026-12-24). [S]
+- **Reset stats** clears sessions, streak, study time, card difficulty, the missed lists and every round that is still open, so no old misses come back. [S] It keeps sets, settings and head data. [P]
 - A shareable recap card (D-103). [later]
 - One reminder a day at most, only if the user has not studied that day (D-88). [later]
 
@@ -458,7 +458,7 @@ enum Result: String, Codable { case right, wrong, skipped }
 enum AnswerMode: String, Codable { case airPods, camera, manual }
 struct AnswerRecord: Codable { var card: UUID; var result: Result; var seconds: Double; var peeled: Bool; var corrected: Bool; var mode: AnswerMode }
 enum RoundKind: String, Codable { case wholeSet, missedOnly, picked, flipping }
-struct SessionRecord: Codable, Identifiable { var id: UUID; var set: UUID?; var kind: RoundKind; var start, end: Date; var day: String; var activeSeconds: Double; var answers: [AnswerRecord] }
+struct SessionRecord: Codable, Identifiable { var id: UUID; var set: UUID?; var kind: RoundKind; var start, end: Date; var day: String; var activeSeconds: Double; var answers: [AnswerRecord]; var finished: Bool }  // finished: a round ended in it, for the streak
 
 struct QueuedCard: Codable { var card: UUID; var isPractice: Bool; var shownAnswers: [String]; var termFirst: Bool; var usedPrevious: Bool; var isCorrecting: Bool }
 struct Place: Codable { var set: UUID; var kind: RoundKind; var queue: [QueuedCard]; var position: Int; var answers: [AnswerRecord]; var activeSeconds: Double; var saved: Date }
@@ -525,7 +525,7 @@ any state except idle and finished -> paused -> question, same card
 | listening | Only turn left and head down, while the source still reports movement | Count. A tap flips the card |
 | feedback | Ignored | Pause and Back. A tap flips a flashcard. Skip goes to the next card at once |
 | paused | Ignored | Keep going, Exit, one stem press |
-| finished | Only in pocket mode: a nod starts again, for 8 s | The buttons |
+| finished | Only in pocket mode: a nod starts again, for 8 s. It asks "whole set or missed" first if some were missed | The buttons |
 
 **Events for each card type.** "Ignored" also means no sound.
 

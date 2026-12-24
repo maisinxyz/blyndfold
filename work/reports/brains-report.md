@@ -44,6 +44,7 @@ Test run with 317 tests passed after 8.081 seconds.
 90 of these tests were there before. How it was run: swift.org is blocked on this machine, so Swift came from Ubuntu's own package archive.
 
 ## Questions for Vince
+**All answered on 2026-12-24, see `work/decisions.md`.** Questions 1, 2, 4 and 10 change something: task 24.
 Each one says what is built now.
 1. **"This round was finished"** has no field in `SessionRecord` (4.3), but the streak needs it. Built: a list of finished sessions next to them in `sessions.json`. Add a field to the spec instead?
 2. **Reset stats with a round still open.** Built: the place and its answers stay, as 3.9 says. So old misses from that round can come back on the missed list. Is that what you expect?

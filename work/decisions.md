@@ -41,3 +41,8 @@ What Vince decided and why, in his words. The lead adds them to the right spec a
 | 2026-12-24 | Cloud question 3: "Nod to go again" in pocket mode asks which cards when some were missed. With nothing missed the whole set starts. As built | Chose "Ask which cards" |
 | 2026-12-24 | Reminder for the lead: when the app is almost done, go through all edge cases with Vince before the last changes | "remind me to go thorugh edgecases later once the app is almsot done for any final last minute changes" |
 | 2026-12-24 | Cloud question 4: when pocket mode closes after the 8 seconds, Set finished is still there when the phone comes out. Sound and head tracking do stop | Chose "The Set finished screen" |
+| 2026-12-24 | Cloud question 5: no Pause sound when headphones are lost or a call comes in. As built | Chose "No sound" |
+| 2026-12-24 | Cloud question 6: a card missed with only 3 cards left does not come back, the round ends. As built | Chose "No, the round ends" |
+| 2026-12-24 | Cloud question 7: practice comes back even if it is a third hard card in a row. As built | Chose "Practice wins" |
+| 2026-12-24 | Cloud question 8: a round may end with several hard cards. As built | Chose "Yes, that's fine" |
+| 2026-12-24 | Cloud question 10: the week in Stats starts on the phone's own first day of the week | Chose "Follow the phone" |

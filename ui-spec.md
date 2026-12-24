@@ -754,7 +754,7 @@ Pictures 17 and 68. D-121. This is the results page for a normal set. No tab bar
 
 **Where buttons go:** Study missed starts a round with only the wrong and skipped questions. See answers opens One session. Done goes to Study.
 
-**In pocket mode** the voice also says "12 of 15 right. Nod to go again." and waits 8 seconds for a nod (**Proposed**).
+**In pocket mode** the voice also says "12 of 15 right. Nod to go again." and waits 8 seconds for a nod (**Proposed**). Set finished stays after that.
 
 ### 4.12 Stats
 
@@ -918,10 +918,10 @@ Until Glass and Drop are built, the Sounds page shows only Tap to listen.
 | --- | --- | --- | --- |
 | Replay the walkthrough | See how it all works | A spotlight shows you how to make a set, study it and use the starter sets. You can skip it at any time. | Start the walkthrough |
 | Redo the warm-up | Six easy questions | Blyndfold learns how you nod, shake, turn and lean your head. It takes about a minute. | Start the warm-up |
-| Reset stats | Start over? | This clears your streak, study time and past sessions. Your sets stay. You cannot undo it. | Reset stats, in #F0A9AD on #2A1517 with a #6B3338 outline |
+| Reset stats | Start over? | This clears your streak, study time, past sessions and your place in each set. Your sets stay. You cannot undo it. | Reset stats, in #F0A9AD on #2A1517 with a #6B3338 outline |
 | About (84) | Blyndfold | Close your eyes. Use your head. Made by Vince Ong. Pictures and sound are never saved. A few numbers about how you move stay on this device. | None |
 
-**Proposed:** Reset stats keeps the sets, the place in each set, the settings and the head data.
+Reset stats also ends every open round (Vince, 2026-12-24). **Proposed:** it keeps the sets, the settings and the head data.
 
 These titles are 28/750 and the text 16/400, in one card. The words "Pictures and sound are never saved. A few numbers about how you move stay on this device." are the app's privacy words. Use them exactly like this wherever privacy comes up.
 
