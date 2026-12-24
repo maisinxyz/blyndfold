@@ -10,7 +10,7 @@ final class DragTests: Drag {
     func testLeanLeft() { choose("thisOrThat"); drag(.leanLeft, reads: ["Lean left"], dx: -120, dy: 0) }
     func testLeanRight() { choose("thisOrThat"); drag(.leanRight, reads: ["Lean right"], dx: 120, dy: 0) }
     func testLeanDown() { choose("thisOrThat"); drag(.down, reads: ["Repeat"], dx: 0, dy: 120) }
-    func testTrueFalseHeldLeft() { choose("trueFalse"); drag(.left, reads: ["Previous"], dx: -120, dy: 0) }
+    func testTrueFalseHeldLeft() { choose("trueFalse"); drag(.left, reads: [], dx: -120, dy: 0) }
     func testTrueFalseHeldRight() { choose("trueFalse"); drag(.right, reads: [], dx: 120, dy: 0) }
 
     // Let go after 0.35 s, before a hold can count.

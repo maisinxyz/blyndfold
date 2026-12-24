@@ -3,15 +3,47 @@ import Observation
 import PhononTTS
 
 /// The voice model on this device: loading it, choosing a voice, and making sound from text.
+/// Made once, so it loads once and goes on loading when the voice test page is closed.
 @MainActor @Observable
 final class PhononModel: SpeechMaking {
     static let voices = ["Zoey", "Toby", "Easton"]
+    private(set) var voice = voices[0]
     private(set) var isLoaded = false
+    private(set) var isBusy = false
+    private(set) var status = "The voice is not loaded yet."
     private(set) var timesFaster: Double?  // seconds of sound made in one second, for the last whole text
     @ObservationIgnored private var phonon: Phonon?
 
+    func load() {
+        status = "Loading. The first time takes longer."
+        work { [self] in
+            let start = ContinuousClock.now
+            let isFirst = try await loadModel()
+            let seconds: Double = (ContinuousClock.now - start) / .seconds(1)
+            status = "Loaded in \(seconds.formatted(.number.precision(.fractionLength(2)))) seconds. "
+                + (isFirst ? "This was the first load." : "Not the first load.")
+        }
+    }
+
+    func use(_ voice: String) {
+        guard let phonon else { return self.voice = voice }  // load() takes the voice that is chosen then
+        work { [self] in
+            try await phonon.setVoice(voice)
+            self.voice = voice
+            status = "\(voice) is ready."
+        }
+    }
+
+    private func work(_ action: @escaping () async throws -> Void) {
+        isBusy = true
+        Task {
+            do { try await action() } catch { status = "That did not work. \(String(describing: error))" }
+            isBusy = false
+        }
+    }
+
     /// True if this was the first load, when the phone prepares the model for itself. That takes much longer.
-    func load(voice: String) async throws -> Bool {
+    private func loadModel() async throws -> Bool {
         guard let shipped = AppFiles.url("VoiceModel", ext: ""),
               FileManager.default.fileExists(atPath: shipped.appending(path: "bundle.json").path) else {
             throw PhononError(description: "The voice model is missing from this copy of the app. On the Mac, run work/voice-test/get-model.sh and build again.")
@@ -27,8 +59,6 @@ final class PhononModel: SpeechMaking {
         isLoaded = true
         return isFirst
     }
-
-    func use(_ voice: String) async throws { try await phonon?.setVoice(voice) }
 
     func pieces(of text: String) -> AsyncThrowingStream<[Float], any Error>? {
         guard let phonon else { return nil }

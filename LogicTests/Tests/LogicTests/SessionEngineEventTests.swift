@@ -99,11 +99,11 @@ struct SessionEngineEventTests {
         Cell(.thisOrThat, .option, .head(.turnRight), " > option"),
         Cell(.thisOrThat, .window, .head(.turnRight), " > window"),
         // Turn left. The multiple choice card is at option 1
-        Cell(.multipleChoice, .option, .head(.turnLeft), "gotIt, say Q1 > question"),
-        Cell(.multipleChoice, .window, .head(.turnLeft), "gotIt, say Q1 > question"),
-        Cell(.trueFalse, .window, .head(.turnLeft), "gotIt, say Q1 > question"),
-        Cell(.thisOrThat, .option, .head(.turnLeft), "gotIt, say Q1 > question"),
-        Cell(.thisOrThat, .window, .head(.turnLeft), "gotIt, say Q1 > question"),
+        Cell(.multipleChoice, .option, .head(.turnLeft), "gotIt, say A > option"),
+        Cell(.multipleChoice, .window, .head(.turnLeft), "gotIt, say A > option"),
+        Cell(.trueFalse, .window, .head(.turnLeft), " > window"),
+        Cell(.thisOrThat, .option, .head(.turnLeft), " > option"),
+        Cell(.thisOrThat, .window, .head(.turnLeft), " > window"),
         // Head down held, or 3 presses
         Cell(.multipleChoice, .option, .head(.headDown), "gotIt, say Q2 > question"),
         Cell(.multipleChoice, .window, .head(.headDown), "gotIt, say Q2 > question"),
@@ -122,26 +122,9 @@ struct SessionEngineEventTests {
         Cell(.thisOrThat, .window, .unclear(.leanLeft), "gotIt, say L? > confirming"),
         // Turns and head down are never checked
         Cell(.multipleChoice, .window, .unclear(.turnRight), "gotIt, say B > option"),
-        Cell(.trueFalse, .window, .unclear(.turnLeft), "gotIt, say Q1 > question"),
+        Cell(.multipleChoice, .window, .unclear(.turnLeft), "gotIt, say A > option"),
         Cell(.thisOrThat, .window, .unclear(.headDown), "gotIt, say Q2 > question"),
     ]) func movement(cell: Cell) { check(cell) }
-
-    /// The row "Turn left, Previous already used or first card".
-    @Test(arguments: [CardKind.multipleChoice, .trueFalse, .thisOrThat])
-    func turnLeftWithNoWayBack(kind: CardKind) {
-        let first = Bench()
-        first.start(kind, .trueFalse)
-        first.play(to: .window)
-        #expect(first.after { first.head(.turnLeft) } == " > window")
-
-        let used = Bench()
-        used.stand(kind, in: .window)
-        used.head(.turnLeft)
-        used.engine.tapAnswer(0)
-        used.clock.advance(1.1)
-        used.play(to: .window)
-        #expect(used.after { used.head(.turnLeft) } == " > window")
-    }
 
     // MARK: Taps, skip and silence
 
@@ -192,6 +175,10 @@ struct SessionEngineEventTests {
         #expect(bench.after { bench.head(.turnRight) } == "gotIt, say C > option")  // at the last option: again
         #expect(bench.state.litOption == 2)
         #expect(bench.after { bench.head(.turnLeft) } == "gotIt, say B > option")
+        bench.head(.turnLeft)
+        #expect(bench.after { bench.head(.turnLeft) } == "gotIt, say A > option")  // at the first one too
+        #expect(bench.state.litOption == 0 && bench.keeper.events == ["started", "right"])
+        bench.head(.turnRight)
         #expect(bench.after { bench.head(.nod) } == "right(inARow: 2) > feedback")
         #expect(bench.state.picked?.answer == 1)
     }

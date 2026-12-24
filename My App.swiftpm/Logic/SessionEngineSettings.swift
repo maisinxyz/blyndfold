@@ -6,5 +6,4 @@ struct SessionSettings {
     var silence = 8.0             // seconds of nothing: first a repeat, then a pause
     var feedbackTime = 1.1        // seconds until the next question
     var finishedWordsDelay = 1.5  // seconds after Set finished starts, so the voice does not talk over it
-    var practiceEar = Ear.right   // practice comes from one side
 }

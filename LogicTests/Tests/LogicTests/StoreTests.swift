@@ -23,10 +23,10 @@ struct StoreTests {
 
     private var record: SessionRecord {
         SessionRecord(id: UUID(), set: starters[0].id, kind: .wholeSet, start: day, end: day + 60, day: "2026-12-23", activeSeconds: 41.5,
-                      answers: [AnswerRecord(card: starters[0].cards[0].id, result: .wrong, seconds: 2, peeled: true, corrected: false, mode: .manual)], finished: true)
+                      answers: [AnswerRecord(card: starters[0].cards[0].id, result: .wrong, seconds: 2, peeled: true, mode: .manual)], finished: true)
     }
     private var place: Place {
-        Place(set: starters[0].id, kind: .wholeSet, queue: [QueuedCard(card: starters[0].cards[0].id, isPractice: false, shownAnswers: [], termFirst: true, usedPrevious: false)],
+        Place(set: starters[0].id, kind: .wholeSet, queue: [QueuedCard(card: starters[0].cards[0].id, isPractice: false, shownAnswers: [], termFirst: true)],
               position: 0, answers: [], activeSeconds: 3, saved: day)
     }
 

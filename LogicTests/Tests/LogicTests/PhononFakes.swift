@@ -1,0 +1,47 @@
+@testable import Logic
+
+// Stand-ins for the voice model and the player of the Phonon voice.
+
+/// Makes nothing by itself: the test sends the pieces.
+@MainActor
+final class FakeMaker: SpeechMaking {
+    var isLoaded = true
+    var texts: [String] = []
+    var making: AsyncThrowingStream<[Float], any Error>.Continuation?
+    func pieces(of text: String) -> AsyncThrowingStream<[Float], any Error>? {
+        guard isLoaded else { return nil }
+        texts.append(text)
+        return AsyncThrowingStream { making = $0 }
+    }
+}
+
+/// Remembers what it must play. `hear()` is the moment all of that was heard.
+@MainActor
+final class FakePlayer: PiecePlaying {
+    var onLost: (Bool) -> Void = { _ in }
+    var canStart = true
+    var starts: [(ear: Ear, rate: Float)] = []
+    var added: [[Float]] = []
+    var stops = 0
+    private var waiting: [@MainActor @Sendable () -> Void] = []
+
+    func start(in ear: Ear, rate: Float) -> Bool {
+        starts.append((ear, rate))
+        return canStart
+    }
+    func add(_ samples: [Float], whenHeard: (@MainActor @Sendable () -> Void)?) {
+        added.append(samples)
+        if let whenHeard { waiting.append(whenHeard) }
+    }
+    func hear() {
+        let all = waiting
+        waiting = []
+        all.forEach { $0() }
+    }
+    /// As AVAudioPlayerNode: whoever still waits is called too.
+    func stop() { stops += 1; hear() }
+}
+
+/// Lets every report and every piece that waits come in.
+@MainActor
+func settle() async { for _ in 0..<200 { await Task.yield() } }

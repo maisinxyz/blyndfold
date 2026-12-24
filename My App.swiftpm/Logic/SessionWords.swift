@@ -95,7 +95,7 @@ extension SessionState {
         case .multipleChoice:  // picking comes last, so the rest stays in place when the first answer starts and it can be picked
             ["Right: next answer", "Left: the one before", "Down and hold: repeat"] + (litOption == nil ? [] : ["Down and let go: pick"])
         case .trueFalse:
-            ["Down and let go: true", "Left and right: false", "Left and hold: previous question", "Down and hold: repeat"]
+            ["Down and let go: true", "Left and right: false", "Down and hold: repeat"]
         case .thisOrThat: ["Left or right: pick that side", "Down and hold: repeat"]
         case .flashcard: [String]()  // no head to drag
         }

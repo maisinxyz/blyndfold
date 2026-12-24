@@ -4,7 +4,7 @@ import Testing
 
 struct ScoreTests {
     private func answers(_ results: [Logic.Result]) -> [AnswerRecord] {
-        results.map { AnswerRecord(card: UUID(), result: $0, seconds: 1, peeled: false, corrected: false, mode: .manual) }
+        results.map { AnswerRecord(card: UUID(), result: $0, seconds: 1, peeled: false, mode: .manual) }
     }
 
     @Test func countsAndPercent() {
@@ -30,15 +30,6 @@ struct ScoreTests {
 
     @Test func aSkippedCardEndsTheRun() {
         #expect(Score(answers([.right, .skipped, .right, .right])).bestRun == 2)
-    }
-
-    @Test func aCorrectedAnswerChangesTheScore() {
-        var answers = answers([.right, .wrong, .right])
-        #expect(Score(answers).percent == 67)
-        answers[1].result = .right
-        answers[1].corrected = true
-        let score = Score(answers)
-        #expect(score.percent == 100 && score.missed.isEmpty && score.bestRun == 3)
     }
 
     @Test func practiceNeverChangesTheScore() {

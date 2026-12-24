@@ -66,7 +66,6 @@ struct SessionState {
     }
     private var cardMovements: Set<Gesture> {
         switch kind {
-        case .thisOrThat: kind.counting.union([.turnLeft])  // a finger cannot turn on this or that, but a head can
         case .multipleChoice where litOption == nil: kind.counting.subtracting([.nod])  // nothing to pick yet
         default: kind.counting
         }
