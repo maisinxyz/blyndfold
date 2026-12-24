@@ -4,59 +4,22 @@ import Testing
 /// What `Speaking` promises, kept by the voice whose sound is made while it plays.
 @MainActor
 struct PhononVoiceTests {
+    /// Too long to be collected first, so its pieces are played as they come.
+    private static let long = "Which part of a cell releases most of the energy from food?"
     private struct Broken: Error {}
 
-    /// Makes nothing by itself: the test sends the pieces.
-    private final class Maker: SpeechMaking {
-        var isLoaded = true
-        var texts: [String] = []
-        var making: AsyncThrowingStream<[Float], any Error>.Continuation?
-        func pieces(of text: String) -> AsyncThrowingStream<[Float], any Error>? {
-            guard isLoaded else { return nil }
-            texts.append(text)
-            return AsyncThrowingStream { making = $0 }
-        }
-    }
-
-    /// Remembers what it must play. `hear()` is the moment all of that was heard.
-    private final class Player: PiecePlaying {
-        var onLost: () -> Void = {}
-        var canStart = true
-        var starts: [(ear: Ear, rate: Float)] = []
-        var added: [[Float]] = []
-        var stops = 0
-        private var waiting: [@MainActor @Sendable () -> Void] = []
-
-        func start(in ear: Ear, rate: Float) -> Bool {
-            starts.append((ear, rate))
-            return canStart
-        }
-        func add(_ samples: [Float], whenHeard: (@MainActor @Sendable () -> Void)?) {
-            added.append(samples)
-            if let whenHeard { waiting.append(whenHeard) }
-        }
-        func hear() {
-            let all = waiting
-            waiting = []
-            all.forEach { $0() }
-        }
-        /// As AVAudioPlayerNode: whoever still waits is called too.
-        func stop() { stops += 1; hear() }
-    }
-
     private final class Heard { var reports: [String] = [] }
-    private let maker = Maker(), player = Player(), heard = Heard()
+    private let maker = FakeMaker(), player = FakePlayer(), heard = Heard()
     private let voice: PhononVoice
 
     init() { voice = PhononVoice(maker: maker, player: player) }
 
-    private func settle() async { for _ in 0..<200 { await Task.yield() } }
     private func speak(_ text: String, in ear: Ear = .both) {
         voice.speak(text, in: ear) { [heard] in heard.reports.append("\(text) \($0 ? "stopped" : "finished")") }
     }
 
     @Test func finishesOnceAndOnlyWhenTheLastPieceWasHeard() async {
-        speak("A")
+        speak(Self.long)
         await settle()
         maker.making?.yield([1])
         maker.making?.yield([2])
@@ -73,11 +36,11 @@ struct PhononVoiceTests {
         await settle()
         voice.stop()
         await settle()
-        #expect(heard.reports == ["A finished"])
+        #expect(heard.reports == ["\(Self.long) finished"])
     }
 
     @Test func stopReportsOnceAndNeverBeforeItReturns() async {
-        speak("A")
+        speak(Self.long)
         await settle()
         maker.making?.yield([1])
         await settle()
@@ -88,7 +51,7 @@ struct PhononVoiceTests {
         #expect(heard.reports == [])
         #expect(player.stops == 1)
         await settle()
-        #expect(heard.reports == ["A stopped"])
+        #expect(heard.reports == ["\(Self.long) stopped"])
         #expect(!isStillMaking)
         let count = player.added.count
         maker.making?.yield([2])
@@ -128,6 +91,7 @@ struct PhononVoiceTests {
         #expect(heard.reports == [])
         await settle()
         #expect(heard.reports == ["A finished"])
+        #expect(voice.couldNotRead)
         #expect(player.starts.isEmpty)
     }
 
@@ -158,28 +122,27 @@ struct PhononVoiceTests {
     @Test func countsAsCutOffWhenIOSTakesTheSoundAway() async {
         speak("A")
         await settle()
-        player.onLost()
-        player.onLost()
+        player.onLost(true)
+        player.onLost(true)
         await settle()
         #expect(heard.reports == ["A stopped"])
     }
 
-    @Test func speedOptionsAndEarReachThePlayer() async {
-        for (speed, isOption) in [(VoiceSpeed.slow, false), (.normal, false), (.fast, false), (.normal, true)] {
+    @Test func speedAndEarReachThePlayer() async {
+        for speed in [VoiceSpeed.slow, .normal, .fast] {
             voice.speed = speed
-            voice.isOption = isOption
             speak("A", in: .left)
             await settle()
         }
         let settings = PhononSettings()
-        #expect(player.starts.map(\.rate) == [settings.slow, 1, settings.fast, settings.option])
+        #expect(player.starts.map(\.rate) == [settings.slow, 1, settings.fast])
         #expect(player.starts.allSatisfy { $0.ear == .left })
     }
 
     @Test func theFirstSoundIsReportedOncePerText() async {
         var seconds: [Double] = []
         voice.onFirstSound = { seconds.append($0) }
-        speak("A")
+        speak(Self.long)
         await settle()
         maker.making?.yield([1])
         await settle()
@@ -188,11 +151,41 @@ struct PhononVoiceTests {
         await settle()
         player.hear()
         #expect(seconds.count == 1)
-        speak("B")
+        speak(Self.long + " B")
         await settle()
         maker.making?.yield([1])
         await settle()
         voice.stop()  // before it was heard
         #expect(seconds.count == 1)
+    }
+
+    @Test func aShortTextIsPlayedAtOnceWhenAllOfItIsMadeAndAsLoudAsAQuestion() async throws {
+        speak("a plant,")
+        await settle()
+        maker.making?.yield([Float](repeating: 0.02, count: 960))
+        maker.making?.yield([Float](repeating: 0.02, count: 960))
+        await settle()
+        #expect(player.added.isEmpty)
+        maker.making?.finish()
+        await settle()
+        #expect(player.added.map(\.count) == [240, 1920, 240])
+        #expect(abs(try #require(player.added[1].first) - PhononSettings().level) < 0.001)
+        player.hear()
+        await settle()
+        #expect(heard.reports == ["a plant, finished"])
+    }
+
+    @Test func stoppedWhileAShortTextIsMadeItEndsOnceAndNeverPlays() async {
+        speak("a plant,")
+        await settle()
+        maker.making?.yield([Float](repeating: 0.02, count: 960))
+        await settle()
+        voice.stop()
+        maker.making?.finish()
+        await settle()
+        voice.stop()
+        await settle()
+        #expect(heard.reports == ["a plant, stopped"])
+        #expect(player.added.isEmpty)
     }
 }
