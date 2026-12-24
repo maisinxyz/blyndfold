@@ -11,8 +11,7 @@ final class SessionKeeper: SessionKeeping {
         var day: String
         var earlier: Int  // how many answers of the round were given in sittings before this one
         var cardsBefore: [UUID: CardProgress]  // difficulty and missed cards when it started
-        var position: Int
-        var wasPlayed = false  // anything was answered: a new card, practice or a correction
+        var wasPlayed = false  // anything was answered, also practice
         var isOver = false
     }
 
@@ -38,16 +37,13 @@ final class SessionKeeper: SessionKeeping {
         case .answered(let new):
             answer = new
             sitting.wasPlayed = true
-            correctEarlier(new, in: round, sitting)
-        case .moved:  // forward: practice, or a card that keeps its old answer. Backward: only Previous question
-            if round.position > sitting.position { sitting.wasPlayed = true }
+        case .moved: sitting.wasPlayed = true  // practice, or a card that keeps its old answer
         case .paused: break
         case .left: sitting.isOver = true
         case .finished:
             isFinished = true
             sitting.isOver = true
         }
-        sitting.position = round.position
 
         // The record first, so no answer is lost if the app dies between the two files. Then the place does not know the last
         // answer: that card is asked again, and Stats counts it twice. Very rare, and the score and difficulty stay right.
@@ -59,7 +55,7 @@ final class SessionKeeper: SessionKeeping {
     private func newSitting(_ round: RoundSnapshot) -> Sitting {
         let now = date()
         return Sitting(id: round.session, start: now, day: LocalDay(now, calendar: calendar()).name, earlier: round.answers.count,
-                       cardsBefore: store.progress.cards, position: round.position)
+                       cardsBefore: store.progress.cards)
     }
 
     /// The set moves to the front of the lists. Picked cards from several sets move all of those, but not the set on Study.
@@ -75,19 +71,6 @@ final class SessionKeeper: SessionKeeping {
     }
 
     // MARK: Records
-
-    /// A corrected answer from a sitting before this one belongs in the record of that sitting. It is gone if sessions.json could not be read.
-    private func correctEarlier(_ answer: AnswerRecord, in round: RoundSnapshot, _ sitting: Sitting) {
-        guard round.answers.prefix(sitting.earlier).contains(where: { $0.card == answer.card }) else { return }
-        // The newest record with this card is the one of this round: a card has one first try per round.
-        for index in store.sessions.indices.reversed() {
-            let record = store.sessions[index]
-            guard record.set == round.set, record.kind == round.kind,
-                  let place = record.answers.firstIndex(where: { $0.card == answer.card }) else { continue }
-            store.sessions[index].answers[place] = answer
-            return
-        }
-    }
 
     private func saveRecord(of round: RoundSnapshot, _ sitting: Sitting, isFinished: Bool) {
         // Only listening and leaving is no session. Flipping never has answers, so there its time decides.

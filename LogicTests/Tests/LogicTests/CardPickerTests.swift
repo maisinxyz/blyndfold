@@ -35,7 +35,7 @@ struct CardPickerTests {
         Place(set: UUID(), kind: .wholeSet, queue: queue, position: position, answers: answers, activeSeconds: 60, saved: Date(timeIntervalSince1970: 0))
     }
     private func answer(_ card: UUID, _ result: Logic.Result = .right) -> AnswerRecord {
-        AnswerRecord(card: card, result: result, seconds: 1, peeled: false, corrected: false, mode: .manual)
+        AnswerRecord(card: card, result: result, seconds: 1, peeled: false, mode: .manual)
     }
     /// Where the practice of this card waits.
     private func practice(of card: UUID, in queue: [QueuedCard]) -> [Int] {
@@ -57,7 +57,7 @@ struct CardPickerTests {
             let queue = queue(cards, seed: seed, inSetOrder: false)
             #expect(queue.count == 15)
             #expect(Set(queue.map(\.card)) == Set(cards.map(\.id)))
-            #expect(queue.allSatisfy { !$0.isPractice && !$0.usedPrevious && !$0.isCorrecting })
+            #expect(queue.allSatisfy { !$0.isPractice })
             orders.insert(queue.map(\.card))
         }
         #expect(orders.count > 290)
@@ -173,7 +173,8 @@ struct CardPickerTests {
         }
     }
 
-    @Test func correctingAnAnswerNeverLeavesTwoPracticeTurns() {
+    /// After flipping back on Study a card is answered again, while its practice may still wait.
+    @Test func answeringAgainNeverLeavesTwoPracticeTurns() {
         let start = queue(cards(20))
         let card = start[0].card
         for seed in seeds {
@@ -191,52 +192,16 @@ struct CardPickerTests {
         }
     }
 
-    /// Previous question was used on the practice of card 0, then the user flipped back to card 0. That old mark must not save
-    /// the practice, or two of them would wait. Only while card 0 is corrected from right behind it does it stay.
-    @Test func anOldMarkNeverLeavesTwoPracticeTurns() {
-        let start = queue(cards(12)), card = start[0].card
-        for seed in seeds {
-            var picker = picker(seed)
-            var queue = picker.afterAnswer(.wrong, at: 0, in: start, difficulty: [:])
-            queue[practice(of: card, in: queue)[0]].usedPrevious = true
-            let again = picker.afterAnswer(.wrong, at: 0, in: queue, difficulty: [:])
-            #expect(practice(of: card, in: again).count == 1 && again.allSatisfy { !$0.usedPrevious })
-            #expect(practice(of: card, in: picker.afterAnswer(.right, at: 0, in: queue, difficulty: [:])).isEmpty)
-
-            var behind = start
-            behind[0].isCorrecting = true
-            behind.insert(start[0], at: 1)
-            behind[1].isPractice = true
-            #expect(practice(of: card, in: picker.afterAnswer(.right, at: 0, in: behind, difficulty: [:])).isEmpty)
-            behind[1].usedPrevious = true
-            #expect(practice(of: card, in: picker.afterAnswer(.right, at: 0, in: behind, difficulty: [:])) == [1])
-        }
-    }
-
-    /// Hard cards may swap places with easier ones, but not the card a correction came from.
-    @Test func onlyTheCardACorrectionCameFromKeepsItsPlace() {
-        let cards = cards(6), hard = Dictionary(uniqueKeysWithValues: cards.prefix(4).map { ($0.id, 0.9) })
-        var queue = queue(cards), picker = picker(1)
-        for index in 1...3 { queue[index].usedPrevious = true }  // H H H H e e
-        #expect(breaks(picker.afterAnswer(.right, at: 1, in: queue, difficulty: hard), hard: Set(hard.keys)).isEmpty)
-        queue[1].isCorrecting = true
-        let after = picker.afterAnswer(.right, at: 1, in: queue, difficulty: hard)
-        #expect(after[2].card == cards[2].id && after[3].card == cards[4].id)
-    }
-
     @Test func practiceMixesItsOwnAnswersAgain() {
         let cards = [card(), card(.trueFalse), card(.thisOrThat), card(.flashcard)] + cards(8)
         let start = queue(cards)
         var orders = Set<[String]>()
         for seed in seeds {
             for position in 0..<4 {
-                var picker = picker(seed), before = start
-                before[position].usedPrevious = true
-                before[position].isCorrecting = true
-                let after = picker.afterAnswer(.wrong, at: position, in: before, difficulty: [:])
+                var picker = picker(seed)
+                let after = picker.afterAnswer(.wrong, at: position, in: start, difficulty: [:])
                 let turn = after[practice(of: start[position].card, in: after)[0]]
                 #expect(turn.shownAnswers.sorted() == start[position].shownAnswers.sorted())
-                #expect(!turn.usedPrevious && !turn.isCorrecting)
                 if position == 0 { orders.insert(turn.shownAnswers) }
                 if position == 1 { #expect(turn.shownAnswers == ["true", "false"]) }
             }
@@ -250,7 +215,7 @@ struct CardPickerTests {
         for position in [-1, 5, 99] { #expect(picker.afterAnswer(.wrong, at: position, in: queue, difficulty: [:]).count == 5) }
     }
 
-    /// Plays whole rounds with random answers, and corrects some of them.
+    /// Plays whole rounds with random answers. Some cards are answered again, as after flipping back.
     @Test func wholeRoundsKeepEveryRule() {
         for seed in seeds {
             var random = Seeded(state: seed &* 7919), picker = picker(seed)
@@ -336,7 +301,7 @@ struct CardPickerTests {
         #expect(after.count == 6 && breaks(after, hard: hard).isEmpty)
     }
 
-    /// Plays whole rounds with hard cards and corrections. One round in three has only wrong answers.
+    /// Plays whole rounds with hard cards, and some answered again. One round in three has only wrong answers.
     @Test func wholeRoundsKeepTheHardRuleToo() {
         for seed in UInt64(1)...1000 {
             var random = Seeded(state: seed &* 7919), picker = picker(seed)
@@ -351,11 +316,9 @@ struct CardPickerTests {
                     #expect((3...5).contains(position - lastTurn[turn.card]! - 1), "seed \(seed)")
                     practiceTurns[turn.card, default: 0] += 1
                 }
-                for time in 0..<Int.random(in: 1...3, using: &random) {
+                for _ in 0..<Int.random(in: 1...3, using: &random) {
                     let result = seed % 3 == 0 ? Logic.Result.wrong : [.right, .wrong, .skipped].randomElement(using: &random)!
-                    let next = queue.dropFirst(position + 1).first?.card
                     queue = picker.afterAnswer(result, at: position, in: queue, difficulty: difficulty)
-                    if time > 0 { #expect(queue.dropFirst(position + 1).first?.card == next) }
                 }
                 #expect(queue[...position].map(\.card) == played && !queue.last!.isPractice)
                 lastTurn[turn.card] = position
@@ -400,23 +363,6 @@ struct CardPickerTests {
         #expect(repaired.queue[repaired.position].card == cards[4].id)
         let empty = picker.repaired(saved, cards: [], optionCount: 3)
         #expect(empty.queue.isEmpty && empty.answers.isEmpty && empty.position == 0)
-    }
-
-    @Test func aCorrectionStaysWithItsCard() {
-        let cards = cards(5)
-        var queue = queue(cards)
-        queue[1].isCorrecting = true
-        queue[2].usedPrevious = true
-        var edited = cards
-        edited[1].answer = "New"  // it gets new answers, but it is still the same card
-        for gone in [nil, 0, 1, 2, 3] {
-            var picker = picker(1)
-            let left = edited.enumerated().filter { $0.offset != gone }.map(\.element)
-            let repaired = picker.repaired(place(queue, at: 1), cards: left, optionCount: 3)
-            #expect(repaired.queue.filter(\.isCorrecting).map(\.card) == (gone == 1 ? [] : [cards[1].id]))
-            #expect(repaired.queue.filter(\.usedPrevious).map(\.card) == (gone == 2 ? [] : [cards[2].id]))
-            #expect(repaired.queue[repaired.position].card == cards[gone == 1 ? 2 : 1].id)
-        }
     }
 
     @Test func practiceWithNoNewCardAfterItIsDropped() {

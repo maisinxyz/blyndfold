@@ -30,7 +30,7 @@ struct WholeSetTests {
         let folder = try TestFolder(), clock = FakeClock()
         let evening = try #require(ISO8601DateFormatter().date(from: "2026-12-23T20:00:00Z")), morning = try #require(ISO8601DateFormatter().date(from: "2026-12-24T07:00:00Z"))
 
-        // Question 2 goes wrong first and is corrected. Every other question is right.
+        // Every other question is right.
         let wrong: Set = [ids[2], ids[6]], skipped: Set = [ids[4], ids[9]]
         var asked: [UUID] = []       // new questions, in the order they came
         var atLastSave = clock.now
@@ -65,13 +65,6 @@ struct WholeSetTests {
         do {
             let engine = try #require(app).engine
             engine.start(try #require(app?.keeper.newRound(of: biology.id)))
-            try play(engine, until: 2)
-            asked.append(ids[1])
-            try play(engine, .wrong)
-            engine.movement(GestureEvent(gesture: .turnLeft, confidence: 1, start: clock.now, end: clock.now, fromTouch: true,
-                                         question: engine.state.question))
-            #expect(engine.state.number == 2 && engine.state.card?.id == ids[1])
-            try play(engine, .right)
             try play(engine, until: 9)
             app?.voice.finish()
         }
@@ -110,7 +103,6 @@ struct WholeSetTests {
         try #require(sessions.count == 2)
         #expect(sessions.map(\.answers.count) == [8, 7] && sessions.map(\.day) == ["2026-12-23", "2026-12-24"])
         #expect(sessions.allSatisfy { $0.set == biology.id && $0.kind == .wholeSet })
-        #expect(sessions[0].answers.map(\.corrected) == [false, true] + Array(repeating: false, count: 6))
         #expect(saved.sessions.filter(\.finished).map(\.id) == [sessions[1].id])
         #expect(abs(sessions[0].activeSeconds - firstSeconds) < 1e-6)
         #expect(abs(sessions[1].activeSeconds - secondSeconds) < 1e-6)

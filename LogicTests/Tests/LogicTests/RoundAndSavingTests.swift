@@ -39,10 +39,6 @@ struct RoundAndSavingTests {
             }
             #expect(engine.state.phase == .finished)
         }
-        func previous() {
-            engine.movement(GestureEvent(gesture: .turnLeft, confidence: 1, start: clock.now, end: clock.now, fromTouch: true,
-                                         question: engine.state.question))
-        }
     }
 
     private let folder: TestFolder
@@ -55,34 +51,6 @@ struct RoundAndSavingTests {
 
     private func isClose(_ a: Double?, _ b: Double) -> Bool { a.map { abs($0 - b) < 1e-6 } ?? false }
     private func missed(_ store: Store) -> Set<UUID> { Set(store.progress.cards.filter { $0.value.missed }.keys) }
-
-    @Test func aCorrectionAfterContinue() throws {
-        do {
-            let app = open()
-            try app.start(app.keeper.newRound(of: small.id))
-            app.tap(true)
-            app.tap(false)
-            app.engine.exit()
-        }
-        do {
-            let app = open()
-            try app.start(app.keeper.continueRound(of: small.id))
-            app.previous()
-            #expect(app.engine.state.card?.id == small.cards[1].id)
-            app.tap(true)
-            #expect(app.engine.state.card?.id == small.cards[2].id)
-            // Closed here: this sitting has only the correction, and its time counts.
-        }
-        let app = open()
-        #expect(app.store.sessions.map { $0.answers.map(\.result) } == [[.right, .right], []])
-        #expect(app.store.sessions[0].answers.map(\.corrected) == [false, true])
-        #expect(isClose(app.store.sessions[1].activeSeconds, 5))
-        try app.start(app.keeper.continueRound(of: small.id))
-        try app.finish()
-        #expect(app.engine.state.score?.right == 4)
-        #expect(missed(app.store).isEmpty)
-        #expect(isClose(app.store.progress.cards[small.cards[1].id]?.difficulty, 0.35))
-    }
 
     @Test func aSittingWithOnlyPractice() throws {
         let first = open()
@@ -115,13 +83,8 @@ struct RoundAndSavingTests {
         do {
             let app = open()
             try app.start(app.keeper.pickedRound(of: Set(cards)))
-            for _ in 0..<2 {
-                wrong.insert(try #require(app.engine.state.card).id)
-                app.tap(false)
-            }
-            // The second answer is corrected, so it must count as right only.
-            app.previous()
-            wrong.remove(try #require(app.engine.state.card).id)
+            wrong.insert(try #require(app.engine.state.card).id)
+            app.tap(false)
             app.tap(true)
             app.engine.pause(.leftApp)
         }
@@ -256,89 +219,62 @@ struct RoundAndSavingTests {
         #expect(Set(app.store.progress.cards.keys) == Set(ids.prefix(3)))
     }
 
-    // MARK: Only a corrected card loses its first try (D-70)
+    // MARK: The first try always stays
 
-    /// Card 1 right, card 2 wrong. The user flips back to card 2, uses Previous question there and leaves on card 1.
-    private func leftOnACorrection() throws -> App {
+    /// Files of the build of 2026-12-24, closed while an earlier answer was being replaced. That can no longer be done.
+    @Test func filesOfTheBuildWithAWayBackStillOpen() throws {
+        let ids = small.cards.map(\.id)
+        func turn(_ card: Int, _ marks: String) -> String {
+            """
+            {"card":"\(ids[card])","isPractice":false,"shownAnswers":["true","false"],"termFirst":true,\(marks)}
+            """
+        }
+        func answer(_ card: Int, _ result: String, corrected: Bool) -> String {
+            """
+            {"card":"\(ids[card])","result":"\(result)","seconds":2.5,"peeled":false,"corrected":\(corrected),"mode":"manual"}
+            """
+        }
+        let answers = "[\(answer(0, "right", corrected: true)),\(answer(1, "wrong", corrected: false))]"
+        try folder.write("""
+        {"version":1,"content":{"cards":["\(ids[1])",{"difficulty":0.5,"missed":true}],"places":[{"set":"\(small.id)","kind":"wholeSet",
+        "position":1,"activeSeconds":12.5,"saved":819692860.5,"answers":\(answers),
+        "queue":[\(turn(0, #""usedPrevious":false,"isCorrecting":false"#)),\(turn(1, #""usedPrevious":true,"isCorrecting":true"#)),
+        \(turn(2, #""usedPrevious":true,"isCorrecting":false"#)),\(turn(3, #""usedPrevious":false,"isCorrecting":false"#))]}]}}
+        """, to: "progress.json")
+        try folder.write("""
+        {"version":2,"content":[{"id":"\(UUID())","set":"\(small.id)","kind":"wholeSet","start":819692800.5,"end":819692860.5,
+        "day":"2026-12-23","activeSeconds":12.5,"answers":\(answers),"finished":false}]}
+        """, to: "sessions.json")
         let app = open()
-        try app.start(app.keeper.newRound(of: small.id))
-        app.tap(true)
-        app.tap(false)
-        app.engine.exit()
-        app.store.progress.places[0] = app.store.progress.places[0].flipped(forward: false)
+        #expect(app.store.problems.isEmpty)
+        #expect(app.store.sessions.map { $0.answers.map(\.result) } == [[.right, .wrong]])
         try app.start(app.keeper.continueRound(of: small.id))
-        app.previous()
-        #expect(app.engine.state.card?.id == small.cards[0].id)
-        app.engine.exit()
-        return app
-    }
-    /// Previous question was used from card 2, never on it. So it stays wrong.
-    private func answerCardTwoRight(_ app: App) throws {
-        let second = small.cards[1].id
-        try app.start(app.keeper.continueRound(of: small.id))
-        #expect(app.engine.state.card?.id == second)
-        app.tap(true)
-        let answer = try #require(app.store.progress.places[0].answers.first { $0.card == second })
-        #expect(answer.result == .wrong && !answer.corrected)
+        #expect(app.engine.state.card?.id == ids[1] && app.engine.state.bar == [.right, .wrong, nil, nil])
         try app.finish()
-        #expect(app.engine.state.score?.missed == [second] && missed(app.store) == [second])
-    }
-
-    @Test func flippingOnFromACorrectionKeepsTheNextFirstTry() throws {
-        let app = try leftOnACorrection()
-        app.store.progress.places[0] = app.store.progress.places[0].flipped(forward: true)
-        try answerCardTwoRight(app)
-    }
-
-    @Test func deletingTheCorrectedCardKeepsTheNextFirstTry() throws {
-        let app = try leftOnACorrection()
-        app.store.sets[0].cards.removeFirst()
-        try answerCardTwoRight(app)
+        #expect(app.engine.state.score?.missed == [ids[1]] && app.engine.state.score?.total == 4)  // the first try stays
+        #expect(open().store.problems.isEmpty && open().store.sessions.flatMap(\.answers).count == 4)
     }
 
     /// Random calls on small sets, compared after every step with a simple model of what the first tries must be.
-    @Test func onlyACorrectedCardLosesItsFirstTry() throws {
-        var corrections = 0, kept = 0, refused = 0, finished = 0
+    @Test func noCardLosesItsFirstTry() throws {
+        var kept = 0, finished = 0
         for seed in UInt64(1)...400 {
             var random = RepeatingRandom(state: seed &* 7919)
             let folder = try TestFolder(), set = testSet("Set", cards: Int.random(in: 2...8, using: &random))
             var app = App(folder, [set], clock)
-            var tries: [UUID: Logic.Result] = [:], corrected = Set<UUID>()
-            var correcting: UUID?, used = Set<UUID>()  // new cards where Previous question was used
+            var tries: [UUID: Logic.Result] = [:]
             try app.start(app.keeper.newRound(of: set.id))
             var steps = 0
             while app.engine.state.phase == .question, steps < 60 {
                 steps += 1
                 let before = try #require(app.store.progress.places.first), turn = before.queue[before.position]
                 switch Int.random(in: 0...9, using: &random) {
-                case 0...4:
+                case 0...6:
                     let result = [Logic.Result.right, .wrong, .skipped].randomElement(using: &random)!
                     if result == .skipped { app.engine.skip() } else { app.tap(result == .right) }
                     if !turn.isPractice {
-                        if tries[turn.card] == nil {
-                            tries[turn.card] = result
-                        } else if correcting == turn.card {
-                            tries[turn.card] = result
-                            corrected.insert(turn.card)
-                            corrections += 1
-                        } else {
-                            kept += 1
-                        }
+                        if tries[turn.card] == nil { tries[turn.card] = result } else { kept += 1 }
                     }
-                    correcting = nil  // any answer ends a correction
-                case 5...7:
-                    app.previous()
-                    let place = app.store.progress.places[0], wentBack = place.position == before.position - 1
-                    if !turn.isPractice {
-                        let last = before.position > 0 ? before.queue[before.position - 1] : nil
-                        let canGoBack = last.map { $0.isPractice || tries[$0.card] != nil } ?? false
-                        #expect(wentBack == (canGoBack && !used.contains(turn.card) && correcting != turn.card), "seed \(seed)")
-                        if canGoBack, !wentBack { refused += 1 }
-                        if wentBack { used.insert(turn.card) }
-                    }
-                    guard wentBack else { break }
-                    let back = place.queue[place.position]
-                    correcting = back.isPractice ? nil : back.card
                 default:
                     app.engine.exit()
                     for _ in 0..<Int.random(in: 0...2, using: &random) {
@@ -348,8 +284,6 @@ struct RoundAndSavingTests {
                        let index = app.store.sets[0].cards.indices.randomElement(using: &random) {
                         let gone = app.store.sets[0].cards.remove(at: index).id
                         tries[gone] = nil
-                        corrected.remove(gone)
-                        if correcting == gone { correcting = nil }
                     }
                     if Bool.random(using: &random) { app = App(folder, [set], clock) }  // the app was closed
                     if let request = app.keeper.continueRound(of: set.id) { app.engine.start(request) }
@@ -363,12 +297,12 @@ struct RoundAndSavingTests {
                 } else {
                     let answers = app.store.progress.places[0].answers
                     #expect(answers.count == tries.count, "seed \(seed)")
-                    #expect(answers.allSatisfy { tries[$0.card] == $0.result && corrected.contains($0.card) == $0.corrected }, "seed \(seed)")
+                    #expect(answers.allSatisfy { tries[$0.card] == $0.result }, "seed \(seed)")
                 }
                 let history = app.store.sessions.flatMap(\.answers).filter { left.contains($0.card) }
                 #expect(history.count == tries.count && history.allSatisfy { tries[$0.card] == $0.result }, "seed \(seed)")
             }
         }
-        #expect(corrections > 100 && kept > 100 && refused > 100 && finished > 100, "\(corrections) \(kept) \(refused) \(finished)")
+        #expect(kept > 100 && finished > 100, "\(kept) \(finished)")
     }
 }

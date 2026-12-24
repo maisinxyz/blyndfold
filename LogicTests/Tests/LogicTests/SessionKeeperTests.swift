@@ -40,7 +40,7 @@ struct SessionKeeperTests {
             self.keeper = keeper
             self.outside = outside
             let queue = request.place?.queue ?? request.cards.map {
-                QueuedCard(card: $0.id, isPractice: false, shownAnswers: ["true", "false"], termFirst: true, usedPrevious: false)
+                QueuedCard(card: $0.id, isPractice: false, shownAnswers: ["true", "false"], termFirst: true)
             }
             round = RoundSnapshot(session: UUID(), set: request.set, kind: request.kind, queue: queue, position: request.place?.position ?? 0,
                                   answers: request.place?.answers ?? [], roundSeconds: request.place?.activeSeconds ?? 0, sessionSeconds: 0)
@@ -49,18 +49,12 @@ struct SessionKeeperTests {
 
         func answer(_ results: Logic.Result...) {
             for result in results {
-                let answer = AnswerRecord(card: round.queue[round.position].card, result: result, seconds: 2, peeled: false, corrected: false, mode: .manual)
+                let answer = AnswerRecord(card: round.queue[round.position].card, result: result, seconds: 2, peeled: false, mode: .manual)
                 round.answers.append(answer)
                 round.position += 1
                 pass(10)
                 keeper.keep(round, because: .answered(answer))
             }
-        }
-        /// After Previous question: a new answer in the place of an old one.
-        func correct(_ index: Int, to result: Logic.Result) {
-            round.answers[index].result = result
-            round.answers[index].corrected = true
-            keeper.keep(round, because: .answered(round.answers[index]))
         }
         func pass(_ seconds: Double) {
             outside.date += seconds
@@ -129,39 +123,6 @@ struct SessionKeeperTests {
         #expect(store.progress.cards[biology.cards[1].id]?.difficulty == 0.75)
     }
 
-    @Test func aCorrectionChangesTheRecordItsAnswerIsIn() throws {
-        let (_, before) = open()
-        let first = try start(before.newRound(of: biology.id), before)
-        first.answer(.wrong, .wrong)
-        first.correct(1, to: .skipped)
-        first.send(.left)
-        let (store, keeper) = open()
-        let second = try start(keeper.continueRound(of: biology.id), keeper)
-        second.correct(1, to: .right)  // the last one of the first sitting
-        #expect(store.sessions.map(results) == [[.wrong, .right], []])  // this sitting has only its time so far
-        #expect(store.sessions[0].answers[1].corrected)
-        second.answer(.wrong)
-        second.correct(2, to: .right)  // one of its own
-        #expect(store.sessions.map(results) == [[.wrong, .right], [.right]])
-        #expect(store.progress.cards.values.allSatisfy { $0.difficulty == 0.5 })  // the difficulty waits for the end
-        second.answer(.right)
-        second.send(.finished)
-        #expect(biology.cards.map { store.progress.cards[$0.id]?.missed } == [true, false, false, false])
-        #expect(store.progress.cards[biology.cards[1].id]?.difficulty == 0.35)
-    }
-
-    @Test func aCorrectionLeavesOlderRoundsAlone() throws {
-        let (store, keeper) = open()
-        let old = try start(keeper.newRound(of: biology.id), keeper)
-        old.answer(.wrong, .wrong, .wrong, .wrong)
-        old.send(.finished)
-        let first = try start(keeper.newRound(of: biology.id), keeper)
-        first.answer(.wrong)
-        first.send(.left)
-        try start(keeper.continueRound(of: biology.id), keeper).correct(0, to: .right)
-        #expect(store.sessions.map(results) == [[.wrong, .wrong, .wrong, .wrong], [.right], []])
-    }
-
     /// Practice, and a card met again after flipping back, are sent as `moved` and add no answer. Their time counts.
     @Test func aSittingWithOnlyPracticeKeepsItsTime() throws {
         let (store, keeper) = open()
@@ -170,8 +131,6 @@ struct SessionKeeperTests {
         first.send(.left)
         let second = try start(keeper.continueRound(of: biology.id), keeper)
         second.pass(4)
-        second.round.position -= 1  // Previous question: nothing is answered yet
-        second.send(.moved)
         second.send(.paused)
         #expect(store.sessions.count == 1)
         second.round.position += 1
@@ -350,23 +309,6 @@ struct SessionKeeperTests {
         #expect(abs(difficulty - 0.6) < 1e-9)  // both answers count: 0.5 - 0.15 + 0.25
     }
 
-    /// The corrected answer is stored in an old session, but it was given last. Also when the app was closed after it.
-    @Test func aCorrectionIsNewerThanTheRoundsInBetween() throws {
-        let (_, before) = open()
-        let whole = try start(before.newRound(of: biology.id), before)
-        whole.answer(.wrong)
-        whole.send(.left)
-        let picked = try start(before.pickedRound(of: [biology.cards[0].id]), before)
-        picked.answer(.right)
-        picked.send(.finished)
-        try start(before.continueRound(of: biology.id), before).correct(0, to: .skipped)
-        let (store, keeper) = open()
-        let rest = try start(keeper.continueRound(of: biology.id), keeper)
-        rest.answer(.right, .right, .right)
-        rest.send(.finished)
-        #expect(missed(store) == [true, false, false, false])
-    }
-
     // MARK: A new round in the place of an open one
 
     @Test func theAnswersOfAReplacedPlaceCountOnce() throws {
@@ -543,12 +485,10 @@ struct SessionKeeperTests {
         store.sessions = []  // the file could not be read, so it started fresh
         let second = try start(keeper.continueRound(of: biology.id), keeper)
         #expect(second.round.position == 2 && second.round.answers.count == 2)
-        second.correct(1, to: .skipped)  // its record is gone, and stays gone
-        #expect(store.sessions.map(results) == [[]])
         second.answer(.right, .right)
         second.send(.finished)
         #expect(store.sessions.map(results) == [[.right, .right]])
         // The missed list says the same as Set finished, which shows the whole round.
-        #expect(keeper.newRound(of: biology.id)?.missed == [biology.cards[0].id, biology.cards[1].id])
+        #expect(keeper.newRound(of: biology.id)?.missed == [biology.cards[0].id])
     }
 }
