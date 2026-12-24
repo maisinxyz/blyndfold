@@ -4,7 +4,7 @@ import Combine
 /// A soft tone that goes on until it is stopped. It keeps the app playing, and in T-06 it comes from one side in spatial audio.
 @MainActor
 final class Tone {
-    enum Place { case middle, spatialLeft, spatialRight }
+    enum Place { case silent, middle, spatialLeft, spatialRight }
 
     var onEvent: (String) -> Void = { _ in }
     private let engine = AVAudioEngine(), player = AVAudioPlayerNode(), room = AVAudioEnvironmentNode()
@@ -33,10 +33,11 @@ final class Tone {
         }.store(in: &watching)
     }
 
-    func start(_ place: Place = .middle) throws {
-        player.renderingAlgorithm = place == .middle ? .equalPowerPanning : .HRTFHQ
+    func start(_ place: Place) throws {
+        player.volume = place == .silent ? 0 : 1
+        player.renderingAlgorithm = place == .spatialLeft || place == .spatialRight ? .HRTFHQ : .equalPowerPanning
         player.position = switch place {
-        case .middle: AVAudio3DPoint(x: 0, y: 0, z: -1)
+        case .silent, .middle: AVAudio3DPoint(x: 0, y: 0, z: -1)
         case .spatialLeft: AVAudio3DPoint(x: -1, y: 0, z: 0)
         case .spatialRight: AVAudio3DPoint(x: 1, y: 0, z: 0)
         }

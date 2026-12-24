@@ -10,12 +10,7 @@ final class Recording {
     private let file: FileHandle
     var onFailure: (Error) -> Void = { _ in }
 
-    private(set) var prompts: [Prompt] = []
-    private(set) var events: [(time: Double, name: String)] = []
-    private(set) var heads: [HeadSample] = []
-    private(set) var arrivals: [Double] = []                    // when each head reading reached the app, sleep counted
-    private(set) var cameras: [String: [HeadSample]] = [:]
-    private(set) var timesLost = 0
+    private(set) var data = RunData()
 
     static let folder = URL.documentsDirectory
 
@@ -25,10 +20,9 @@ final class Recording {
             .sorted { $0.lastPathComponent > $1.lastPathComponent }
     }
 
-    init(mode: String, headphones: String, notes: String) throws {
-        let day = Date.now.formatted(Date.VerbatimFormatStyle(format: "\(year: .defaultDigits)-\(month: .twoDigits)-\(day: .twoDigits) \(hour: .twoDigits(clock: .twentyFourHour, hourCycle: .zeroBased)).\(minute: .twoDigits).\(second: .twoDigits)", timeZone: .current, calendar: Calendar(identifier: .gregorian)))
-        url = Self.folder.appending(path: "\(day) \(mode.replacing(":", with: "")).jsonl")
-        let header = Line.header(device: Self.device, headphones: headphones, date: .now, zone: .current, mode: mode, notes: notes)
+    init(page: Page, choice: String, headphones: String, notes: String) throws {
+        url = Self.folder.appending(path: page.fileName(choice: choice, date: .now, zone: .current))
+        let header = Line.header(device: Self.device, headphones: headphones, date: .now, zone: .current, mode: page.mode, notes: page.notes(choice: choice, notes: notes))
         try Data((header + "\n").utf8).write(to: url)
         file = try FileHandle(forWritingTo: url)
         try file.seekToEnd()
@@ -45,12 +39,13 @@ final class Recording {
         do { try file.write(contentsOf: Data((line(clock - start) + "\n").utf8)) } catch { onFailure(error) }
     }
 
-    func add(head: HeadSample) {
-        arrivals.append(nowWithSleep)
+    /// `arrival` is on the clock that goes on while the phone sleeps.
+    func add(head: HeadSample, arrival: Double) {
+        if arrival >= startWithSleep { data.arrivals.append(arrival - startWithSleep) }
         write(at: head.time) { t in
             var head = head
             head.time = t
-            heads.append(head)
+            data.heads.append(head)
             return Line.head(head)
         }
     }
@@ -59,7 +54,7 @@ final class Recording {
         write(at: face.time) { t in
             var face = face
             face.time = t
-            cameras[source, default: []].append(face)
+            data.cameras[source, default: []].append(face)
             return Line.camera(source, face)
         }
     }
@@ -67,24 +62,36 @@ final class Recording {
     func add(prompt say: String, from: Double, to: Double) {
         write(at: from) { t in
             let prompt = Prompt(say: say, time: t, spokenUntil: to - start)
-            prompts.append(prompt)
+            data.prompts.append(prompt)
             return Line.prompt(prompt)
         }
     }
 
     func add(event name: String, at clock: Double = Clock.now) {
         write(at: clock) { t in
-            events.append((t, name))
+            data.events.append((t, name))
             return Line.event(t: t, name)
         }
     }
 
+    func add(phoneShake size: Double, at clock: Double) {
+        if clock >= start { data.phoneShakes.append((clock - start, size)) }
+    }
+
     func lost() {
-        timesLost += 1
+        data.timesLost += 1
         write(at: Clock.now, Line.lost)
     }
 
     func back(at clock: Double) { write(at: clock, Line.back) }
+
+    /// Everything so far, with the end set to now.
+    var dataSoFar: RunData {
+        var data = data
+        data.end = now
+        data.endWithSleep = nowWithSleep
+        return data
+    }
 
     func finish(_ result: String) {
         write(at: Clock.now) { Line.result(t: $0, result) }

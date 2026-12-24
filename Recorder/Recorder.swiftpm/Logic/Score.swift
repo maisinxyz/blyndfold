@@ -20,6 +20,20 @@ nonisolated enum Score {
         prompts[i].time..<(i + 1 < prompts.count ? prompts[i + 1].time : .infinity)
     }
 
+    /// When the shaking was strongest inside a window, or nil if it never reached `least`.
+    static func strongest(_ shakes: [(time: Double, size: Double)], in window: Range<Double>, least: Double) -> Double? {
+        shakes.filter { window.contains($0.time) && $0.size >= least }.max { $0.size < $1.size }?.time
+    }
+
+    /// How far an angle went from where it was when the window began, to the side it went furthest. `turned` is the same way by the speed readings.
+    static func excursion(_ samples: [HeadSample], _ angle: KeyPath<HeadSample, Double>, rate: Int) -> (angle: Double, turned: Double)? {
+        guard let first = samples.first else { return nil }
+        let away = unwrapped(samples.map { $0[keyPath: angle] }).map { $0 - first[keyPath: angle] }
+        let peak = away.indices.max { abs(away[$0]) < abs(away[$1]) }!
+        let turned = peak == 0 ? 0 : (1...peak).map { samples[$0].rate[rate] * (samples[$0].time - samples[$0 - 1].time) }.reduce(0, +)
+        return (away[peak], turned)
+    }
+
     /// How long something was on between `from` and `to`. `on` and `off` are the names of the events that switch it. It starts switched off.
     static func timeOn(_ on: String, _ off: String, events: [(time: Double, name: String)], from: Double, to: Double) -> Double {
         var total = 0.0, since: Double?

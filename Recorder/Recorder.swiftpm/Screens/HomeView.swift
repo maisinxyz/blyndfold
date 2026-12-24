@@ -12,10 +12,11 @@ struct HomeView: View {
                 Section {
                     LiveAngles()
                 } footer: {
-                    Text("Check this first. Look down: pitch goes up. Turn right: yaw goes up. Lean right: roll goes up.")
+                    Text("Look down: pitch goes up. Turn right: yaw goes up. Lean right: roll goes up.")
                 }
-                Section("Recordings for the movement reader") { links(TestPage.recordings) }
-                Section("Tests") { links(TestPage.tests) }
+                Section("Do this before every recording") { links([.check]) }
+                Section("Recordings for the movement reader") { links(Page.recordings) }
+                Section("Tests") { links(Page.tests) }
                 Section("Saved on this phone") {
                     if files.isEmpty { Text("Nothing yet") }
                     ForEach(files, id: \.self) { file in
@@ -47,7 +48,7 @@ struct HomeView: View {
         .task { await recorder.watchHead() }
     }
 
-    private func links(_ pages: [TestPage]) -> some View {
+    private func links(_ pages: [Page]) -> some View {
         ForEach(pages) { page in
             NavigationLink { RunView(page: page) } label: {
                 VStack(alignment: .leading) {

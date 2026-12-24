@@ -8,9 +8,6 @@ import UIKit
 final class Signals {
     private var watching: Set<AnyCancellable> = []
 
-    static let onePress: Set<String> = ["stem: play", "stem: pause", "stem: toggle"]
-    static let twoPresses: Set<String> = ["stem: next"], threePresses: Set<String> = ["stem: previous"]
-
     init(_ send: @escaping @MainActor (_ time: Double, _ name: String) -> Void) {
         func watch(_ name: Notification.Name, _ words: @escaping (Notification) -> String?) {
             NotificationCenter.default.publisher(for: name)

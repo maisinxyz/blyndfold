@@ -2,7 +2,7 @@ import SwiftUI
 
 /// The one screen every page uses: what to do, Start and Stop, and the result.
 struct RunView: View {
-    var page: TestPage
+    var page: Page
     @Environment(Recorder.self) private var recorder
     @State private var choice = ""
     @State private var hasRun = false   // the result on the recorder may be from another page
@@ -19,6 +19,7 @@ struct RunView: View {
                 Section {
                     Text(recorder.showing).font(.largeTitle.bold())
                     if recorder.file != nil { Text(recorder.since, style: .timer).font(.title2.monospacedDigit()) }
+                    Text("Head lines saved: \(recorder.savedHeads)").monospacedDigit()
                 }
             } else {
                 Section {

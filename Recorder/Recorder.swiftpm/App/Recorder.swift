@@ -12,6 +12,7 @@ final class Recorder {
     private(set) var since = Date.now
     private(set) var result = ""
     private(set) var file: URL?
+    private(set) var savedHeads = 0
 
     // What the pages use
     @ObservationIgnored let settings = RecorderSettings()
@@ -19,11 +20,12 @@ final class Recorder {
     @ObservationIgnored let microphone = Microphone()
     @ObservationIgnored let tone: Tone
     @ObservationIgnored private(set) var recording: Recording!   // there from the first line of a page's script to the last
+    @ObservationIgnored var plannedPrompts = 0
+    var data: RunData { recording.dataSoFar }
 
     @ObservationIgnored private let sensors = Sensors()
     @ObservationIgnored private let camera = FaceCamera()
     @ObservationIgnored private let voice = Voice()
-    @ObservationIgnored private var lastHead = 0.0
     @ObservationIgnored private var task: Task<Void, Never>?
     @ObservationIgnored private var failure: Error?
 
@@ -37,7 +39,8 @@ final class Recorder {
         camera.onEvent = event
         tone.onEvent = event
         microphone.onEvent = event
-        sensors.onHead = { [weak self] in self?.gotHead($0) }
+        sensors.onHead = { [weak self] in self?.gotHead($0, arrival: $1) }
+        sensors.onShake = { [weak self] in self?.recording?.add(phoneShake: $1, at: $0) }
         sensors.onDisconnect = { [weak self] in self?.lostHead() }
         sensors.onLine = { [weak self] in self?.recording?.write(at: $0, $1) }
         camera.onFace = { [weak self] source, face in
@@ -53,16 +56,18 @@ final class Recorder {
         // Readings asked for before Vince allowed them may never come, so ask again after his answer.
         if (try? await sensors.allowMotion()) != nil { sensors.startHead() }
         while !Task.isCancelled {
-            if Clock.now - lastHead > settings.lostAfter { lostHead() }
+            if Clock.now - sensors.lastArrival > settings.lostAfter { lostHead() }
             try? await Task.sleep(for: .seconds(0.2))
         }
     }
 
-    private func gotHead(_ sample: HeadSample) {
+    private func gotHead(_ sample: HeadSample, arrival: Double) {
         if head == nil { recording?.back(at: sample.time) }
-        lastHead = Clock.now
         head = sample
-        recording?.add(head: sample)
+        if let recording {
+            recording.add(head: sample, arrival: arrival)
+            savedHeads = recording.data.heads.count
+        }
     }
 
     private func lostHead() {
@@ -72,17 +77,17 @@ final class Recorder {
 
     // MARK: Start and stop
 
-    func start(_ page: TestPage, choice: String, headphones: String, notes: String) {
+    func start(_ page: Page, choice: String, headphones: String, notes: String) {
         isRunning = true
         result = ""
         file = nil
+        savedHeads = 0
         failure = nil
         showing = "Getting ready"
         task = Task {
             do {
                 try await prepare(page, choice: choice)
-                let mode = choice.isEmpty ? page.mode : "\(page.mode): \(choice)"
-                recording = try Recording(mode: mode, headphones: headphones, notes: notes)
+                recording = try Recording(page: page, choice: choice, headphones: headphones, notes: notes)
                 recording.onFailure = { self.fail($0) }   // the recording goes away at the end, and this with it
                 file = recording.url
                 since = .now
@@ -91,13 +96,19 @@ final class Recorder {
                     sensors.startActivity()
                     sensors.startLocation()
                 }
-                result = try await page.script(self, choice)
+                let outcome = try await script(page, choice: choice)
+                result = Results.text(outcome, page: page, choice: choice, data: data, settings: settings)
             } catch {
                 let words = failure ?? (error is CancellationError ? nil : error)
-                result = words.map { "Stopped: \($0.localizedDescription)" } ?? "Stopped by hand."
+                result = words.map { "Stopped: \($0.localizedDescription)" } ?? "Stopped by hand. "
+                // These two may be stopped at any moment, so they still get a result.
+                if words == nil, page.isRide, recording != nil {
+                    let outcome = page.id == .prompts ? Results.prompts(data, planned: plannedPrompts, settings) : Results.noPrompts(data, settings)
+                    result += Results.text(outcome, page: page, choice: choice, data: data, settings: settings)
+                }
             }
             if let recording {
-                result += "\n" + summary(of: recording)
+                result += "\n" + Results.summary(recording.dataSoFar)
                 recording.finish(result)
             }
             recording = nil
@@ -114,16 +125,21 @@ final class Recorder {
         stop()
     }
 
-    private func prepare(_ page: TestPage, choice: String) async throws {
+    private func prepare(_ page: Page, choice: String) async throws {
         try await sensors.allowMotion()
         if page.isRide { try await sensors.allowLocation() }
         if page.usesCamera { try await FaceCamera.allow() }
-        if let mic = MicChoice(rawValue: choice.components(separatedBy: " / ")[0]), mic != .off { try await Microphone.allow(speech: page.usesSpeech) }
+        if let mic = Page.microphone(in: choice), mic != .off { try await Microphone.allow(speech: page.usesSpeech) }
         if page.needsHead {
             let end = Clock.now + settings.firstReadingWait
             while head == nil {
                 guard Clock.now < end else { throw Problem.other("No readings from the AirPods. Put both in, wait until they are connected, and try again.") }
                 try await Task.sleep(for: .seconds(0.1))
+            }
+            // A reading with a time far from our clock would be left out of the file, or land in the wrong place.
+            let now = sensors.lastArrival
+            if let head, abs(head.time - now) > settings.clockLimit {
+                throw Problem.other("The clocks do not fit. The AirPods say \(head.time.short) s, the phone says \(now.short) s. Nothing was recorded. Tell Claude both numbers.")
             }
         }
         try playOnly()
@@ -144,12 +160,6 @@ final class Recorder {
         faces = [:]
         showing = ""
         isRunning = false
-    }
-
-    private func summary(of recording: Recording) -> String {
-        let seconds = recording.now, gap = Score.largestGap(recording.arrivals, from: 0, to: recording.nowWithSleep)
-        guard !recording.heads.isEmpty else { return "No head readings in this recording." }
-        return "Whole recording: \(Int(seconds)) s, \(recording.prompts.count) prompts, \(Int((Double(recording.heads.count) / seconds).rounded())) head readings a second, largest gap \(gap.short) s, lost \(recording.timesLost) times."
     }
 
     // MARK: Steps for the pages
@@ -191,10 +201,6 @@ final class Recorder {
             try await wait(pause)
             try await ask(say)
         }
-        try await wait(settings.pause.upperBound)   // time for the last movement
+        try await wait(max(plan.pauses.last ?? 0, settings.pause.upperBound))   // time for the last movement
     }
-}
-
-extension Double {
-    var short: String { formatted(.number.precision(.fractionLength(2))) }
 }
