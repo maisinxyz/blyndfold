@@ -8,15 +8,18 @@ struct CardListSettings {
     var lineGap: CGFloat = 6         // between the lines inside a card
     var cardPadding: CGFloat = 16
     var corner: CGFloat = 20         // list rows (ui-spec 3.4)
+    var lineWidth: CGFloat = 1       // outline of list rows
     var background = Color(red: 10 / 255, green: 10 / 255, blue: 11 / 255)     // Background #0A0A0B
     var card = Color(red: 19 / 255, green: 20 / 255, blue: 23 / 255)           // Card #131417
+    var line = Color(red: 43 / 255, green: 44 / 255, blue: 48 / 255)           // Line #2B2C30
     var muted = Color(red: 164 / 255, green: 168 / 255, blue: 178 / 255)       // Muted text #A4A8B2
     var wrong = Color(red: 231 / 255, green: 154 / 255, blue: 158 / 255)       // Wrong text in Stats #E79A9E
 }
 
 /// Every starter card with its answers, to read them through.
 struct CardListView: View {
-    @State private var loaded: Result<[StudySet], any Error>?  // nil until the file is read, once
+    // Swift.Result by its full name: the app gets its own Result type (engineering-spec 4.3), which would hide it.
+    @State private var loaded: Swift.Result<[StudySet], any Error>?  // nil until the file is read, once
     private let look = CardListSettings()
 
     var body: some View {
@@ -43,7 +46,7 @@ struct CardListView: View {
         .preferredColorScheme(.dark)  // dark only (D-89)
         .onAppear {
             guard loaded == nil else { return }
-            loaded = Result { try StarterSets.load(from: AppFiles.url("starter-sets", ext: "json")) }
+            loaded = Swift.Result { try StarterSets.load(from: AppFiles.url("starter-sets", ext: "json")) }
         }
     }
 
@@ -84,6 +87,10 @@ private struct CardListRow: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(look.cardPadding)
         .background(look.card, in: RoundedRectangle(cornerRadius: look.corner))
+        .overlay {
+            RoundedRectangle(cornerRadius: look.corner)
+                .strokeBorder(look.line, lineWidth: look.lineWidth)
+        }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(verbatim: spoken))
     }

@@ -28,7 +28,9 @@ struct StarterSetsTests {
         }
     }
 
-    // Progress is saved by id, so an id may never change once shipped.
+    // Ids follow position only until Vince has approved the questions. After that an id stays with its question,
+    // even when questions are reordered: never renumber. Before progress is saved (module 7), this check must
+    // become a fixed list of id and prompt.
     @Test func idsAreFixedAndUnique() throws {
         try #require(sets.count == 5)
         for (set, prefix) in zip(sets, ["B1", "C1", "D1", "E1", "F1"]) {
