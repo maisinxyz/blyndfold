@@ -104,7 +104,7 @@ All three get built, in this order (D-154). [S]
 | Shake | Nothing | False | Nothing | Nothing |
 | Lean left or right | Nothing | Nothing | Pick that side | Nothing |
 | Turn right, held | Next option | Nothing | Nothing | Nothing |
-| Turn left, held | The option before. At option 1: the previous question | Previous question | Previous question | Previous question |
+| Turn left, held | The option before. At option 1: stays there and reads it again | Nothing | Nothing | Nothing |
 | Head down, held | Repeat | Repeat | Repeat | Repeat the card |
 | Stem press 1, 2, 3 | Pause, skip, repeat | Pause, skip, repeat | Pause, skip, repeat | Pause, skip, repeat |
 
@@ -112,7 +112,7 @@ The movements are settled (D-05, D-06, D-63) [S], the exact fit per card type is
 - **When movements count** (D-07, D-21) [S]: head movement is ignored while the question itself is read. It counts while an option is read and after it, see 3.4.
 - **Touch is always on purpose.** Taps, drags, arrow keys, Skip, Pause, Back and stem presses work at any moment, also while the voice speaks. The voice stops. [P]
 - **Unclear movements are confirmed** (D-22). [S] Rules in 4.5.
-- **Previous question** (D-70) [S] is for fixing a wrong reading. It works once per question [P]. The new answer replaces the old one, also in the stats. After it, the session goes on where it was. On the first question of a round it does nothing, and after the last answer the round is over. [P]
+- **No way back to a question** (Vince, 2026-12-24, replaces the previous question of D-70). [S] An answered or skipped question is done. In multiple choice, turning left at the first option or right at the last one stays there and reads it again.
 - **Repeat** reads the question again. In multiple choice it then reads the option the user was on. [P]
 - **Movement label** (D-70, D-167) [S]: Yes, No, Lean left, Lean right, Next, Previous, Repeat. It shows above the head in camera and manual mode. It never says if the answer was right. AirPods mode has sound only.
 
@@ -125,15 +125,15 @@ The detector gets the angle the finger asks for, never the springing head. The s
 | Drag down, let go | Pick | True | Nothing | Nothing |
 | Drag down, hold half a second, or up arrow | Repeat | Repeat | Repeat | Repeat |
 | Drag right, or right arrow | Next option | See below | Lean right | Nothing |
-| Drag left, or left arrow | Option before, then previous question | See below | Lean left | Previous question |
+| Drag left, or left arrow | Option before. At option 1: reads it again | See below | Lean left | Nothing |
 | Drag left and right, or either side arrow | | False | | |
 | Down arrow | Pick | True | Nothing | Nothing |
 | Space, S | Pause, skip | Pause, skip | Pause, skip | Pause, skip |
 
 - A sideways drag counts when the finger lets go past the limit, or after half a second held there, whichever is first. [P]
-- In true or false, a short drag to one side only says "Go left and right to shake". A drag to the left held for half a second is Previous question. [P]
-- In this or that, sideways is always a lean, so a drag or key cannot go to the previous question. [P]
-- A flashcard shows no head, so it has no drags. In manual mode only the arrow keys do Repeat and Previous question there. [P]
+- In true or false, a short drag to one side only says "Go left and right to shake". A drag held to the left does nothing. [P]
+- In this or that, sideways is always a lean. [P]
+- A flashcard shows no head, so it has no drags. In manual mode only the arrow key for Repeat works there. [P]
 - Drag to angle [P], from the drawing: `angle = L * tanh(d / L)`, where d is the distance over the head's width, times 2.8 sideways and 2.6 up and down. L is 0.9 for turning, 0.5 for nodding, 0.45 for leaning.
 
 ### 3.3 Card types
@@ -194,7 +194,7 @@ If head tracking stops while the AirPods microphone is on (T-02), turn left and 
 **Missed answers** stay hidden under a strip of tape. The user presses the tape to peel it and see the answer, and presses again to put it back (D-42, D-105). The app never reveals an answer by itself, except a flashcard answered right. [S]
 
 **Score** [P]
-- The first try counts. A new answer after Previous question replaces it.
+- The first try counts.
 - **Missed** means wrong or skipped, everywhere: Set finished, Stats, the question at the start, Study missed.
 - Percent right is right cards out of all cards in the round, so 12 of 15 is 80%.
 - A missed card comes back in the same session as practice, after 3 to 5 other cards, at most twice. If fewer than 3 cards are left, it does not come back. The round ends after the last new card, and practice still waiting is dropped (Vince, 2026-12-24). A practice card that is skipped does not come back.
@@ -202,7 +202,7 @@ If head tracking stops while the AirPods microphone is on (T-02), turn left and 
 - A card leaves the missed list when its first try is right in a later round. A right practice answer does not remove it, so the numbers on Set finished stay true.
 - The bar has one piece per question up to 30 questions. Above that it is one plain bar.
 
-**Card order** (D-12, D-61). [S] Easy cards are spaced between hard ones, and every card still comes up. Practice plays from one side, so the user can hear it is a retry. Starting rule [P]:
+**Card order** (D-12, D-61). [S] Easy cards are spaced between hard ones, and every card still comes up. Practice plays in both ears, like any other card (Vince, 2026-12-24). Starting rule [P]:
 - The first time through a set, use the order of the set. After that, start with a shuffled order.
 - Each card has a difficulty from 0 to 1, starting at 0.5. A first try that is right lowers it by 0.15, wrong raises it by 0.25, skipped raises it by 0.1.
 - Never play more than two hard cards (over 0.6) in a row if an easier one is left. A practice card may be a third one, and a round may end with several hard ones (Vince, 2026-12-24).
@@ -456,11 +456,11 @@ struct Draft: Codable { var editing: UUID?; var name, cover: String; var cards: 
 
 enum Result: String, Codable { case right, wrong, skipped }
 enum AnswerMode: String, Codable { case airPods, camera, manual }
-struct AnswerRecord: Codable { var card: UUID; var result: Result; var seconds: Double; var peeled: Bool; var corrected: Bool; var mode: AnswerMode }
+struct AnswerRecord: Codable { var card: UUID; var result: Result; var seconds: Double; var peeled: Bool; var mode: AnswerMode }
 enum RoundKind: String, Codable { case wholeSet, missedOnly, picked, flipping }
 struct SessionRecord: Codable, Identifiable { var id: UUID; var set: UUID?; var kind: RoundKind; var start, end: Date; var day: String; var activeSeconds: Double; var answers: [AnswerRecord]; var finished: Bool }  // finished: a round ended in it, for the streak
 
-struct QueuedCard: Codable { var card: UUID; var isPractice: Bool; var shownAnswers: [String]; var termFirst: Bool; var usedPrevious: Bool; var isCorrecting: Bool }
+struct QueuedCard: Codable { var card: UUID; var isPractice: Bool; var shownAnswers: [String]; var termFirst: Bool }
 struct Place: Codable { var set: UUID; var kind: RoundKind; var queue: [QueuedCard]; var position: Int; var answers: [AnswerRecord]; var activeSeconds: Double; var saved: Date }
 struct CardProgress: Codable { var difficulty: Double; var missed: Bool }
 struct Progress: Codable { var places: [Place]; var cards: [UUID: CardProgress] }
@@ -475,7 +475,6 @@ struct AppState: Codable { var warmUpDone, walkthroughDone, bannerShown: Bool; v
 - **Signs and units:** angles in radians, rates in rad/s, acceleration in g. Pitch is nodding, down is plus. Yaw is turning, right is plus. Roll is leaning, right is plus. Every source converts to this. Right means the user's own right.
 - `seconds` in an answer runs from the first moment a movement could count to the end of the movement.
 - `day` is the local date the session started, such as "2026-12-23".
-- `isCorrecting` marks the one card that Previous question went back to. Only an answer to it replaces the first try. The mark goes as soon as any card is answered [P]. `usedPrevious` only says that Previous question is used up there.
 - A set can have one place for the whole set and one for the missed cards. Continue opens the newer one. The first five Biology cards end a round but keep the place, with `position` at card 6. The next round goes on at question 6 of 15, and its score counts the 10 that are left.
 - `picked` is a round started from Stats, or from a filter in One session. `set` is empty when the cards come from several sets. The screen then says "Missed cards", and each answer counts for the set its card is in. No place is kept for a picked round: leaving ends it and keeps the answers. [P]
 - `answerWith` and `voice` are empty for "best available" and "automatic". Settings for later features are added when they are built.
@@ -538,8 +537,7 @@ any state except idle and finished -> paused -> question, same card
 | Shake | Ignored | Answers false | Ignored | Ignored |
 | Lean left or right | Ignored | Ignored | Picks that side | Ignored |
 | Turn right | Got it, next option. At the last option: reads it again | Ignored | Ignored | Ignored |
-| Turn left | Got it, option before. At option 1: previous question | Got it, previous question | Got it, previous question | Got it, previous question |
-| Turn left, Previous already used or first card | Ignored at option 1 | Ignored | Ignored | Ignored |
+| Turn left | Got it, option before. At option 1: reads it again | Ignored | Ignored | Ignored |
 | Head down held, or 3 presses | Got it, question, then the same option | Got it, question | Got it, question and both answers | Got it, the card again |
 | Unclear answer | Confirming | Confirming | Confirming | Does not happen |
 | Tap on an answer | Picks it | Picks it | Picks it | Flips the card |
@@ -791,7 +789,7 @@ Add-ons that make the app nicer. The app works without them. Start only when mod
 | Manual source | Letting go never answers, a one-sided drag gives the hint, every row of the drag and key table |
 | Session engine | Every cell of the tables in 4.4, with a fake clock, a fake voice, fake speech and fake gestures |
 | Head data | The formula and both limits, a missing movement, an unfinished redo, AirPods and camera kept apart |
-| Card order and score | Every card comes up, no more than two hard cards in a row, practice never changes the score, a corrected answer does |
+| Card order and score | Every card comes up, no more than two hard cards in a row, practice never changes the score |
 | Speech matching | 40 spoken answers with the result they should give, right and not quite |
 | Question maker | 30 sample notes with the cards they should make. No card has an answer that is not in the notes |
 | Store | Save and load, an old version, a broken file, leaving in the middle of a card |
