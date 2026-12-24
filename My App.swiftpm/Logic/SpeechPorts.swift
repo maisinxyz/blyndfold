@@ -18,6 +18,8 @@ enum ListeningEnd {
 }
 
 /// Turns speech into text on the device. The sound is never saved.
+/// The engine plays Answer now and calls listen() at the same moment. Opening the microphone may not cut that sound off, the sound
+/// may not be heard as speech, and the change of the audio route that we cause ourselves may not pause the session (T-02).
 @MainActor
 protocol Listening: AnyObject {
     var access: ListeningAccess { get }
@@ -27,12 +29,13 @@ protocol Listening: AnyObject {
 
     /// Opens the microphone. A new listen() stops the one before it.
     /// `whenHeard` gets everything heard since this listen(), not only the new words, each time that text changes.
-    /// Never blank, and never after `whenDone`.
+    /// Never blank, and never after `whenDone`. Apple can start its text again after a short silence: then the pieces are joined here.
+    /// The engine takes 1.5 s without a new text as quiet, so the text must come while the user speaks, not only at the end.
     /// `whenDone` is always called exactly once, a moment later: never before listen() or stop() returns. So it can still come
     /// after the next question began, and the engine must ignore one that belongs to an old question.
     func listen(whenHeard: @escaping (_ text: String) -> Void, whenDone: @escaping (ListeningEnd) -> Void)
     /// When it returns the microphone is closed, so the voice may speak at once. Nothing is heard after it.
-    /// Does nothing when it is closed already.
+    /// Does nothing when it is closed already or was never open. The engine calls it often, for every card type.
     func stop()
 }
 
@@ -66,8 +69,10 @@ struct KnownWord: Equatable {
 }
 
 protocol WordKnowledge {
-    /// The words of a text in order, without spaces and punctuation. Works for every script.
+    /// The words of a text in order, without spaces and punctuation. Works for every script. "3.5" and "1,000" are one word.
+    /// Names of people, places and organisations are nouns.
     func words(in text: String) -> [KnownWord]
-    /// How far two lower case words are apart in meaning. 0 is the same. nil when one of them is not known.
+    /// How far two lower case words are apart in meaning. 0 is the same. nil when one of them is not known: Apple gives a number
+    /// for unknown words too, so ask first if it has them.
     func distance(_ one: String, _ other: String) -> Double?
 }

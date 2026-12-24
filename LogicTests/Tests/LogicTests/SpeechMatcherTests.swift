@@ -91,6 +91,9 @@ struct SpeechMatcherTests {
         .meaning("-273 degrees", "minus two hundred and seventy three degrees", true),
         .meaning("-273 degrees", "273 degrees", false),
         .meaning("10kg", "10 kg", true),
+        .meaning("One thousandth of a meter", "one thousand meters", false),
+        .meaning("One thousandth of a meter", "one thousandth of a meter", true),
+        .meaning("A millionth of a meter", "a million meters", false),
         .meaning("One of the states of matter", "a state of matter", true),
         .meaning("The first president", "the 1st president", true),
         .meaning("A triangle has three sides", "a triangle has 3 sides", true),
@@ -115,6 +118,58 @@ struct SpeechMatcherTests {
         .meaning(Cards.brasilia.answer, "Brazil's capital", true),
         .meaning("A large dog", "a big dog", true),
         .meaning("In and out", "in and out", true),
+        // One heard word counts for one key word, however often it is said
+        .meaning("Hot and cold", "hot", false),
+        .meaning("Hot and cold", "hot, hot", false),
+        .meaning("Hot and cold", "cold and hot", true),
+        .meaning("Start and end", "start", false),
+        .meaning("Red, blue and green", "red", false),
+        .meaning("Solid, liquid and gas", "liquid", false),
+        .meaning("Protons and neutrons", "protons", false),
+        .meaning("Large and huge", "big big", false),
+    ]
+
+    /// "Second" is a unit of time, or the number 2.
+    static let seconds: [SpokenPair] = [
+        .term("Second", "seconds", true),
+        .term("Second", "a second", true),
+        .meaning("The SI unit of time, the second", "the unit of time", true),
+        .meaning("Distance per second", "the distance in seconds", true),
+        .meaning("Distance in a time", "distance per second in a time", true),
+        .meaning("Distance in 5 seconds", "distance in one second", false),
+        .term("Newton's 2nd law", "Newton's second law", true),
+        .term("Newton's second law", "Newton's first law", false),
+        .term("World War 2", "the second world war", true),
+        .term("Elizabeth II", "Elizabeth the second", true),
+        .term("Elizabeth the Second", "Elizabeth II", true),
+        .term("Elizabeth the Second", "Elizabeth the third", false),
+    ]
+
+    static let digitsInWords: [SpokenPair] = [
+        .meaning("Vitamin B12 gives energy to cells", "vitamin B12 gives energy to cells", true),
+        .meaning("Vitamin B12 gives energy to cells", "vitamin b twelve gives energy to cells", true),
+        .meaning("Vitamin B12 gives energy to cells", "vitamin B6 gives energy to cells", false),
+        .meaning("Vitamin B 12 gives energy to cells", "vitamin B12 gives energy to cells", true),
+        .meaning("H2O", "h two o", true),
+        .term("Vitamin B12", "vitamen b twelve", true),
+        .meaning("H2O", "H 3 O", false),
+        .meaning("Plants release CO2", "plants release C O 2", true),
+        .meaning("Plants release CO2", "plants release CO", false),
+    ]
+
+    static let raisedDigits: [SpokenPair] = [
+        .meaning("10⁵ meters", "105 meters", false),
+        .meaning("10⁵ meters", "10⁵ meters", true),
+        .meaning("10⁵ meters", "ten to the fifth meters", true),
+        .meaning("10⁻⁵ meters", "ten to the minus five meters", true),
+        .meaning("10⁻⁵ meters", "10⁵ meters", false),
+        .meaning("10²³ atoms", "10 to the 23rd atoms", true),
+        .meaning("10²³ atoms", "1023 atoms", false),
+        .term("10⁵", "105", false),
+        .meaning("E = mc²", "E equals mc squared", true),
+        .term("Ca²⁺", "Ca2+", true),
+        .term("Ca²⁺", "Ca 2 plus", true),
+        .term("Ca²⁺", "Ca3+", false),
     ]
 
     static let nots: [SpokenPair] = [
@@ -127,6 +182,12 @@ struct SpeechMatcherTests {
         .meaning(Cards.prokaryote.answer, "a cell with no nucleus", true),
         .meaning(Cards.prokaryote.answer, "a cell with a nucleus", false),
         .meaning(Cards.ion.answer, "an atom with no electric charge", false),
+        .meaning("A living thing", "a non-living thing", false),
+        .meaning("A non-living thing", "a thing that is not living", true),
+        .meaning("A non-living thing", "a living thing", false),
+        .term("Non-metal", "nonmetal", true),
+        .term("Nonmetal", "non-metal", true),
+        .term("Non-metal", "metal", false),
     ]
 
     static let blanksAndScripts: [SpokenPair] = [
@@ -146,7 +207,7 @@ struct SpeechMatcherTests {
         .meaning("й", "и", false),
     ]
 
-    @Test(arguments: terms + numbers + meanings + nots + blanksAndScripts)
+    @Test(arguments: terms + numbers + meanings + seconds + digitsInWords + raisedDigits + nots + blanksAndScripts)
     func aPersonWouldSayTheSame(_ pair: SpokenPair) {
         #expect(matcher.match(pair.said, with: pair.side, isTerm: pair.isTerm).isRight == pair.isRight)
     }
@@ -177,6 +238,22 @@ struct SpeechMatcherTests {
         .meaning("A war that ended in 1945", "the war from 1939 to 1945", true),
         .term("Osmosis", "I don't know, maybe osmosis", true),
         .term("H2O", "water", true),
+        .meaning("Plants release CO2", "plants release carbon dioxide", true),
+        .meaning("The strands of DNA", "the two strands of DNA", true),
+        // Numbers that are not read yet
+        .meaning("1/2", "one half", true),
+        .meaning("500,000 people", "half a million people", true),
+        .meaning("The 60s", "the sixties", true),
+        // Any "not" counts, also in a hesitation
+        .term("Osmosis", "It's osmosis, isn't it?", true),
+        .term("Osmosis", "no wait, osmosis", true),
+        .meaning("Water moving through a membrane", "I'm not sure, water moving through a membrane", true),
+        // One letter is allowed in the shortest terms too
+        .term("Au", "Ag", false),
+        .term("Na", "N", false),
+        // Two of three key words, or the small word that counts is no key word
+        .meaning("Red blood cell", "white blood cell", false),
+        .meaning("Moving up", "moving down", false),
     ]
 
     @Test(arguments: disagreements)
@@ -222,6 +299,21 @@ struct SpeechMatcherTests {
         #expect(!matcher.match("does n't react", with: "react", isTerm: false).isRight)
     }
 
+    /// And "it's" too. Then it must work like "it's" in one piece.
+    @Test(arguments: ["it 's ozmosis", "it ’s ozmosis", "it's ozmosis", "I 'm guess that 'd be ozmosis", "I'm guess that'd be ozmosis"])
+    func otherEndingsCanBeCutOff(said: String) {
+        let match = SpeechMatcher(knowledge: Plain()).match(said, with: "osmosis", isTerm: true)
+        #expect(match.isRight && match.words.filter(\.matches).map(\.text) == ["ozmosis"])
+        #expect(match.words.map(\.text) == said.split(separator: " ").map(String.init))
+    }
+
+    @Test func aCutOffEndingIsNoKeyWord() {
+        let matcher = SpeechMatcher(knowledge: Plain())
+        #expect(matcher.match("newton law", with: "newton 's law", isTerm: false).isRight)
+        #expect(matcher.match("nowtin law", with: "newton 's law", isTerm: true).isRight)  // two letters, and 's is not a third
+        #expect(!matcher.match("it 's", with: "water", isTerm: false).saysSomething)
+    }
+
     // MARK: The words on the screen
 
     /// As in pictures 51 and 53: small words stay gray, also when the card has them.
@@ -237,14 +329,27 @@ struct SpeechMatcherTests {
         #expect(match.words.filter(\.matches).map(\.text) == ["forty", "six"])
     }
 
+    @Test func everyPartOfAFormulaLightsUp() {
+        let match = matcher.match("it is h two o", with: "H2O", isTerm: false)
+        #expect(match.words.filter(\.matches).map(\.text) == ["h", "two", "o"])
+    }
+
     @Test func aTermThatIsOnlySpelledDifferentlyLightsUpToo() {
         let match = matcher.match("I think it's ozmosis", with: Cards.osmosis.prompt, isTerm: true)
         #expect(match.words.filter(\.matches).map(\.text) == ["ozmosis"])
     }
 
-    @Test(arguments: [("", false), ("  ", false), ("...", false), ("um", false), ("Um, uh. Like", false), ("um water", true), ("no", true), ("1", true)])
+    @Test(arguments: [("", false), ("  ", false), ("...", false), ("um", false), ("Um, uh. Like", false), ("um water", true), ("no", true), ("1", true), ("one", true),
+                      ("I think it's", false), ("I think it’s…", false), ("Um, maybe the answer is", false), ("I think it's a", false),  // "a" is on the card, but no key word
+                      ("I don't know", true), ("I think it's water", true)])
     func fillerWordsAreSilence(said: String, saysSomething: Bool) {
         #expect(matcher.match(said, with: Cards.osmosis.answer, isTerm: false).saysSomething == saysSomething)
+    }
+
+    @Test func aLeadInThatIsAKeyWordCounts() {
+        let match = matcher.match("it", with: "IT", isTerm: true)
+        #expect(match.saysSomething && match.isRight)
+        #expect(matcher.match("I think it is", with: "Water is blue", isTerm: false).saysSomething)  // "is" is a verb
     }
 
     @Test func aFillerWordOnTheCardCounts() {
@@ -255,7 +360,7 @@ struct SpeechMatcherTests {
     // MARK: Any input
 
     @Test func strangeAndLongTextIsSafe() {
-        let texts = ["minus", "point", "and", "oh", "hundred", "one hundred and", "three point", "minus minus", "'", "’s", "\u{301}", "\r\n", "%%%", "½ ²",
+        let texts = ["minus", "point", "and", "oh", "hundred", "one hundred and", "three point", "minus minus", "'", "’s", "\u{301}", "\r\n", "%%%", "½ ²", "⁺", "⁻", "²\u{301}", String(repeating: "⁵ ", count: 200),
                      String(repeating: "9", count: 500), String(repeating: "million ", count: 200), String(repeating: "twenty ", count: 200),
                      String(repeating: "a", count: 5000), String(repeating: "water moving ", count: 200)]
         for said in texts {
@@ -275,14 +380,14 @@ struct SpokenNumberTests {
         ("minus five", "-5", 2), ("negative 5", "-5", 2),
         // Where a number ends
         ("one two three", "1", 1), ("ten and five", "10", 1), ("one hundred and water", "100", 2), ("three point nothing", "3", 1),
-        ("1945 200", "1945", 1), ("first one", "1", 1),
+        ("1945 200", "1945", 1), ("first one", "1", 1), ("one thousandth", "1", 1), ("two hundredth", "2", 1),
     ])
     func reads(words: String, text: String, count: Int) {
         let number = SpokenNumber(startOf: words.split(separator: " ").map(String.init)[...])
         #expect(number?.text == text && number?.count == count)
     }
 
-    @Test(arguments: ["water", "", "minus", "point five", "oh", "and", "h2o", "1.2.3", "1,,", "second-hand"])
+    @Test(arguments: ["water", "", "minus", "point five", "oh", "and", "h2o", "1.2.3", "1,,", "second-hand", "hundredth", "millionth"])
     func isNoNumber(words: String) {
         #expect(SpokenNumber(startOf: words.split(separator: " ").map(String.init)[...]) == nil)
     }

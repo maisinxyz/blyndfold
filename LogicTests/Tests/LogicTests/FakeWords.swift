@@ -45,7 +45,7 @@ struct FakeWords: WordKnowledge {
         point points, law laws, newton, osmosis, photosynthesis, mitochondria mitochondrion, ion ions, iron, person people, year years,
         rock rocks, wind winds, planet planets, sun, dog dogs, animal animals, vitamin vitamins, dna, rna, mitosis, meiosis, meter meters metre metres,
         heat, side sides, triangle triangles, time, number numbers, movement movements, instruction instructions, history, president presidents,
-        moon moons, meaning, answer answers, word words, idea ideas, battle battles, state states, matter, room rooms, gas gases
+        moon moons, meaning, answer answers, word words, idea ideas, battle battles, state states, matter, room rooms, gas gases, strand strands, blood, proton protons, neutron neutrons, second seconds, unit units, distance distances, thing things, metal metals
         """
     private static let verbs = """
         be is are was were been being, have has had having, do does did doing, move moves moved moving, go goes went going gone,
@@ -53,11 +53,11 @@ struct FakeWords: WordKnowledge {
         hold holds held holding, react reacts reacted reacting, equal equals equaled, boil boils boiled boiling, split splits splitting,
         wear wears wore worn wearing, pass passes passed passing, dissolve dissolves dissolved dissolving, orbit orbits orbited orbiting,
         lose loses lost losing, gain gains gained gaining, know knows knew known, think thinks thought, multiply multiplies multiplied, last lasts lasted,
-        start starts started, end ends ended
+        start starts started, live lives lived living, end ends ended
         """
     private static let adjectives = """
         thin thinner, genetic, electric, electrical, other, human, large larger, big bigger, small smaller, hot hotter, cold colder,
-        solid, liquid, red, blue, green, long longer, different, tiny
+        solid, liquid, red, blue, green, long longer, different, tiny, huge, white
         """
     private static let near: [(String, String, Double)] = [
         ("move", "go", 0.75), ("move", "movement", 0.7), ("release", "give", 0.95), ("carry", "hold", 0.75), ("large", "big", 0.45), ("small", "tiny", 0.5),
@@ -65,6 +65,7 @@ struct FakeWords: WordKnowledge {
         ("information", "instruction", 0.85), ("rock", "wind", 1.0), ("capital", "city", 0.7), ("dog", "animal", 0.7), ("mass", "force", 0.95),
         ("hot", "cold", 0.5), ("gain", "lose", 0.6), ("large", "small", 0.5), ("start", "end", 0.7), ("solid", "liquid", 0.65),
         ("mitosis", "meiosis", 0.55), ("dna", "rna", 0.5), ("iron", "ion", 1.0), ("move", "pass", 0.8), ("year", "time", 0.8),
-        ("red", "blue", 0.4), ("blue", "green", 0.4), ("red", "green", 0.4),
+        ("red", "blue", 0.4), ("blue", "green", 0.4), ("red", "green", 0.4), ("red", "white", 0.4),
+        ("proton", "neutron", 0.4), ("big", "huge", 0.5), ("large", "huge", 0.5),
     ]
 }

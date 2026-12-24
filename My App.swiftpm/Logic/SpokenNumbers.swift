@@ -12,8 +12,8 @@ struct SpokenNumber {
                                         "twelfth", "thirteenth", "fourteenth", "fifteenth", "sixteenth", "seventeenth", "eighteenth", "nineteenth"]
     private static let tens = ["", "", "twenty", "thirty", "forty", "fifty", "sixty", "seventy", "eighty", "ninety"]
     private static let tenOrdinals = ["", "", "twentieth", "thirtieth", "fortieth", "fiftieth", "sixtieth", "seventieth", "eightieth", "ninetieth"]
-    private static let scales = ["thousand": 1e3, "thousandth": 1e3, "million": 1e6, "millionth": 1e6, "billion": 1e9, "billionth": 1e9,
-                                 "trillion": 1e12, "trillionth": 1e12]
+    // Not "thousandth": that is nearly always a small part, not 1000.
+    private static let scales = ["thousand": 1e3, "million": 1e6, "billion": 1e9, "trillion": 1e12]
 
     /// `words` are lower case. nil when the first one does not start a number.
     init?(startOf words: ArraySlice<String>) {
@@ -50,7 +50,7 @@ struct SpokenNumber {
                 } else { break }
                 room = value >= 20 ? 10 : 0
                 if isOrdinal { rest.removeFirst(); break }
-            } else if word == "hundred" || word == "hundredth", group < 100 {
+            } else if word == "hundred", group < 100 {
                 group = max(group, 1) * 100
                 room = 100
             } else if let scale = Self.scales[word], scale < lastScale {
