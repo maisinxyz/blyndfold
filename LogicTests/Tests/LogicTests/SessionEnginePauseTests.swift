@@ -126,17 +126,14 @@ struct SessionEnginePauseTests {
         var ids: [UUID] = []
         func note() { ids.append(bench.state.question) }
         bench.stand(.trueFalse, in: .window); note()
-        bench.head(.turnLeft); note()              // correction
-        bench.engine.tapAnswer(0)
-        bench.clock.advance(1.1); note()           // back where it was
         bench.engine.pause(.button)
         bench.engine.resume(); note()
         bench.engine.permissionBox(isOpen: true)
         bench.engine.permissionBox(isOpen: false); note()
         bench.engine.skip(); note()
-        #expect(Set(ids).count == 6)
+        #expect(Set(ids).count == 4)
         bench.engine.stemPress(3)
-        #expect(bench.state.question == ids[5])
+        #expect(bench.state.question == ids[3])
     }
 
     @Test func modeSwitch() {

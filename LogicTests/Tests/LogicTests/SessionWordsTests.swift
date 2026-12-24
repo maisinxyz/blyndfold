@@ -127,7 +127,7 @@ struct SessionWordsTests {
         bench.engine.tapAnswer(1)
         #expect(bench.state.hint == "")
         bench.clock.advance(1.1)
-        #expect(bench.state.hint.contains("Left and right: false"))
+        #expect(bench.state.hint == "Down and let go: true. Left and right: false. Down and hold: repeat.")
         bench.engine.pause(.button)
         #expect(bench.state.hint == "")
         bench.engine.resume()
@@ -142,7 +142,7 @@ struct SessionWordsTests {
             GestureEvent(gesture: gesture, confidence: 1, start: 0, end: 1, fromTouch: touch, question: question ?? bench.state.question)
         }
         #expect(bench.state.counts(event(.nod)) && !bench.state.counts(event(.nod, touch: false)))
-        #expect(!bench.state.counts(event(.turnRight)) && !bench.state.counts(event(.nod, question: UUID())))
+        #expect(!bench.state.counts(event(.turnRight)) && !bench.state.counts(event(.turnLeft)) && !bench.state.counts(event(.nod, question: UUID())))
         bench.engine.tapAnswer(0)
         #expect(!bench.state.counts(event(.nod)))
     }

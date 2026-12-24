@@ -40,10 +40,6 @@ struct SavingUnderStressTests {
         func finish(_ results: [UUID: Logic.Result] = [:]) {
             for _ in 0..<100 where isAsking { give(engine.state.isPractice ? .right : card.flatMap { results[$0] } ?? .right) }
         }
-        func previous() {
-            engine.movement(GestureEvent(gesture: .turnLeft, confidence: 1, start: clock.now, end: clock.now, fromTouch: true,
-                                         question: engine.state.question))
-        }
     }
 
     private let folder: TestFolder
@@ -90,9 +86,9 @@ struct SavingUnderStressTests {
         }
     }
 
-    /// One round in two sittings with practice, a correction over sittings, a pause and an exit. Killed before each of its writes,
-    /// opened again and played to the end: no answer is missing, and the score and the missed cards are those of the whole round.
-    /// At most one answer is in the history twice, see SessionKeeper.keep. Then the newest one is right.
+    /// One round in two sittings with practice, a pause and an exit. Killed before each of its writes, opened again and
+    /// played to the end: no answer is missing, and the score and the missed cards are those of the whole round.
+    /// At most one answer is in the history twice, see SessionKeeper.keep.
     @Test func closedBetweenAnyTwoWrites() throws {
         let ids = set.cards.map(\.id), plan: [UUID: Logic.Result] = [ids[0]: .wrong, ids[2]: .skipped, ids[5]: .wrong]
         var app = open()
@@ -103,7 +99,7 @@ struct SavingUnderStressTests {
             kills.append(try Kills(app.store, from: folder.url))
             try app.start(app.keeper.continueRound(of: set.id))
             app.give(.wrong)
-            app.give(.wrong)  // corrected in the next sitting
+            app.give(.right)
             app.engine.pause(.button)
             app.engine.resume()
             app.engine.exit()
@@ -111,8 +107,7 @@ struct SavingUnderStressTests {
         app = open()
         kills.append(try Kills(app.store, from: folder.url))
         try app.start(app.keeper.continueRound(of: set.id))
-        app.previous()
-        #expect(app.card == ids[1])
+        #expect(app.card == ids[2])
         app.finish(plan)
         #expect(app.engine.state.phase == .finished)
 
@@ -123,18 +118,13 @@ struct SavingUnderStressTests {
             #expect(app.store.problems.isEmpty)
             if let place = app.keeper.continueRound(of: set.id) {
                 app.engine.start(place)
-                // The card to correct can be behind us in this copy.
-                if app.card == ids[2], app.store.progress.places[0].answers.contains(where: { $0.card == ids[1] && $0.result == .wrong }) {
-                    app.previous()
-                }
                 app.finish(plan)
                 #expect(app.engine.state.score?.missed == [ids[0], ids[2], ids[5]] && app.engine.state.score?.total == 6, "copy \(number)")
                 #expect(app.store.sessions.filter(\.finished).count == 1 && app.store.progress.places.isEmpty, "copy \(number)")
             }
             let answers = app.store.sessions.flatMap(\.answers)
             #expect(Set(answers.map(\.card)) == Set(ids) && answers.count <= 7, "copy \(number)")
-            let newest = Dictionary(answers.map { ($0.card, $0.result) }, uniquingKeysWith: { $1 })
-            #expect(newest.allSatisfy { $0.value == plan[$0.key] ?? .right }, "copy \(number)")
+            #expect(answers.allSatisfy { $0.result == plan[$0.card] ?? .right }, "copy \(number)")
             #expect(missed(app.store) == [ids[0], ids[2], ids[5]], "copy \(number)")
         }
     }
@@ -177,7 +167,6 @@ struct SavingUnderStressTests {
         first.engine.exit()
         try first.start(first.keeper.newRound(of: set.id))
         first.give(.wrong)
-        first.previous()
         first.engine.exit()
         let fields = ["progress": ["position", "activeSeconds", "saved", "answers", "queue", "shownAnswers", "card", "difficulty", "missed", "version"],
                       "sessions": ["activeSeconds", "start", "day", "answers", "seconds", "finished", "id", "version"]]
@@ -221,44 +210,17 @@ struct SavingUnderStressTests {
 
     // MARK: Many sittings
 
-    /// Card 2 is answered in the first sitting and corrected in the third. In between: a picked round with the same card.
-    @Test func aCorrectionTwoSittingsLater() throws {
-        let second = set.cards[1].id
-        var app = open()
-        try app.start(app.keeper.newRound(of: set.id))
-        app.give(.right)
-        app.give(.wrong)
-        app = open()
-        try app.start(app.keeper.continueRound(of: set.id))
-        app.engine.pause(.leftApp)
-        app = open()
-        try app.start(app.keeper.pickedRound(of: [second]))
-        app.give(.wrong)
-        app = open()
-        try app.start(app.keeper.continueRound(of: set.id))
-        app.previous()
-        #expect(app.card == second)
-        app.give(.right)
-        #expect(missed(app.store).isEmpty)
-        app.finish()
-        #expect(app.engine.state.score?.right == 6)
-        #expect(app.store.sessions.map(\.kind) == [.wholeSet, .picked, .wholeSet])
-        #expect(app.store.sessions.map { $0.answers.map(\.result) } == [[.right, .right], [.wrong], [.right, .right, .right, .right]])
-        #expect(app.store.sessions[0].answers.map(\.corrected) == [false, true])
-    }
-
     private final class Round {
         let kind: RoundKind
         var tries: [(card: UUID, result: Logic.Result)] = []
-        var correcting: UUID?
         init(_ kind: RoundKind) { self.kind = kind }
     }
 
-    /// Whole, missed and picked rounds of one set through each other, with exits, kills, corrections and edited cards.
+    /// Whole, missed and picked rounds of one set through each other, with exits, kills and edited cards.
     /// After every step the files must say the same as a simple model: every first try once, missed by the newest answer,
     /// difficulty once per round.
     @Test func roundsOfManySittingsAgainstAModel() throws {
-        var corrections = 0, finished = 0, replaced = 0
+        var finished = 0, replaced = 0
         for seed in UInt64(1)...8 {
             var random = RepeatingRandom(state: seed &* 104_729)
             let folder = try TestFolder(), set = testSet("Set", cards: Int.random(in: 3...8, using: &random))
@@ -280,7 +242,6 @@ struct SavingUnderStressTests {
                     let left = Set(app.store.sets[0].cards.map(\.id))
                     end(round.tries.filter { !left.contains($0.card) })
                     round.tries.removeAll { !left.contains($0.card) }
-                    if let card = round.correcting, !left.contains(card) { round.correcting = nil }
                     now = round
                 } else {
                     now = Round(kind)
@@ -296,20 +257,10 @@ struct SavingUnderStressTests {
                 let isPractice = app.engine.state.isPractice
                 app.give(result)
                 if !isPractice {
-                    if let old = round.tries.firstIndex(where: { $0.card == card }) {
-                        if round.correcting == card, let place = history.lastIndex(where: { $0.round === round && $0.card == card }) {
-                            round.tries[old].result = result
-                            history[place].result = result
-                            missed[card] = result != .right
-                            corrections += 1
-                        }
-                    } else {
-                        round.tries.append((card, result))
-                        history.append((round, card, result))
-                        missed[card] = result != .right
-                    }
+                    round.tries.append((card, result))
+                    history.append((round, card, result))
+                    missed[card] = result != .right
                 }
-                round.correcting = nil
                 if round.kind == .picked {
                     difficulty = beforePicked
                     end(round.tries)
@@ -327,16 +278,12 @@ struct SavingUnderStressTests {
 
             for _ in 0..<50 {
                 if let round = now, let card = app.card {
-                    switch Int.random(in: 0...11, using: &random) {
+                    switch Int.random(in: 0...9, using: &random) {
                     case 0...6: answer(round, card, [.right, .wrong, .skipped].randomElement(using: &random)!)
-                    case 7...8:
-                        let question = app.engine.state.question
-                        app.previous()
-                        if app.engine.state.question != question { round.correcting = app.engine.state.isPractice ? nil : app.card }
-                    case 9:
+                    case 7:
                         app.engine.exit()
                         now = nil
-                    case 10:
+                    case 8:
                         app = App(folder.url, [set], clock, seed: seed + 1)
                         now = nil
                     default:
@@ -372,6 +319,6 @@ struct SavingUnderStressTests {
                 }, "seed \(seed)")
             }
         }
-        #expect(corrections > 10 && finished > 20 && replaced > 2, "\(corrections) \(finished) \(replaced)")
+        #expect(finished > 20 && replaced > 2, "\(finished) \(replaced)")
     }
 }

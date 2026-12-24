@@ -15,7 +15,6 @@ struct VoiceTestCardTests {
             ["An adult human usually has 206 bones."],
             ["Which is usually bigger?", "a virus,", "or a bacterium?"],
         ])
-        #expect(cards.map(\.turns).map { $0.map(\.isOption) } == [[false, true, true, true], [false], [false, true, true]])
     }
 
     @Test func onlyTheTwoSidesHaveTheirOwnEar() throws {

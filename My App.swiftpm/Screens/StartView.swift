@@ -35,7 +35,7 @@ struct StartView: View {
         .sheet(isPresented: $showsNumbers) { NumbersView(model: model) }
         .sheet(isPresented: $showsSounds) { SoundCheckView() }
         .sheet(isPresented: $showsVoiceTest) {
-            VoiceTestView(cards: model.starts.first { $0.set.name == "Biology" }?.set.cards ?? [])
+            VoiceTestView(cards: model.starts.first { $0.set.name == "Biology" }?.set.cards ?? [], model: model.phonon, sessionVoice: model.voice)
         }
     }
 }

@@ -13,6 +13,9 @@ final class SessionModel {
 
     let engine: SessionEngine
     let source = ManualSource()
+    // shortcut: the Phonon voice, for the voice test page and its switch. They go or stay with that page.
+    let phonon = PhononModel()
+    let voice: SessionVoice
     private let store: Store
     private let keeper: SessionKeeper
     @ObservationIgnored private var watching: Set<AnyCancellable> = []
@@ -24,7 +27,8 @@ final class SessionModel {
         keeper = SessionKeeper(store: store, date: { Date() }, calendar: { .current })
         let haptics = Haptics()
         haptics.isOn = store.settings.vibration
-        engine = SessionEngine(voice: Speaker(), sounds: SoundPlayer(), vibration: haptics, clock: LiveClock(),
+        voice = SessionVoice(apple: Speaker(), phonon: PhononVoice(maker: phonon, player: PiecePlayer()))
+        engine = SessionEngine(voice: voice, sounds: SoundPlayer(), vibration: haptics, clock: LiveClock(),
                                picker: CardPicker(), keeper: keeper)
         // shortcut: read once, when the app opens. Module 9 builds Settings, then a change there must come here too.
         engine.mode = store.settings.answerWith ?? .manual

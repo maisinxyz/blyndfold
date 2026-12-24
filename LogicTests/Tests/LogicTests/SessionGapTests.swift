@@ -27,29 +27,15 @@ struct SessionGapTests {
         }
     }
 
-    /// 4.4, "Turn left, Previous already used or first card": ignored, so the 8 s go on too.
-    @Test(arguments: [CardKind.multipleChoice, .trueFalse, .thisOrThat])
-    func aTurnLeftThatLeadsNowhereGivesNoNewEightSeconds(kind: CardKind) {
+    /// 4.4, turn left on true or false and this or that: ignored, so the 8 s go on too.
+    @Test(arguments: [CardKind.trueFalse, .thisOrThat])
+    func aTurnLeftThatMeansNothingGivesNoNewEightSeconds(kind: CardKind) {
         let bench = Bench()
         bench.start(kind, .trueFalse)
         bench.play(to: .window)
         bench.clock.advance(7)
         #expect(bench.after { bench.head(.turnLeft) } == " > window")
         #expect(bench.after { bench.clock.advance(1) } == "say Q1 > question")
-    }
-
-    /// 4.4, turn left: at option 2 it is the option before, also when Previous question is used up.
-    @Test func turnLeftAtTheSecondOptionWorksWithPreviousUsed() {
-        let bench = standing(.multipleChoice, .window)
-        bench.head(.turnLeft)       // back to card 1
-        bench.engine.tapAnswer(0)
-        bench.clock.advance(1.1)    // card 2 again, Previous is used
-        bench.play(to: .window)
-        bench.head(.turnRight)
-        bench.voice.finish()
-        #expect(bench.after { bench.head(.turnLeft) } == "gotIt, say A > option")
-        bench.voice.finish()
-        #expect(bench.after { bench.head(.turnLeft) } == " > window")
     }
 
     /// 4.4, head down on true or false: the statement, 1 s, Answer now and the window again.
@@ -170,10 +156,10 @@ struct SessionGapTests {
         }
     }
 
-    /// 3.4 Score and Card order, through the real round and picker with Previous question: practice comes after 3 to 5 others and at
-    /// most twice, and no new hard card is a third one in a row while a new easier one is left.
-    @Test func practiceAndHardCardsKeepTheirRulesWithPreviousQuestion() {
-        var practised = 0, corrections = 0, afterTwoHard = 0
+    /// 3.4 Score and Card order, through the real round and picker: practice comes after 3 to 5 others and at most twice, and
+    /// no new hard card is a third one in a row while a new easier one is left.
+    @Test func practiceAndHardCardsKeepTheirRules() {
+        var practised = 0, afterTwoHard = 0
         for seed in UInt64(1)...300 {
             var random = RepeatingRandom(state: seed &* 104_729)
             let cards = (1...Int.random(in: 2...24, using: &random)).map { Bench.card(.trueFalse, $0) }
@@ -186,13 +172,8 @@ struct SessionGapTests {
             var steps = 0
             while !round.isOver, steps < 300 {
                 steps += 1
-                if round.canGoBack, Int.random(in: 0...3, using: &random) == 0 {
-                    round.goBack()
-                    corrections += 1
-                } else {
-                    let result = [Logic.Result.right, .wrong, .wrong, .skipped].randomElement(using: &random)!
-                    _ = round.answer(result, seconds: 1, mode: .manual, picker: &picker)
-                }
+                let result = [Logic.Result.right, .wrong, .wrong, .skipped].randomElement(using: &random)!
+                _ = round.answer(result, seconds: 1, mode: .manual, picker: &picker)
             }
             #expect(round.isOver, "seed \(seed)")
 
@@ -212,6 +193,6 @@ struct SessionGapTests {
             }
             #expect(practiceTurns.values.allSatisfy { $0 <= 2 }, "seed \(seed)")
         }
-        #expect(practised > 1000 && corrections > 500 && afterTwoHard > 100)  // or the loop proved nothing
+        #expect(practised > 1000 && afterTwoHard > 100)  // or the loop proved nothing
     }
 }

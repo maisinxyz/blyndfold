@@ -14,7 +14,6 @@ struct AnswerRecord: Codable {
     var result: Result
     var seconds: Double   // from the first moment a movement could count to the end of the movement
     var peeled: Bool      // the tape was taken off
-    var corrected: Bool   // replaced by a new answer after Previous question
     var mode: AnswerMode
 }
 
@@ -37,8 +36,6 @@ struct QueuedCard: Codable {
     var isPractice: Bool
     var shownAnswers: [String]  // in the order they are shown
     var termFirst: Bool         // flashcard: the side that shows first
-    var usedPrevious: Bool      // Previous question is used up here
-    var isCorrecting = false    // Previous question went back to this one, so its answer replaces the first try
 }
 
 /// Where the user is in a round that is not finished.

@@ -2,14 +2,12 @@ import SwiftUI
 
 /// Hears the Phonon voice on this phone, next to the Apple voice.
 /// shortcut: a page to test the voice, remove when Vince has decided.
-/// With it go the xn-ptts package, Output/VoiceModel, Output/Phonon*, Output/PiecePlayer, Logic/VoiceTestCard and work/voice-test.
+/// With it go the xn-ptts package, Output/VoiceModel, Output/Phonon*, Output/PiecePlayer, Output/Loudness, Output/SessionVoice, Logic/VoiceTestCard and work/voice-test.
 struct VoiceTestView: View {
-    @State private var model: PhononModel
+    let model: PhononModel
+    @Bindable var sessionVoice: SessionVoice
     @State private var phonon: PhononVoice
     @State private var apple = Speaker()
-    @State private var status = "The voice is not loaded yet."
-    @State private var isBusy = false
-    @State private var voice = PhononModel.voices[0]
     @State private var speed = VoiceSpeed.normal
     @State private var ear = Ear.both
     @State private var card = 0
@@ -23,10 +21,10 @@ struct VoiceTestView: View {
     @Environment(\.dismiss) private var dismiss
     private let cards: [VoiceTestCard]
 
-    init(cards: [Card]) {
+    init(cards: [Card], model: PhononModel, sessionVoice: SessionVoice) {
         self.cards = VoiceTestCard.oneOfEachKind(in: cards)
-        let model = PhononModel()
-        _model = State(initialValue: model)
+        self.model = model
+        self.sessionVoice = sessionVoice
         _phonon = State(initialValue: PhononVoice(maker: model, player: PiecePlayer()))
     }
 
@@ -53,7 +51,6 @@ struct VoiceTestView: View {
         .tint(.white)
         .preferredColorScheme(.dark)  // dark only (D-89)
         .onDisappear(perform: stop)
-        .onChange(of: voice) { change(to: voice) }
         .onAppear {
             phonon.onFirstSound = {
                 firstSound = $0
@@ -66,14 +63,24 @@ struct VoiceTestView: View {
 
     @ViewBuilder private var loading: some View {
         if !model.isLoaded {
-            PlainButton(action: load) { Text("Load the voice") }.disabled(isBusy)
+            Button(action: model.load) {
+                Text("Load the voice")
+                    .font(.headline)
+                    .foregroundStyle(.black)
+                    .frame(maxWidth: .infinity, minHeight: PlainLook.touch)
+            }
+            .buttonStyle(.borderedProminent)  // white, so it stands out from the other buttons
+            .disabled(model.isBusy)
         }
-        if isBusy { ProgressView() }
-        Text(status).accessibilityIdentifier("Status")
+        if model.isBusy { ProgressView() }
+        Text(model.status).accessibilityIdentifier("Status")
+        if model.isLoaded { Toggle("Use this voice when I study", isOn: $sessionVoice.usesPhonon).tint(.green) }
+        note("A study session uses the Apple voice until the voice is loaded and its switch is on.")
     }
 
     @ViewBuilder private var choices: some View {
-        choice("Voice", $voice, PhononModel.voices.map { ($0, $0) }).disabled(isBusy)
+        choice("Voice", Binding { model.voice } set: { stop(); model.use($0) }, PhononModel.voices.map { ($0, $0) })
+            .disabled(model.isBusy)
         choice("Speed", $speed, [("Slow", .slow), ("Normal", .normal), ("Fast", .fast)])
         choice("Ear", $ear, [("Left", .left), ("Right", .right), ("Both", .both)])
         note("One ear needs headphones.")
@@ -138,34 +145,7 @@ struct VoiceTestView: View {
 
     // MARK: What the buttons do
 
-    private var isReady: Bool { model.isLoaded && !isBusy }
-
-    private func load() {
-        status = "Loading. The first time takes longer."
-        work {
-            let start = ContinuousClock.now
-            let isFirst = try await model.load(voice: voice)
-            let seconds = (ContinuousClock.now - start) / .seconds(1)
-            status = "Loaded in \(words(seconds, "seconds")). " + (isFirst ? "This was the first load." : "Not the first load.")
-        }
-    }
-
-    private func change(to voice: String) {
-        stop()
-        guard model.isLoaded else { return }  // Load takes the voice that is chosen then
-        work {
-            try await model.use(voice)
-            status = "\(voice) is ready."
-        }
-    }
-
-    private func work(_ action: @escaping () async throws -> Void) {
-        isBusy = true
-        Task {
-            do { try await action() } catch { status = "That did not work. \(String(describing: error))" }
-            isBusy = false
-        }
-    }
+    private var isReady: Bool { model.isLoaded && !model.isBusy }
 
     private func readNext() {
         let turns = cards[card].turns
@@ -178,7 +158,6 @@ struct VoiceTestView: View {
         isTyping = false
         last = turn
         speaker.speed = speed
-        phonon.isOption = turn.isOption
         reading = "Reading: \(turn.text)"
         speaker.speak(turn.text, in: turn.ear ?? ear) { wasStopped in
             // The report of a text that was stopped by the next one comes when that one is being read.
