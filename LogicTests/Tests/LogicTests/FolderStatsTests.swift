@@ -8,7 +8,7 @@ struct FolderStatsTests {
 
     private func session(_ set: UUID?, seconds: Double, day: String = "2026-12-24", _ answers: [(Card, Logic.Result)] = []) -> SessionRecord {
         SessionRecord(id: UUID(), set: set, kind: set == nil ? .picked : .wholeSet, start: .distantPast, end: .distantPast, day: day, activeSeconds: seconds,
-                      answers: answers.map { AnswerRecord(card: $0.id, result: $1, seconds: 1, peeled: false, corrected: false, mode: .manual) }, finished: true)
+                      answers: answers.map { AnswerRecord(card: $0.id, result: $1, seconds: 1, peeled: false, mode: .manual) }, finished: true)
     }
     private func stats(_ inFolder: [StudySet], _ sessions: [SessionRecord]) -> FolderStats {
         FolderStats(of: inFolder, allSets: [biology, history, physics], sessions: sessions)

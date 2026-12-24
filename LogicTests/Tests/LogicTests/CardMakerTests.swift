@@ -3,7 +3,7 @@ import Testing
 @testable import Logic
 
 /// Gives back what the test says, and counts how often it was asked.
-private actor FakeMaker: CardMaking {
+private actor FakeCardMaker: CardMaking {
     private let work: @Sendable (String) async throws -> MadeCards
     private(set) var asked: [String] = []
 
@@ -26,7 +26,7 @@ private struct ModelBroke: Error {}
 
 struct CardMakerTests {
     private let notes = "Osmosis: water moving"
-    private let rules = FakeMaker(answers: ["from the rules"], skipped: ["a line"])
+    private let rules = FakeCardMaker(answers: ["from the rules"], skipped: ["a line"])
 
     @Test func withoutAModelTheRulesWork() async throws {
         let made = try await CardMaker(model: nil, rules: rules).cards(from: notes)
@@ -36,7 +36,7 @@ struct CardMakerTests {
     }
 
     @Test func theModelGoesFirstAndIsChecked() async throws {
-        let model = FakeMaker(answers: ["water moving", "made up"], skipped: ["Hello"])
+        let model = FakeCardMaker(answers: ["water moving", "made up"], skipped: ["Hello"])
         let made = try await CardMaker(model: model, rules: rules).cards(from: notes)
         #expect(made.cards.map(\.card.answer) == ["water moving"])
         #expect(made.skipped == ["Hello"])
@@ -46,25 +46,25 @@ struct CardMakerTests {
 
     @Test(arguments: [[], ["made up"]])
     func nothingUsableFromTheModelMeansTheRules(answers: [String]) async throws {
-        let made = try await CardMaker(model: FakeMaker(answers: answers, skipped: ["Hello"]), rules: rules).cards(from: notes)
+        let made = try await CardMaker(model: FakeCardMaker(answers: answers, skipped: ["Hello"]), rules: rules).cards(from: notes)
         #expect(made.cards.map(\.card.answer) == ["from the rules"])
         #expect(made.skipped == ["a line"])
     }
 
     @Test func aModelThatFailsMeansTheRules() async throws {
-        let made = try await CardMaker(model: FakeMaker { _ in throw ModelBroke() }, rules: rules).cards(from: notes)
+        let made = try await CardMaker(model: FakeCardMaker { _ in throw ModelBroke() }, rules: rules).cards(from: notes)
         #expect(made.cards.map(\.card.answer) == ["from the rules"])
     }
 
     /// The model stopped by itself. The user did not cancel, so he still gets cards.
     @Test func aModelThatStopsItselfMeansTheRules() async throws {
-        let made = try await CardMaker(model: FakeMaker { _ in throw CancellationError() }, rules: rules).cards(from: notes)
+        let made = try await CardMaker(model: FakeCardMaker { _ in throw CancellationError() }, rules: rules).cards(from: notes)
         #expect(made.cards.map(\.card.answer) == ["from the rules"])
     }
 
     @Test func anErrorOfTheRulesIsPassedOn() async {
         await #expect(throws: ModelBroke.self) {
-            try await CardMaker(model: nil, rules: FakeMaker { _ in throw ModelBroke() }).cards(from: notes)
+            try await CardMaker(model: nil, rules: FakeCardMaker { _ in throw ModelBroke() }).cards(from: notes)
         }
     }
 
@@ -75,7 +75,7 @@ struct CardMakerTests {
 
     @Test(arguments: End.allCases)
     func cancellingNeverStartsTheRules(end: End) async {
-        let model = FakeMaker { _ in
+        let model = FakeCardMaker { _ in
             withUnsafeCurrentTask { $0?.cancel() }  // Back is tapped while the model works
             switch end {
             case .cancelled: throw CancellationError()
@@ -90,7 +90,7 @@ struct CardMakerTests {
     }
 
     @Test func cancelledBeforeTheStartAsksNobody() async {
-        let model = FakeMaker(answers: ["water moving"])
+        let model = FakeCardMaker(answers: ["water moving"])
         let task = Task { [rules, notes] in
             withUnsafeCurrentTask { $0?.cancel() }
             return try await CardMaker(model: model, rules: rules).cards(from: notes)
@@ -101,7 +101,7 @@ struct CardMakerTests {
     }
 
     @Test func cardsThatComeAfterCancellingAreDropped() async {
-        let late = FakeMaker { _ in
+        let late = FakeCardMaker { _ in
             withUnsafeCurrentTask { $0?.cancel() }
             return MadeCards(cards: [], skipped: [])
         }

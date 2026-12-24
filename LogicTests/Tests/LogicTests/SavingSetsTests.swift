@@ -230,7 +230,7 @@ struct SavingSetsTests {
     /// The whole set and the missed cards each have a place. Other sets keep theirs.
     @Test func everyPlaceOfTheSetIsCleaned() throws {
         func place(_ set: StudySet, _ kind: RoundKind, _ cards: [UUID], at position: Int) -> Place {
-            let queue = cards.map { QueuedCard(card: $0, isPractice: false, shownAnswers: ["true", "false"], termFirst: true, usedPrevious: false) }
+            let queue = cards.map { QueuedCard(card: $0, isPractice: false, shownAnswers: ["true", "false"], termFirst: true) }
             return Place(set: set.id, kind: kind, queue: queue, position: position, answers: [], activeSeconds: 1, saved: now)
         }
         let app = open()

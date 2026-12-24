@@ -78,7 +78,7 @@ struct FolderTests {
 
     @Test func theStatsOfAFolderFollowItsSets() {
         let store = open()
-        let answer = AnswerRecord(card: starters[0].cards[0].id, result: .right, seconds: 2, peeled: false, corrected: false, mode: .manual)
+        let answer = AnswerRecord(card: starters[0].cards[0].id, result: .right, seconds: 2, peeled: false, mode: .manual)
         store.sessions = [SessionRecord(id: UUID(), set: starters[0].id, kind: .wholeSet, start: day, end: day, day: "2026-12-23", activeSeconds: 130, answers: [answer], finished: true)]
         #expect(store.stats(ofFolder: Folder.premade) == FolderStats(minutes: 2, percentRight: 100, questions: 1))
         store.move(set: starters[0].id, to: nil)
