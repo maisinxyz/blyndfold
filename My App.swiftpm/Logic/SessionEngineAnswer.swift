@@ -15,33 +15,18 @@ extension SessionEngine {
     }
 
     private func readForCard(_ event: GestureEvent) {
-        let isChoice = state.kind == .multipleChoice
         switch event.gesture {
-        case .nod where isChoice:
+        case .nod where state.kind == .multipleChoice:
             // Nothing to pick before the first option has started.
             if let option = state.litOption { answer(option, by: event) }
         case .nod, .leanLeft: answer(0, by: event)
         case .shake, .leanRight: answer(1, by: event)
         case .headDown: repeatCard()
-        case .turnRight:
+        case .turnRight, .turnLeft:  // at either end it stays there and reads that option again. Before the first one, both start it
             sounds.play(.gotIt)
-            readOption(min(state.litOption.map { $0 + 1 } ?? 0, state.answers.count - 1))
-        case .turnLeft:
-            if isChoice, let option = state.litOption, option > 0 {
-                sounds.play(.gotIt)
-                readOption(option - 1)
-            } else {
-                previousQuestion()
-            }
+            let option = state.litOption.map { $0 + (event.gesture == .turnRight ? 1 : -1) } ?? 0
+            readOption(min(max(option, 0), state.answers.count - 1))
         }
-    }
-
-    private func previousQuestion() {
-        guard round?.canGoBack == true else { return }
-        sounds.play(.gotIt)
-        round?.goBack()
-        save(.moved)
-        present()
     }
 
     func repeatCard() {
@@ -74,7 +59,7 @@ extension SessionEngine {
         state.toConfirm = answer
         secondsToConfirm = seconds
         sounds.play(.gotIt)
-        say("\(state.answers[answer])?", in: ear) { [weak self] in self?.waitForAnswer() }
+        say("\(state.answers[answer])?", in: .both) { [weak self] in self?.waitForAnswer() }
     }
 
     func confirmed(_ yes: Bool) {

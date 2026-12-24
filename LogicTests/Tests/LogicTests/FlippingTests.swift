@@ -50,7 +50,7 @@ struct FlippingTests {
 
     /// n: a new card, p: practice.
     private func place(_ turns: String, at position: Int) -> Place {
-        let queue = turns.map { QueuedCard(card: UUID(), isPractice: $0 == "p", shownAnswers: [], termFirst: true, usedPrevious: false) }
+        let queue = turns.map { QueuedCard(card: UUID(), isPractice: $0 == "p", shownAnswers: [], termFirst: true) }
         return Place(set: UUID(), kind: .wholeSet, queue: queue, position: position, answers: [], activeSeconds: 0, saved: Date(timeIntervalSince1970: 0))
     }
 

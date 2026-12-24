@@ -88,7 +88,7 @@ struct GestureDetector {
     /// What the drag means when the finger lets go.
     private func letGoGesture(_ drag: Drag, at time: TimeInterval) -> Gesture? {
         if isShake(drag) { return .shake }
-        // True or false: to one side is an unfinished shake, wherever it ends. Only a hold is a turn (3.2).
+        // True or false: to one side is an unfinished shake, wherever it ends or however long it is held (3.2).
         if counting.contains(.shake), drag.wentLeft || drag.wentRight { return nil }
         if drag.last.pitch >= settings.nodLimit { return .nod }
         if let side = sideways(drag.last) { return side }

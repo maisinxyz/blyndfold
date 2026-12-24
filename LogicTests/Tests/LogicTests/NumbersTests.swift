@@ -14,7 +14,7 @@ struct NumbersTests {
     }
     private func session(_ day: String, minutes: Double, _ results: [Logic.Result] = [], set: UUID? = nil) -> SessionRecord {
         SessionRecord(id: UUID(), set: set ?? biology.id, kind: .wholeSet, start: .distantPast, end: .distantPast, day: day, activeSeconds: minutes * 60,
-                      answers: results.map { AnswerRecord(card: UUID(), result: $0, seconds: 1, peeled: false, corrected: false, mode: .manual) },
+                      answers: results.map { AnswerRecord(card: UUID(), result: $0, seconds: 1, peeled: false, mode: .manual) },
                       finished: true)
     }
     private func numbers(_ sessions: [SessionRecord], from firstWeekday: Int = 1) -> Numbers {

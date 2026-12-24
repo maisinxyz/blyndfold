@@ -9,7 +9,7 @@ struct StatsTests {
 
     private var setOfCard: [UUID: UUID] { [cell: biology, gene: biology, rome: history] }
     private func answer(_ card: UUID, _ result: Logic.Result, peeled: Bool = false) -> AnswerRecord {
-        AnswerRecord(card: card, result: result, seconds: 1, peeled: peeled, corrected: false, mode: .manual)
+        AnswerRecord(card: card, result: result, seconds: 1, peeled: peeled, mode: .manual)
     }
     private func session(_ day: String, set: UUID?, seconds: Double = 60, kind: RoundKind = .wholeSet, start: Double = 0, _ answers: [AnswerRecord]) -> SessionRecord {
         SessionRecord(id: UUID(), set: set, kind: kind, start: Date(timeIntervalSince1970: start), end: .distantFuture, day: day, activeSeconds: seconds, answers: answers, finished: true)

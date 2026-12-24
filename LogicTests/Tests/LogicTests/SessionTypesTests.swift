@@ -16,7 +16,7 @@ struct SessionTypesTests {
     private let day = Date(timeIntervalSince1970: 1_798_000_000.123)
 
     private func answer(_ result: Logic.Result, card: UUID? = nil) -> AnswerRecord {
-        AnswerRecord(card: card ?? self.card, result: result, seconds: 2.35, peeled: true, corrected: false, mode: .manual)
+        AnswerRecord(card: card ?? self.card, result: result, seconds: 2.35, peeled: true, mode: .manual)
     }
     /// The card's progress after these answers, one after the other.
     private func progress(after results: Logic.Result..., from start: CardProgress? = nil) -> CardProgress? {
@@ -48,7 +48,7 @@ struct SessionTypesTests {
     }
 
     @Test func placeAndProgressSurviveSaving() throws {
-        let queued = QueuedCard(card: card, isPractice: true, shownAnswers: ["B", "A", "C"], termFirst: true, usedPrevious: true, isCorrecting: true)
+        let queued = QueuedCard(card: card, isPractice: true, shownAnswers: ["B", "A", "C"], termFirst: true)
         let place = Place(set: UUID(), kind: .missedOnly, queue: [queued], position: 1, answers: [answer(.wrong)], activeSeconds: 12.25, saved: day)
         let progress = Logic.Progress(places: [place], cards: [card: CardProgress(difficulty: 0.75, missed: true)])
         #expect(try survivesSaving(queued))
@@ -59,7 +59,6 @@ struct SessionTypesTests {
         let back = try JSONDecoder().decode(Logic.Progress.self, from: JSONEncoder().encode(progress))
         #expect(back.places.first?.saved == day)
         #expect(back.places.first?.queue.first?.shownAnswers == ["B", "A", "C"])  // the order is kept
-        #expect(back.places.first?.queue.first?.isCorrecting == true)
         #expect(back.cards[card]?.difficulty == 0.75)
     }
 
