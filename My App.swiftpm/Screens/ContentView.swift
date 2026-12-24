@@ -15,6 +15,7 @@ struct ContentView: View {
     @State private var source = ManualSource()
     @State private var read: GestureEvent?  // the movement whose label shows now
     @State private var history = ""         // every label so far, for the drag tests
+    @State private var showsSounds = false
     private let words = HeadWordsSettings()
     @ScaledMetric(relativeTo: .title3) private var size = HeadWordsSettings().size  // grows with the text size
 
@@ -38,11 +39,25 @@ struct ContentView: View {
             .pickerStyle(.segmented)
             .frame(maxWidth: 360)
             .accessibilityLabel("Card type")
+            .overlay(alignment: .bottom) {  // an overlay takes no room, so nothing above it moves
+                // shortcut: opens the page to hear and feel module 4, remove in module 5.
+                Button { showsSounds = true } label: {
+                    Text("Sounds and voice")
+                        .foregroundStyle(.white)
+                        .lineLimit(1)
+                        .minimumScaleFactor(words.smallest)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .frame(minHeight: 44)  // the whole height can be tapped
+                        .contentShape(Rectangle())
+                }
+                .alignmentGuide(.bottom) { $0[.top] - 12 }  // just under the switch
+            }
         }
         .padding(.horizontal, 20)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Color(red: 10 / 255, green: 10 / 255, blue: 11 / 255))  // Background #0A0A0B (ui-spec 3.1)
         .preferredColorScheme(.dark)  // dark only (D-89)
+        .sheet(isPresented: $showsSounds) { SoundCheckView() }
         .onChange(of: kind, initial: true) { source.setUp(for: kind) }
         .onAppear {
             // Holds the two values, not the view: the view holds the source, so they would keep each other in memory.
