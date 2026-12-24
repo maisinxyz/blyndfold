@@ -49,13 +49,16 @@ extension SessionState {
                         buttons: [("Yes, \(answerToConfirm)", .yes), ("No, try again", .no)])
         case .paused where showsExitCard:
             SessionPage(title: "Are you sure you want to exit?",
-                        text: [whereItIs, roundKind == .picked ? "Your answers are saved." : "Your place is saved, so you can continue later."],
+                        text: [whereItIs, hasPlace ? "Your place is saved, so you can continue later." : "Your answers are saved."],
                         buttons: [("Keep studying", .keepGoing), ("Exit", .exit)])
         case .paused:
             SessionPage(title: "Paused", text: [whereItIs], buttons: [("Keep going", .keepGoing), ("Exit", .exit)])
         case .finished: finishedPage
         }
     }
+
+    /// Not for picked cards, and not after the last answer: the round is saved as finished then. An empty bar is before the start.
+    private var hasPlace: Bool { roundKind != .picked && (bar.isEmpty || bar.contains { $0 == nil }) }
 
     private var answerToConfirm: String {
         guard let toConfirm else { return "" }
@@ -99,12 +102,11 @@ extension SessionState {
         return words.joined(separator: ". ") + "."
     }
 
-    /// Only while the app reads or waits for an answer (engineering-spec 3.6). The question "whole set or missed" can stay
-    /// open for ever, so there the phone may lock as usual.
+    /// While the app reads or waits for an answer, "whole set or missed" too (engineering-spec 3.6).
     var keepsScreenOn: Bool {
         switch phase {
-        case .question, .option, .window, .confirming, .feedback, .permissionBox: true
-        case .idle, .askingScope, .paused, .finished: false
+        case .askingScope, .question, .option, .window, .confirming, .feedback, .permissionBox: true
+        case .idle, .paused, .finished: false
         }
     }
 }

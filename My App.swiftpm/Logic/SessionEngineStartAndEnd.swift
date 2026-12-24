@@ -29,8 +29,9 @@ extension SessionEngine {
         if state.phase != .askingScope { state.question = UUID() }
         state.phase = .askingScope
         let missed = state.missedCount
-        say("You missed \(missed) last time. Nod for only \(missed == 1 ? "that one" : "those"). Shake for the whole set.",
-            in: .both) { [weak self] in self?.waitForAnswer() }
+        let nod = " Nod for only \(missed == 1 ? "that one" : "those"). Shake for the whole set."
+        // In manual mode no head is read here, and the buttons answer.
+        say("You missed \(missed) last time." + (mode == .manual ? "" : nod), in: .both) { [weak self] in self?.waitForAnswer() }
     }
 
     func beginAfterScope(onlyMissed: Bool) {

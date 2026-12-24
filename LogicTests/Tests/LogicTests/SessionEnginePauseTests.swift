@@ -80,7 +80,7 @@ struct SessionEnginePauseTests {
         bench.engine.pause(.leftApp)
         #expect(bench.state.phase == .paused && !bench.voice.isReading)
         #expect(bench.after { bench.engine.resume() }
-            == "playAgain, say You missed 1 last time. Nod for only that one. Shake for the whole set. > askingScope")
+            == "playAgain, say You missed 1 last time. > askingScope")
         #expect(bench.keeper.events == [])
     }
 

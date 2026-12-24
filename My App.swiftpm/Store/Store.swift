@@ -1,4 +1,5 @@
 import Foundation
+import Observation
 
 /// Something the user must hear about a file, in plain words.
 struct StoreProblem {
@@ -16,7 +17,7 @@ struct StoreProblem {
 
 /// Everything the app remembers (engineering-spec 4.3). Change a property, and its file is saved before the next line runs.
 /// One change can touch several things of a property: change a copy and put it back, then it is written once.
-@MainActor
+@MainActor @Observable
 final class Store {
     var sets: [StudySet] { didSet { save(sets, to: setsFile, Self.setsName) } }
     var progress: Progress { didSet { save(progress, to: progressFile, Self.progressName) } }

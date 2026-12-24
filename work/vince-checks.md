@@ -35,3 +35,38 @@ Vince did not report the points one by one, so the boxes stay open.
 - [ ] With the list open, nothing you do changes the words above the head.
 - [ ] In airplane mode, closed and opened again: the questions are still there.
 - [ ] The head still answers as in module 2, also a held nod: Repeat.
+
+## Module 5, on the iPhone 13: a whole session
+First delete the old app from the iPhone, then press Run. The app keeps its own copy of the starter questions, so do this again whenever we change a question. It also clears your numbers.
+
+- [ ] Start Biology and do all 15 cards by dragging the head only. It reads, waits, and goes on by itself.
+- [ ] Close the app in the middle and open it again: the set says "Continue" with the right question.
+- [ ] **Skip in the finale:** get five right in a row and press Skip at once. Sound and vibration both stop right there, and the next question starts on a calm phone.
+- [ ] Five right without Skip: the finale plays to its end before the next question.
+- [ ] Answer the last card and press Back at once: the card says "Your answers are saved."
+- [ ] Finish with a few wrong and start the set again: the voice says only "You missed 3 last time." Leave that page open for a few minutes: the screen stays on.
+- [ ] Drag down and let go while a multiple choice question is still being read: no "Yes" shows. Once the first answer is read, it does.
+- [ ] Press Pause, Keep going and Skip a few times, with the speaker and with AirPods: no sound comes late or misses its start.
+- [ ] After Exit or Done nothing plays on, and music from another app does not start by itself.
+- [ ] Airplane mode: everything still works.
+
+**Suspected: things that may go wrong and only the iPhone can show**
+- [ ] Keep going: does the Play again sound cover the first words of the question?
+- [ ] VoiceOver on: do VoiceOver and the app's voice talk at the same time? Try "You missed 3 last time", Keep going and Study again.
+- [ ] Does a question ever wait for ever after the voice has stopped? If so, write down what you did just before.
+- [ ] Leave the pause page open for a few minutes: does the phone get warm?
+- [ ] After many sessions: does the Right sound still come at once when you answer?
+
+## Module 7, on the iPhone 13: the numbers
+"Numbers" on the first screen opens them. The page is plain on purpose, the real Stats screen comes in module 9.
+
+- [ ] Study for a few minutes: "Today" shows about the time you really studied. Pauses do not count.
+- [ ] After one finished round, "Daily streak" says 1 day or more.
+- [ ] Today has a box around it in the month, and the minutes below it are right.
+- [ ] Top sets: the set you studied longest is first, and right, wrong and skipped are what you did.
+- [ ] Settings > General > Language & Region > First Day of Week: change it, and open Numbers again. The month starts on that day.
+- [ ] Reset stats, then Cancel: nothing changes.
+- [ ] Reset stats, then Reset stats: everything is 0 at once. After Done every set says "Start", and no set says you missed some.
+- [ ] VoiceOver on: a day is read like "Tuesday, December 22, 14 minutes".
+- [ ] Largest text: everything can be read. The month grows less than the rest: hold a day to see it large.
+- [ ] Close the app, open it again: the numbers are the same.

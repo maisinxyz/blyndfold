@@ -1,4 +1,5 @@
 import Foundation
+import Observation
 import Testing
 @testable import Logic
 
@@ -135,6 +136,17 @@ struct StoreTests {
         #expect(store.sessions[0].start == Date(timeIntervalSinceReferenceDate: 819_692_800.123) && store.sessions[0].activeSeconds == 41.5)
         store.sessions[0].finished = true  // saved in the new form, and read again
         #expect(open().sessions.map(\.finished) == [true, true] && open().problems.isEmpty)
+    }
+
+    /// The start buttons and the numbers must show the new state at once.
+    @Test func aScreenHearsAboutAReset() {
+        final class Heard { var times = 0 }
+        nonisolated(unsafe) let heard = Heard()
+        let store = filled()
+        withObservationTracking { _ = store.sessions } onChange: { heard.times += 1 }
+        withObservationTracking { _ = store.progress } onChange: { heard.times += 1 }
+        store.resetStats()
+        #expect(heard.times == 2)
     }
 
     @Test func resetClearsOnlyTheStats() {
