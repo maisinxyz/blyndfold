@@ -15,3 +15,17 @@
 | 11 | No iPhone checks for module 2 | Added when it is ready for Vince |
 
 Left for later on purpose: arrow keys, and the hint "Go left and right to shake" (modules 5 and 8).
+
+## Second look at the fixes (reviewer agent, 2026-12-23)
+
+Must fix, sent to the coder: a drag to one side that comes back low answered Yes. Now a finger that went to a side is never a down-and-back nod.
+
+Also fixed: after a stall of about 0.3 s, a quick down and back was lost, because only the newest finger place was read. The app now reads every place and time iOS kept.
+
+Left as they are, for Vince to feel on the iPhone [P]:
+- A hold or a let-go at a slant of about 30 degrees can flip between down and sideways.
+- A quick nod that ends more than about 26 points to the side is nothing, or Next if it ends far out.
+- Two slow nods in one drag are nothing. A slow shake with a pause on the left reads Previous.
+- A slow drag down can read Repeat: 220 points in 1 s, 150 in 1.2 s, 80 in 1.5 s. This corrects "300 points in one second" in task 11.
+
+For Vince's yes later: engineering-spec 4.5 still says 0.35 rad for head down and 0.4 s ignore time. For the finger they are 0.17 and 0 (4.6, row Manual).

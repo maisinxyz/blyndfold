@@ -8,8 +8,8 @@ class Drag: XCTestCase {
     var head: XCUIElement { app.descendants(matching: .any)["Head"].firstMatch }
     var rest: XCUIScreenshot!
     private var out: URL!
-    private var labels: [String] = []   // every movement read since the gesture began, in order, also the same one twice
-    private var count = 0               // how many the app had read, from the identifier of the words
+    private var before = 0              // how many movements the app had read when the gesture began
+    private var shown: Set<String> = [] // every label seen above the head since then
     private var reader: Timer?
 
     override func setUpWithError() throws {
@@ -36,37 +36,39 @@ class Drag: XCTestCase {
         start()
     }
 
-    /// Reads the words above the head ten times a second until `checkReads`. Call it before the gesture.
+    /// Looks at the words above the head ten times a second until `checkReads`. Call it before the gesture.
     func startReading() {
-        labels = []
         reader?.invalidate()
-        count = number(try? words.snapshot()) ?? 0
-        let timer = Timer(timeInterval: 0.1, repeats: true) { [weak self] _ in
-            self?.readWords()
-        }
+        shown = []
+        before = movements(in: words.identifier).count
+        let timer = Timer(timeInterval: 0.1, repeats: true) { [weak self] _ in self?.look() }
         RunLoop.main.add(timer, forMode: .common)
         reader = timer
     }
 
-    /// The words above the head. Their identifier is "Movement" and how many movements the app has read.
+    /// The words above the head. Their identifier is "Movement" and then every label so far, like "Movement,Next,Yes":
+    /// a look can come too late for a label that shows for 1 s, but the identifier never loses one.
     private var words: XCUIElement {
-        app.staticTexts.matching(NSPredicate(format: "identifier BEGINSWITH 'Movement '")).firstMatch
+        app.staticTexts.matching(NSPredicate(format: "identifier BEGINSWITH 'Movement'")).firstMatch
     }
 
-    private func number(_ words: XCUIElementSnapshot?) -> Int? { words.flatMap { Int($0.identifier.dropFirst(9)) } }
+    private func movements(in identifier: String) -> [String] {
+        identifier.split(separator: ",").dropFirst().map(String.init)
+    }
 
-    private func readWords() {
-        // One snapshot, so the number and the words belong together.
-        guard let now = try? words.snapshot(), let number = number(now), number > count else { return }
-        // More than one since the last look: the earlier ones were not seen, but they did happen.
-        labels += Array(repeating: "(not seen)", count: number - count - 1) + [now.label]
-        count = number
+    private func look() {
+        // One snapshot, so the words and the identifier belong together.
+        guard let now = try? words.snapshot(), now.label != "Drag the head" else { return }
+        shown.insert(now.label)
+        XCTAssertEqual(now.label, movements(in: now.identifier).last, "The words are not the last movement")
     }
 
     func checkReads(_ expected: [String]) {
         reader?.invalidate()
-        readWords()
-        XCTAssertEqual(labels, expected, "The words above the head")
+        let read = movements(in: words.identifier).dropFirst(before)
+        XCTAssertEqual(Array(read), expected, "The movements the app read")
+        XCTAssertEqual(shown.isEmpty, expected.isEmpty, "The words above the head: \(shown)")
+        XCTAssertTrue(shown.isSubset(of: expected), "The words above the head: \(shown)")
         XCTAssertEqual(words.label, "Drag the head", "The label did not go away")
     }
 

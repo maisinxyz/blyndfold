@@ -150,10 +150,10 @@ struct GestureDetectorTests {
     }
 
     @Test(arguments: [(-0.001, [Gesture.nod]), (0.001, [])])
-    func downAndBackMustEndNearTheMiddleSidewaysToo(extra: Double, expected: [Gesture]) {
+    func downAndBackMustNotGoToASide(extra: Double, expected: [Gesture]) {
         for side in [1.0, -1] {
             var finger = Finger(Self.multipleChoice)
-            finger.move(pitch: 0.4); finger.move(); finger.move(yaw: side * (s.nodSideRange + extra)); finger.letGo()
+            finger.move(pitch: 0.4); finger.move(); finger.move(yaw: side * (s.shakeSwing + extra)); finger.letGo()
             #expect(finger.gestures == expected)
         }
     }

@@ -1,49 +1,46 @@
-# Handoff: tonight, and what comes next
+# Pick up here
 
-Updated 2026-12-23, late. Paste one prompt at a time, in order. Each prompt stands alone: it starts a fresh session if needed and stops when its part is done. Run them in Claude Code on this Mac, in `/Users/vincee_ong/Desktop/blyndfold`. Cloud sessions have no Xcode, so they can only do prompt R and prompt S.
+Updated 2026-12-23, 17:30. Open Claude Code in `~/Desktop/blyndfold` and paste one prompt at a time, in order. Each one stands alone, also in a new chat.
 
-## What was done tonight
-- **Setup:** the folders from engineering-spec 9, the coder, checker and reviewer agents in `.claude/agents/`, `CLAUDE.md`, and the files in `work/`. Pushed to GitHub with the specs, `ui-kit/` and the UI book.
-- **Xcode 27.3 and the iOS 27.3 Simulator are installed.** Xcode is not the selected copy, so every build command starts with `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer`. This is written in `CLAUDE.md`.
-- **Your decisions** are in `work/decisions.md`:
-  - The phone is portrait only.
-  - A Turn / Lean switch sits under the head in step 1, and is removed in step 3.
-  - T-10 and T-15 wait until their steps need them.
-  - The cloud only reviews.
-  - Everything is pushed.
-- **Step 1, the head.** Task files are in `work/tasks/`, checker reports in `work/reports/`.
-  - **01 shell**, passed and committed: resources, iPhone portrait only, `App/AppFiles.swift`. Finding: this playground keeps its files in `Bundle.main`, like a normal app. engineering-spec 9 says they differ. The spec is not changed yet.
-  - **02 drag angle**, passed and committed: `Logic/DragAngle.swift` and the `LogicTests` package, 8 tests, `swift test`.
-  - **04 head**, built but **failed round 1** (`work/reports/04-round1.md`). It shows a white screen for about 3 s at cold launch in light mode (D-89 says dark only), and the spring mass is not in `HeadSettings`. Everything else passed: a real drag, the neck bends while the shoulders stay still, the spring numbers, Reduce Motion, 60 fps, no crash when the head file is missing.
-  - **The fix was stopped halfway, uncommitted, on this Mac.** It added `App/Info.plist` (dark from the first frame) and one line in `Package.swift` that points to it. The coder said the white frame was gone, but nobody has checked that. The spring-mass fix and the "drag cancelled by the system" fix may not be done.
+## Where things stand
+| Module | State |
+| --- | --- |
+| 1. The head | Done. You passed it, and it is on `main` |
+| 2. Reading movements | Code finished and reviewed twice. 64 of 64 logic tests pass. A few Simulator checks are left, then your iPhone test |
+| 3. Cards and starter sets | Finished in the cloud, on the branch `module-3-cards`. The list screen has never been built. You have not read the 75 questions yet |
 
-## Uncommitted on this Mac right now
-`Package.swift`, `App/Info.plist`, `Screens/ContentView.swift` and `Screens/HeadView.swift`. Do not run `git checkout .` or `git clean`, or this is lost. The round 1 report and its screenshots are committed.
+- The newest module 2 code is on GitHub in the branch `review/module-2`, and on this Mac in `.claude/worktrees/agent-a0459dbe24f4c218f`.
+- **Pressing Run in Xcode now still gives you module 1.** Step 1 changes that.
 
-## The prompts
+## Step 1: finish the checks of module 2 (Mac, about half an hour if nothing fails)
+Plug the laptop in and leave it open. Paste:
 
-### Prompt A: finish the task 04 fix
-> Read CLAUDE.md and work/handoff.md. You are the lead. The coder fixing task 04 was stopped halfway; its uncommitted changes are on disk. Send a coder agent to finish the fix for every point in work/reports/04-round1.md: F1 the white launch screen (check what App/Info.plist and Package.swift already do), F2 the spring mass into HeadSettings, and, if small, the drag that the system cancels. The coder does not commit. Then send the checker agent to write work/reports/04-round2.md, testing the fixes and everything that passed in round 1. If it fails, loop coder and checker (stop after three fails on the same problem and ask me). On a pass, commit with the D numbers, add lines to work/ai-log.md and the iPhone checks from the report to work/vince-checks.md, update work/progress.md and this handoff, and push. Then stop.
+> Read CLAUDE.md and work/handoff.md. You are the lead. Finish module 2: send one checker (Sonnet) to do only the checks listed under "Not finished on version 2" in work/reports/module2-round1.md, on the code of the branch review/module-2. One Simulator at a time. If something fails, send it to a coder and check that part again. When all pass, copy the module 2 code (My App.swiftpm, LogicTests, work/ui-tests) from that branch into this folder without committing, build it once, and tell me to press Run in Xcode.
 
-### Prompt B: T-14, building from the command line
-> Read CLAUDE.md and work/handoff.md. You are the lead. Run T-14 from engineering-spec 5 with the checker agent: can the project build, launch and take a Simulator screenshot from the command line, and can Logic be tested with swift test? Report in work/reports/T-14.md. Write the result in work/decisions.md as "waiting for Vince's yes"; do not edit the spec. Commit, push, stop.
+## Step 2: you, on your iPhone 13 (about 10 minutes)
+1. Connect the iPhone, open `My App.swiftpm` in Xcode, choose your iPhone and press Run. If Xcode says a file changed on disk, take the version on disk.
+2. Go through "Module 2, on the iPhone 13" in `work/vince-checks.md`.
+3. Think about these most:
+   - Do your normal, slightly crooked nods always say Yes?
+   - Does a slow, careful nod turn into Repeat too easily?
+   - True or false: a nod that starts sideways says nothing. Is that annoying?
+4. Want to understand the code first? Read `work/reports/module2-report.md`.
 
-### Prompt C: T-07, the same folders in a normal Xcode app
-> Read CLAUDE.md and work/handoff.md. You are the lead. Run T-07 for step 1 (engineering-spec 2 and 5) with the checker agent: in a scratch folder outside the repo, make an empty normal Xcode iOS app, add the seven folders from My App.swiftpm (as references or copies), set the same settings (portrait, dark, iOS 26), build and launch it in the Simulator, and check the head loads. Delete the scratch project afterwards. Report in work/reports/T-07-step1.md, including whether Bundle.main works in both, so I can decide on the engineering-spec 9 sentence about resources. Commit the report, push, stop. If it fails, list what stops it and ask me.
+## Step 3: close module 2
+If something felt wrong, say it in your own words, and it gets fixed first. If it is good, paste:
 
-### Prompt R: review step 1 (works in a cloud session too)
-> Read CLAUDE.md and work/handoff.md. You are the lead. Prompts A, B and C must have passed (check work/progress.md); if not, stop and tell me. Send the reviewer agent on step 1 with fresh eyes, writing work/reports/step1-review.md. Then send each item that matters to a coder agent and a checker agent through the loop in CLAUDE.md. Items that need a Simulator wait for a Mac session: list them in this handoff. Commit, push, stop.
+> Module 2 is passed from me on the iPhone. Record it in work/decisions.md, tick my checks, commit module 2 on main with the D numbers, and push. My answer on the spec change at the end of work/reports/module2-report.md (0.17 and no waiting time for the finger) is: yes / no.
 
-### Prompt S: the step 1 report for me
-> Read CLAUDE.md and work/handoff.md. You are the lead. Write work/reports/step1-report.md for me: every [P] and default that was built in step 1 (take them from the coder reports and the code), anything still open, and a plain walkthrough of each file in App/, Logic/ and Screens/ that I can read in ten minutes and explain afterwards. Then give me the list in work/vince-checks.md to do on my iPhone 13. Commit, push, stop.
+## Step 4: module 3
+1. Read the 75 questions and the fact check. On GitHub: branch `module-3-cards`, file `work/reports/module3-cloud.md`. No marked answer is wrong. Three questions have a second answer that can be defended, three are unclear, and eleven could be a little better.
+2. After module 2 is on `main`, paste:
 
-### Step V: you, on your iPhone 13 (no prompt)
-- Plug the iPhone in, open `My App.swiftpm` in Xcode, choose your iPhone and press Run.
-- Go through `work/vince-checks.md`: rotation, smoothness, the neck, how the spring feels, Reduce Motion, and Swift Playground.
-- Tell Claude the results with prompt V.
+> Read CLAUDE.md and work/handoff.md. You are the lead. Bring the branch module-3-cards into main without committing yet. Connect the card list so I can open it on my iPhone, then do the Mac checks listed in work/reports/module3-cloud.md. About the fact check: use all suggested wordings / use only these: ... / keep mine.
 
-### Prompt V: record my test results
-> Read CLAUDE.md and work/handoff.md. You are the lead. Here are my results from work/vince-checks.md: <paste>. Put them in work/decisions.md in my words and tick the list. For anything that failed, write a task and run the coder and checker loop. When step 1 is fully done, mark it in work/progress.md, commit, push, stop.
+## Do not
+- Run `git checkout .`, `git stash` or `git clean`, or delete `.claude/worktrees`, before module 2 is on `main`.
+- Start module 4 before you have passed module 3.
 
-### Prompt 2: plan step 2
-> Read CLAUDE.md and work/handoff.md. You are the lead. Step 1 is done (check work/progress.md). Plan step 2 of engineering-spec 6, reading movements: a list of tasks with the sections they cover, and every [P] and question for me. Write no code. Wait for my OK.
+## Still open for you, any time
+- Turn the iPhone sideways: the app must stay upright.
+- The Swift Playground test in `work/vince-checks.md`.

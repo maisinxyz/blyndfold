@@ -7,7 +7,7 @@ struct DetectorSettings {
     var nodLimit = 0.17        // down: let go is a nod, held is head down
     var turnLimit = 0.44
     var leanLimit = 0.26
-    var shakeSwing = 0.2       // on each side
+    var shakeSwing = 0.2       // on each side: from here on the finger "went to a side"
     var restRange = 0.1        // closer than this is back at rest
     // Holding still.
     var holdTime = 0.5         // seconds
@@ -17,7 +17,6 @@ struct DetectorSettings {
     // Down and back in one drag.
     var nodReturnTime = 1.0    // seconds from passing nodLimit to letting go
     var nodReturnShare = 0.5   // it ends less deep than this share of how deep it went
-    var nodSideRange = 0.2     // radians: and no further than this to a side
 }
 
 /// Turns samples into movements. It has no clock: time comes from the samples.
@@ -89,18 +88,19 @@ struct GestureDetector {
     /// What the drag means when the finger lets go.
     private func letGoGesture(_ drag: Drag, at time: TimeInterval) -> Gesture? {
         if isShake(drag) { return .shake }
+        // True or false: to one side is an unfinished shake, wherever it ends. Only a hold is a turn (3.2).
+        if counting.contains(.shake), drag.wentLeft || drag.wentRight { return nil }
         if drag.last.pitch >= settings.nodLimit { return .nod }
-        // True or false: one side let go is an unfinished shake, only a hold is a turn (3.2).
-        if let side = sideways(drag.last) { return counting.contains(.shake) ? nil : side }
+        if let side = sideways(drag.last) { return side }
         return isDownAndBack(drag, at: time) ? .nod : nil
     }
 
-    /// Quickly down and back. Slowly is the user changing their mind.
+    /// Quickly down and back, without going to a side. Slowly is the user changing their mind.
     private func isDownAndBack(_ drag: Drag, at time: TimeInterval) -> Bool {
         guard let downSince = drag.downSince else { return false }
         return time - downSince <= settings.nodReturnTime
             && drag.last.pitch < settings.nodReturnShare * drag.deepest
-            && abs(drag.last.yaw) <= settings.nodSideRange
+            && !drag.wentLeft && !drag.wentRight
     }
 
     /// The hold after this sample: the old one goes on if the finger is still in that place, else a new one starts.

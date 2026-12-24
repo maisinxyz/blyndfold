@@ -10,7 +10,8 @@ final class ManualSource {
     private var isUpOrDown = false
     private var sideways = Sideways.turn
     private var detector: GestureDetector
-    private let now: () -> TimeInterval  // the one clock for every sample
+    private let now: () -> TimeInterval  // seconds since the phone started, the same clock as the time on a touch
+    private var latest = -Double.infinity  // when the last sample was
 
     init(settings: DetectorSettings = DetectorSettings(), now: @escaping () -> TimeInterval = { ProcessInfo.processInfo.systemUptime }) {
         detector = GestureDetector(settings: settings, counting: [], question: UUID())
@@ -26,24 +27,25 @@ final class ManualSource {
     }
 
     /// The finger is down, this far from where it landed. Sent at once, so a flick between two frames is not lost.
-    func drag(dx: Double, dy: Double, headWidth: Double) {
+    /// `time` is when the finger was there, which can be a while ago if the app was busy.
+    func drag(dx: Double, dy: Double, headWidth: Double, at time: TimeInterval) {
         touching = true
         // From the points, not the angles: those flatten near their limits, so a long drag down would look slanted.
         isUpOrDown = abs(dx) < detector.settings.sidewaysShare * abs(dy)
         angles = DragAngle.angles(dx: dx, dy: dy, headWidth: headWidth, sideways: sideways)
-        send()
+        send(at: time)
     }
 
     /// Call every frame. A finger held still sends nothing, so its last angle is sent again: that is how a hold is found.
     func frame() {
-        if touching { send() }
+        if touching { send(at: now()) }
     }
 
     /// The user lifted the finger: one clean return to the middle, and the detector may answer.
-    func letGo() {
+    func letGo(at time: TimeInterval) {
         touching = false
         angles = (0, 0, 0)
-        send()
+        send(at: time)
     }
 
     /// iOS took the touch away. The head goes back, and the detector forgets the drag, so nothing is answered.
@@ -53,9 +55,10 @@ final class ManualSource {
         detector.forgetDrag()
     }
 
-    private func send() {
+    private func send(at time: TimeInterval) {
+        latest = max(latest, time)  // a touch can be a little older than the frame before it: time never runs back
         // Only the main direction. The drawn head keeps both.
-        let sample = HeadSample(time: now(), pitch: isUpOrDown ? angles.pitch : 0,
+        let sample = HeadSample(time: latest, pitch: isUpOrDown ? angles.pitch : 0,
                                 yaw: isUpOrDown ? 0 : angles.yaw, roll: isUpOrDown ? 0 : angles.roll)
         if let event = detector.add(sample, touching: touching) { onMovement(event) }
     }

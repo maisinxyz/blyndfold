@@ -12,7 +12,7 @@ A test passes if the held picture points the way of the drag, 2 s after release 
 the head showed exactly the expected labels.
 `Direction.swift` tells the ways apart; `prove.sh <output folder>` rechecks a run's pictures, right and swapped.
 It finds controls by label (`Head`, and the three card types on the switch) and the words by their identifier,
-`Movement 3`: the number counts the movements read so far, so the same one twice is seen as two.
+`Movement,Next,Next`: every label so far, so none is missed on a slow Mac and the same one twice is seen as two.
 
 ## Add a drag
 
