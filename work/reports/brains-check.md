@@ -1,5 +1,46 @@
 # Task 16 full check (checker)
 
+## Round 3
+
+Code at commit 06e1533. Linux, Swift 6.1.3.
+
+**Result: FAIL, on one narrow case (N3), which the N1 fix brought in.** N1 and N2 are fixed.
+Clean build with tests: 0 warnings. **317 tests passed** (90 before task 16). Probe file written, run and deleted. Nothing committed.
+
+### Fails
+
+**N3. A card's first try is replaced although Previous question was never used on it.**
+- Spec, 3.4: "The first try counts. A new answer after Previous question replaces it." brains-plan [P]: a card met again after flipping back keeps its first try.
+- Way A: 4 true or false cards. Card 1 right, card 2 wrong, Exit. On Study flip back one card. Continue (card 2). Previous question, Exit. Flip forward one card. Continue, answer card 2 right.
+- Way B: the same up to Previous question, Exit. Delete card 1. Continue, answer card 2 right.
+- Expected: card 2 stays wrong.
+- Actual, both ways: card 2 is now `right`, `corrected true`, in the score and in Stats.
+- Cause: the card Previous question came from keeps its mark. `isCorrecting` is now "marked and has an answer", which is also true for that card if it was answered before (flipped back).
+- Also found by the random test (seeds 343, 1126 by flipping; 1608, 2168 by delete or edit). Needs flipping (module 9, not connected yet), Previous question from an already answered card, and leaving in the middle. Low risk today.
+
+### N1 and N2
+
+| Item | Status | Own steps |
+| --- | --- | --- |
+| N1 correction dropped | **FIXED** | Card after deleted, made unaskable, turned into a flashcard, or untouched: card 1 is right, `corrected true`, not missed, in all four |
+| N2 streak day without a question | **FIXED** | Remaining cards without wrong answers, flashcards or deleted, with 0 or 1 cards answered before: no Continue, phase idle, no finished round, no new record. An old request held from before the edit also starts nothing (0 answered) |
+
+### Random-call test again
+Real Store files, keeper, engine, picker. New this time: it also checks every Previous question (the next answer must replace, and nothing else may).
+
+| Mix | Runs | First tries / records / finished | Previous / corrections | Result |
+| --- | --- | --- | --- | --- |
+| Edits, deletes, closings | 1500 | 13089 / 5169 / 3102 | 410 / 334 | PASS |
+| Small sets, much Previous and flipping, edits | 2500 | 6392 / 4622 / 2849 | 733 / 513 | **N3 in 4 runs**, all else PASS |
+| No edits | 1500 | 18753 / 6222 / 3858 | 428 / 345 | PASS |
+
+Checked and passing in all three: missed list = newest first try, difficulty once per round, no answer twice or lost, record time = measured time, every played sitting saved, no finished round without an answer, no crash, no dropped correction.
+
+### Previous question, flipping, Continue, 4.4
+Full suite passes, so every test named in the 4.4 tables below still holds. `SessionEngineEventTests`, State and Pause tests are unchanged in this commit. In `SessionEngineRoundTests` two expectations changed on purpose: a place with nothing to ask and no answers now stays `idle` (N2). The known [P] cases (Previous question once more after flipping back, old answers staying in a place that cannot be asked) are not counted.
+
+---
+
 ## Round 2
 
 Code at commit 35de154 (diff from defb8e7). Linux, Swift 6.1.3.
@@ -9,14 +50,14 @@ Clean build with tests: 0 warnings. **313 tests passed.** Probe file written, ru
 
 ### Fails, ranked
 
-**N1. A correction is silently dropped when the card after it goes before Continue.** New in this round.
+**N1 (FIXED in round 3). A correction is silently dropped when the card after it goes before Continue.** New in this round.
 - Spec, 3.2 (D-70, [S]) "It works once per question. The new answer replaces the old one, also in the stats"; 3.4 "A new answer after Previous question replaces it."
 - Steps: 4 true or false cards, new round. Answer card 1 wrong. On card 2 use Previous question. Exit. Delete card 2 (the same happens if it becomes a card that cannot be asked). Continue. Answer card 1 right.
 - Expected: card 1 is right, marked corrected, in the score and in Stats.
 - Actual: history still says `wrong`, `corrected false`. The Right sound plays, the score keeps the wrong answer.
 - Cause: `SessionRound.isCorrecting` needs the mark on `queue[position + 1]`, and that entry is gone.
 
-**N2. Continue can finish a round with nothing asked and give a streak day.** Review finding 7 is only fixed for new rounds.
+**N2 (FIXED in round 3). Continue can finish a round with nothing asked and give a streak day.** Review finding 7 is only fixed for new rounds.
 - Spec, 3.9 "a day counts after one finished round or five active minutes".
 - Steps: 3 this or that cards, start, Exit. Remove the second answer of all three. Continue.
 - Expected: nothing to play, no finished round.

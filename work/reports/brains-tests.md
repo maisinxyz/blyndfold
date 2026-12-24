@@ -1,31 +1,30 @@
-# Logic tests report (brains-tests)
+# Logic tests report (brains-tests), final run
 
 Date: 2026-12-24
-Worktree: /home/user/blyndfold/.claude/worktrees/engine
-Directory: LogicTests
-HEAD check: `git log --oneline -1` showed `be193c5 Session engine for three card types, and a whole set played from start to finish (D-07, D-22, D-28, D-65, D-70, D-72, D-145, D-164)` (matches the expected "Session engine for three card types..." commit).
+Commit: 06e1533 A correction survives a deleted card, a place with nothing to ask is not played (D-70, D-150)
+Clean copy: `git worktree add --detach /home/user/blyndfold/.claude/worktrees/final HEAD` (a CheckerProbeTests.swift file was present, untracked, in the engine worktree, so the runs were made in the clean copy, which has no probe file)
+Directory run: /home/user/blyndfold/.claude/worktrees/final/LogicTests
+Swift: Swift version 6.1.3 (swift-6.1.3-RELEASE), Target: x86_64-pc-linux-gnu
 
-Swift version (`swift --version`):
-```
-Swift version 6.1.3 (swift-6.1.3-RELEASE)
-Target: x86_64-pc-linux-gnu
-```
+## Commands and results
 
-## Results
+1. `rm -rf .build/runner`, then `swift test --scratch-path .build/runner` (clean build): PASS (exit 0)
+   Last line: `✔ Test run with 317 tests passed after 8.170 seconds.`
+   Warnings: 0. Error lines: 0.
+2. `swift test --scratch-path .build/runner`: PASS (exit 0)
+   Last line: `✔ Test run with 317 tests passed after 8.309 seconds.`
+   Warnings: 0. Error lines: 0.
+3. `swift test --scratch-path .build/runner`: PASS (exit 0)
+   Last line: `✔ Test run with 317 tests passed after 8.081 seconds.`
+   Warnings: 0. Error lines: 0.
 
-| # | Command | Result | Last line |
-|---|---------|--------|-----------|
-| 1 | `swift test --scratch-path .build/runner 2>&1` (clean build) | PASS | `✔ Test run with 285 tests passed after 1.538 seconds.` |
-| 2 | `swift test --scratch-path .build/runner` | PASS | `✔ Test run with 285 tests passed after 1.488 seconds.` |
-| 3 | `swift test --scratch-path .build/runner` | PASS | `✔ Test run with 285 tests passed after 1.562 seconds.` |
-| 4 | `swift test --scratch-path .build/runner` | PASS | `✔ Test run with 285 tests passed after 1.685 seconds.` |
+Total: 317 tests, all passed, in each of the three runs.
 
-Exit status: run 2, 3 and 4 exited with 0. Run 1 output was captured in full by the harness; no failure lines were present.
+## Tests per suite (from `swift test list`, sums to 317)
 
-Warnings in the clean build (run 1): 0 (`grep -c 'warning:'` on the full saved output returned 0).
-
-Error lines: none. `grep -c 'error:'` returned 0 for run 1 and for runs 2, 3 and 4.
+AppSettingsTests 4, CardKindTests 2, CardPickerTests 25, DragAngleTests 8, FeltSoundTests 5, FlippingTests 8, GestureDetectorTests 34, HapticRecipeTests 3, JSONFileTests 13, ManualSourceTests 20, NowReadingTests 3, RoundAndSavingTests 10, ScoreTests 6, SessionEngineEventTests 15, SessionEnginePauseTests 17, SessionEngineRoundTests 44, SessionEngineStateTests 14, SessionKeeperTests 28, SessionTypesTests 9, StarterSetsErrorTests 4, StarterSetsTests 5, StatsTests 8, StoreTests 8, StudyDaysTests 17, VoiceChoiceTests 6, WholeSetTests 1.
 
 ## Notes
-- Runs 2 to 4 were sent to log files inside the build directory: `LogicTests/.build/runner-run2.txt`, `LogicTests/.build/runner-run3.txt`, `LogicTests/.build/runner-run4.txt`. No tracked file was changed other than this report. Nothing was committed.
-- Run 1 full output was saved by the harness at `/root/.claude/projects/-home-user-blyndfold/b4f8ce52-5e4a-5598-8e48-643c85bb91bc/tool-results/be7exijzw.txt`.
+- The engine worktree (commit 06e1533, with the untracked CheckerProbeTests.swift present) also passed 317 tests in its own `.build/runner` build. Those runs are not the final result, because the probe file is not part of the commit.
+- Logs for this run are in the scratchpad folder /tmp/claude-0/-home-user-blyndfold/b4f8ce52-5e4a-5598-8e48-643c85bb91bc/scratchpad (final-clean-run2.txt, final-clean-run3.txt, final-suite-counts.txt). The clean run 1 log was moved there from work/.
+- Nothing was committed. The extra worktree /home/user/blyndfold/.claude/worktrees/final was left in place.
