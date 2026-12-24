@@ -3,7 +3,6 @@
 struct VoiceTestCard {
     struct Turn {
         var text: String
-        var isOption = false
         var ear: Ear?  // nil: the ear chosen on the page
     }
 
@@ -28,7 +27,7 @@ struct VoiceTestCard {
         let answers = [card.wrong[0], card.answer] + card.wrong.dropFirst().prefix(1)
         for (number, answer) in answers.enumerated() {
             let words = Self.said[answer] ?? answer, isLast = number == answers.count - 1
-            turns.append(Turn(text: isLast ? "or \(words)?" : "\(words),", isOption: true,
+            turns.append(Turn(text: isLast ? "or \(words)?" : "\(words),",
                               ear: card.kind == .thisOrThat ? (isLast ? .right : .left) : nil))
         }
     }

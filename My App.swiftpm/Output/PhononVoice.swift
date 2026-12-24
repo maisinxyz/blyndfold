@@ -5,8 +5,16 @@ struct PhononSettings {
     var slow: Float = 0.85
     var normal: Float = 1
     var fast: Float = 1.2
-    var option: Float = 0.83  // on top of the speed: an option takes about 20% longer
+    var overlap: Float = 32   // of the time stretch, for slow and fast. Apple's own 8 makes this voice fuzzy
     var marker = 240          // samples of quiet, 0.01 s, that tell when the sound around them was heard
+
+    // Short texts are made equally loud. For that all of it must be made first, about 0.1 s for each second of speech.
+    var shortText = 30        // letters. Every answer of the starter sets is shorter, also with "Right: " before it
+    var level: Float = 0.095  // the usual level of a question, measured: the same for Zoey, Toby and Easton within 0.6 dB
+    var loudest: Float = 0.9  // no sample gets higher, or it would crack
+    var part = 480            // samples, 0.02 s. The level is measured in parts this long
+    var speaking: Float = 0.1 // a part counts as speaking above this share of the loudest part
+    var silence: Float = 0.003  // if the loudest part is below this, nobody speaks
 }
 
 /// Turns text into sound, piece by piece. A protocol, so a fake can stand in during tests.
@@ -19,8 +27,9 @@ protocol SpeechMaking: AnyObject {
 /// Plays pieces one after the other. A protocol, so a fake can stand in during tests.
 @MainActor
 protocol PiecePlaying: AnyObject {
-    /// iOS took the sound away. What was playing never comes back.
-    var onLost: () -> Void { get set }
+    /// What was playing never comes back. True if iOS took the sound away, such as for a call or lost headphones.
+    /// False if there is still a way to be heard, such as when other headphones were connected.
+    var onLost: (_ isCutOff: Bool) -> Void { get set }
     /// False if iOS gives no sound now, such as during a call.
     func start(in ear: Ear, rate: Float) -> Bool
     /// `whenHeard` comes when this piece has been heard, or after stop().
@@ -34,8 +43,9 @@ final class PhononVoice: Speaking {
     private final class Reading {}
 
     var speed = VoiceSpeed.normal
-    var isOption = false                          // options are read slower. Counts from the next text on, as `speed`
     var onFirstSound: (_ seconds: Double) -> Void = { _ in }  // from speak() until it was heard
+    /// About the last text: the voice failed, so another one can still read it. Not when it was stopped or iOS took the sound away.
+    private(set) var couldNotRead = false
     private let settings = PhononSettings()
     private let maker: any SpeechMaking
     private let player: any PiecePlaying
@@ -45,54 +55,66 @@ final class PhononVoice: Speaking {
     init(maker: any SpeechMaking, player: any PiecePlaying) {
         self.maker = maker
         self.player = player
-        player.onLost = { [weak self] in self?.stop() }
+        player.onLost = { [weak self] in self?.cutOff(couldNotRead: !$0) }
     }
 
     func speak(_ text: String, in ear: Ear, whenDone: @escaping (_ wasStopped: Bool) -> Void) {
         stop()
         let reading = Reading(), asked = ContinuousClock.now
-        var rate = switch speed {
+        let rate = switch speed {
         case .slow: settings.slow
         case .normal: settings.normal
         case .fast: settings.fast
         }
-        if isOption { rate *= settings.option }
+        couldNotRead = false
         now.start(reading, whenDone: whenDone)
         work = Task {
             guard now.isReading(reading) else { return }  // stopped before it began
             // Nothing to say it with, or nothing to say: go on as if it was read, or the session would wait for ever.
-            guard text.contains(where: { !$0.isWhitespace }), let pieces = maker.pieces(of: text) else {
+            let isBlank = !text.contains { !$0.isWhitespace }
+            guard !isBlank, let pieces = maker.pieces(of: text) else {
+                couldNotRead = !isBlank
                 now.end(wasStopped: false)
                 return
             }
-            guard player.start(in: ear, rate: rate) else { return stop() }  // nobody heard it, so it counts as cut off
+            guard player.start(in: ear, rate: rate) else { return cutOff(couldNotRead: true) }  // nobody heard it, so it counts as cut off
             let quiet = [Float](repeating: 0, count: settings.marker)
+            let isShort = text.count <= settings.shortText
+            var whole: [Float] = []  // of a short text
             var isFirst = true
+            @MainActor func play(_ piece: [Float]) {
+                if isFirst {
+                    isFirst = false
+                    player.add(quiet) { [self] in
+                        guard now.isReading(reading) else { return }
+                        onFirstSound((ContinuousClock.now - asked) / .seconds(1))
+                    }
+                }
+                player.add(piece, whenHeard: nil)
+            }
             do {
                 for try await piece in pieces {
                     guard now.isReading(reading) else { return }
-                    if isFirst {
-                        isFirst = false
-                        player.add(quiet) { [self] in
-                            guard now.isReading(reading) else { return }
-                            onFirstSound((ContinuousClock.now - asked) / .seconds(1))
-                        }
-                    }
-                    player.add(piece, whenHeard: nil)
+                    if isShort { whole += piece } else { play(piece) }
                 }
                 guard now.isReading(reading) else { return }  // a cancelled loop ends as if all was made
+                if !whole.isEmpty { play(Loudness.even(whole, settings)) }
+                guard !isFirst else { return cutOff(couldNotRead: true) }  // it made no sound at all
                 player.add(quiet) { [self] in
                     if now.isReading(reading) { now.end(wasStopped: false) }
                 }
             } catch {
-                if now.isReading(reading) { stop() }
+                if now.isReading(reading) { cutOff(couldNotRead: true) }
             }
         }
     }
 
-    func stop() {
+    func stop() { cutOff(couldNotRead: false) }
+
+    private func cutOff(couldNotRead: Bool) {
         // Ended first, so what the player says about it later is ignored.
         guard now.end(wasStopped: true) else { return }
+        self.couldNotRead = couldNotRead
         work?.cancel()
         player.stop()
     }
