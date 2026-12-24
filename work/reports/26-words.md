@@ -60,7 +60,7 @@ How: a probe (`dumpWords`) writes every text the engine, `SessionWords`, `Number
 | Only the 3 I missed | U1186 | Only the 3 I missed | same | yes (with 2) |
 | Only the 1 I missed | U1189 | Only the 1 I missed | same | **no** |
 | The whole set | U1187 | The whole set | same | yes |
-| You missed 3 last time. Nod for only those. Shake for the whole set. (voice, AirPods and camera) | E174, U1189 (Proposed) | the same sentence | same | **no** (only "that one" is pinned) |
+| You missed 3 last time. Nod for only those. Shake for the whole set. (voice, AirPods and camera) | E174, U1189 (Proposed) | the same sentence | same | yes (`theVoiceOnlyOffersANodWhenAHeadIsRead`, with 2; corrected by the lead) |
 | You missed 3 last time. (voice, manual) | U1189 (Proposed) | only the first sentence | same | yes (with 1) |
 | True? (voice) | U614 | "True?" | same | yes |
 | Did you mean true? | U618 | Did you mean true? | same | yes |
@@ -144,7 +144,7 @@ Singular and numbers, all run: "Only the 1 I missed", "Nod for only that one.", 
 
 Not on the plain screens at all, known from task 22 and left for modules 8 and 9: See answers (U743, E192), the three tiles, Best run, Streak on Set finished, and most Stats words of 4.12.
 
-Unpinned spec words, worth a test each: "Only the 1 I missed", "Nod for only those", "That one was hard to read. ...", the three Reset stats texts (they sit in a screen file, so a test needs them in `Logic/`).
+Unpinned spec words, worth a test each: "Only the 1 I missed", "That one was hard to read. ...", the three Reset stats texts (they sit in a screen file, so a test needs them in `Logic/`).
 
 ## Questions for Vince
 1. After a round of cards picked in Stats, a nod starts the same cards again and never asks "whole set or missed", also with misses. E528 says it asks if some were missed. Built: picked stays picked ([P] in `brains-report.md`). OK? Not reachable until module 9. Probe `q3PickedRoundWithAMiss` fails on the other reading (`question == askingScope`).
