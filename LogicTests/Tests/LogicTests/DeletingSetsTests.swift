@@ -150,21 +150,27 @@ struct DeletingSetsTests {
 
     // MARK: The disk
 
-    /// All files as they are now, but not the ones that block sets.json.
+    /// The files that may not be written at all, so their text must stay the same. Not the ones that block sets.json.
     private func files() throws -> [String: String] {
-        let names = try folder.names().filter { !$0.hasPrefix("sets.json") }
+        let names = try folder.names().filter { !$0.hasPrefix("sets.json") && $0 != "folders.json" }
         return try Dictionary(uniqueKeysWithValues: names.map { ($0, try folder.text($0)) })
+    }
+
+    /// bringBack writes this one and puts it back. The order of the keys can change then, so this compares what it says.
+    private func foldersFile() throws -> NSDictionary {
+        try #require(JSONSerialization.jsonObject(with: Data(folder.text("folders.json").utf8)) as? NSDictionary)
     }
 
     /// Biology is there and was played, History and the folder are gone. Then sets.json cannot be written.
     private func expectNothingChanges(_ app: SetsApp) throws {
-        let before = try files()
+        let before = try files(), foldersBefore = try foldersFile()
+        #expect(before.keys.sorted() == ["app-state.json", "draft.json", "progress.json", "sessions.json"])
         #expect(!app.store.deleteSet(biology.id))
         #expect(!app.store.bringBack([biology, history]))
         #expect(app.store.sets.map(\.id) == [biology.id] && app.store.folders.isEmpty)
         #expect(app.store.progress.places.map(\.set) == [biology.id] && app.store.progress.cards.count == 1)
         #expect(app.store.drafts.map(\.editing) == [biology.id] && app.store.appState.currentSet == biology.id)
-        #expect(try files() == before)
+        #expect(try files() == before && foldersFile() == foldersBefore)
         // Nothing to do is no failure.
         #expect(app.store.deleteSet(UUID()) && app.store.bringBack([biology]))
     }
