@@ -9,6 +9,7 @@ import Testing
 final class FakeListener: Listening {
     var access: ListeningAccess
     var asked = 0  // how often iOS asked for the microphone
+    var stops = 0  // every call, also when the microphone was closed already
     var isOpen: Bool { open != nil }
     private typealias Listen = (heard: (String) -> Void, done: (ListeningEnd) -> Void)
     private var open: Listen?
@@ -36,6 +37,7 @@ final class FakeListener: Listening {
         log.lines.append("micOn")
     }
     func stop() {
+        stops += 1
         guard let open else { return }
         late.append(open)
         self.open = nil

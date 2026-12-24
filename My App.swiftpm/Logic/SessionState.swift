@@ -19,7 +19,7 @@ struct FlashcardState: Equatable {
     var isFlipped = false         // turned to the other side
     var canListen: Bool           // false: no microphone, so Knew it and Missed it answer
     var heard: [HeardWord] = []   // so far
-    var result: Result?           // skipped: the user turned the card before answering
+    var result: Result?           // skipped: the user turned the card before speaking
 
     var showsTerm: Bool { termFirst != isFlipped }
 }

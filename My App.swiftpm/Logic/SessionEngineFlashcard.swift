@@ -4,9 +4,10 @@ import Foundation
 extension SessionEngine {
     // MARK: Permission
 
-    /// True while iOS asks for the microphone, or will in a moment. Asked when the first flashcard comes up, and only once.
-    /// The box can still be open when the user paused or left and came back. Then the card waits for the same box.
-    func isAskingForSpeech() -> Bool {
+    /// Makes iOS ask for the microphone, if it never did. Only once, when the first flashcard comes up.
+    /// Gives true while that box is open, so the card must wait. It can still be open from before, when the user paused or
+    /// left and came back. Then the card waits for the same box.
+    func askForSpeechIfNeeded() -> Bool {
         guard let listener = speech?.listener else { return false }
         if speechBox == .notYet, listener.access == .notAsked {
             speechBox = .open
@@ -54,11 +55,14 @@ extension SessionEngine {
         lastMatch = match
         lastHeard = clock.now
         state.flashcard?.heard = match.words
-        if match.saysSomething { waitsForAnswer = false }  // the 8 s are over. After only "um" they go on
-        guard !waitsForAnswer else { return }
-        // Each new word starts the quiet time again, but never past the longest time.
+        // Only "um" so far: the 8 s that run already go on.
+        if waitsForAnswer, !match.saysSomething { return }
+        // A word starts the quiet time again. A word that turned into "um" was nothing after all, so the 8 s start again.
+        // Neither goes past the longest time.
+        waitsForAnswer = !match.saysSomething
+        let wait = match.saysSomething ? settings.quietTime : settings.silence
         let longest = listeningSince + settings.listeningTime - clock.now
-        after(max(0, min(settings.quietTime, longest))) { [weak self] in self?.speechEnded() }
+        after(max(0, min(wait, longest))) { [weak self] in self?.speechEnded() }
     }
 
     private func match(_ text: String) -> SpeechMatch? {
@@ -120,7 +124,11 @@ extension SessionEngine {
     func tappedCard() {
         guard let flashcard = state.flashcard else { return }
         switch state.phase {
-        case .question where flashcard.canListen, .listening:  // the user looked, so it counts as skipped
+        case .listening where lastMatch?.saysSomething == true:  // the tap ends listening. What was heard so far is the answer
+            speechEnded()
+            // Right turned the card already. After Not quite it turns too, because the user asked for it.
+            if state.flashcard?.isFlipped == false { turnCard() }
+        case .question where flashcard.canListen, .listening:  // nothing was said yet: the user looked, so it counts as skipped
             hush()
             turnCard()
             state.phase = .feedback

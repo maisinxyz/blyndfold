@@ -85,7 +85,8 @@ final class SessionEngine {
     func tapAnswer(_ answer: Int) { act { self.tapped(answer) } }
     func confirm(_ yes: Bool) { act { self.confirmed(yes) } }
     func skip() { act { self.skipCard() } }
-    /// Flashcard: a tap turns the card. Before the answer it also counts as skipped, but not without a microphone.
+    /// Flashcard: a tap turns the card. Before speaking it also counts as skipped, and after a word it ends listening.
+    /// Without a microphone it only turns the card.
     func tapCard() { act { self.tappedCard() } }
     /// Flashcard without a microphone: Knew it and Missed it.
     func answerMyself(knewIt: Bool) { act { self.answeredMyself(knewIt: knewIt) } }

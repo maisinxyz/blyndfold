@@ -21,7 +21,7 @@ extension SessionEngine {
         showProgress()
         state.flashcard = nil
         if card.kind == .flashcard {
-            let isAsking = isAskingForSpeech()
+            let isAsking = askForSpeechIfNeeded()
             state.flashcard = FlashcardState(termFirst: turn.termFirst, canListen: isAsking || speech?.listener.access == .ready)
             if isAsking {
                 state.phase = .question  // waitForBox() looks where it came from

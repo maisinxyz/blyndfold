@@ -175,13 +175,40 @@ struct SessionEngineFlashcardTests {
 
     /// Speech to text changes its mind while it listens. Only the last text counts.
     @Test func theLastTextIsMatched() {
-        var bench = Bench.flashcard(at: .listening)
+        let bench = Bench.flashcard(at: .listening)
         bench.listener.hear("meaning")
         #expect(bench.after { bench.answer("beaming") } == "micOff, wrong > feedback")
+    }
+
+    /// It was nothing after all, so the 8 s of silence start again. More "um" does not start them once more.
+    @Test func fromAWordBackToUm() {
+        var bench = Bench.flashcard(at: .listening)
+        bench.clock.advance(4)
+        bench.listener.hear("meaning")
+        bench.clock.advance(1)
+        bench.listener.hear("um")
+        bench.clock.advance(4)
+        bench.listener.hear("um um")
+        #expect(bench.after { bench.clock.advance(3.9) } == " > listening")
+        #expect(bench.after { bench.clock.advance(0.1) } == "micOff, say Q2 > question")
+        #expect(bench.keeper.events == ["started", "right"])
+
         bench = Bench.flashcard(at: .listening)
         bench.listener.hear("meaning")
-        #expect(bench.after { bench.answer("um") } == "micOff, say Q2 > question")  // it was nothing after all
-        #expect(bench.keeper.events == ["started", "right"])
+        bench.listener.hear("um")
+        bench.clock.advance(7)
+        bench.listener.hear("um meaning")  // a word again: the quiet time counts
+        #expect(bench.after { bench.clock.advance(1.5) } == "micOff, right(inARow: 2) > feedback")
+
+        bench = Bench.flashcard(at: .listening)  // never past 15 s
+        bench.clock.advance(7)
+        for second in 7..<12 {
+            bench.listener.hear("meaning \(second)")
+            bench.clock.advance(1)
+        }
+        bench.listener.hear("um")
+        #expect(bench.after { bench.clock.advance(2.9) } == " > listening")
+        #expect(bench.after { bench.clock.advance(0.1) } == "micOff, say Q2 > question")
     }
 
     @Test func theTimeRunsToTheLastWord() {
@@ -235,15 +262,56 @@ struct SessionEngineFlashcardTests {
 
     // MARK: A tap
 
-    @Test(arguments: [Bench.Spot.reading, .beforeAnswerNow, .listening, .speaking])
-    func aTapFlipsAndSkips(spot: Bench.Spot) {
+    @Test(arguments: [(Bench.Spot.reading, false), (.beforeAnswerNow, false), (.listening, false), (.listening, true)])
+    func aTapBeforeSpeakingFlipsAndSkips(spot: Bench.Spot, saysUm: Bool) {
         let bench = Bench.flashcard(at: spot)
+        if saysUm { bench.listener.hear("um") }
         let wasOpen = bench.listener.isOpen
         #expect(bench.after { bench.engine.tapCard() } == (wasOpen ? "micOff" : "") + " > feedback")
         #expect(!bench.voice.isReading && bench.state.shownSide == "meaning" && bench.state.flashcard?.result == .skipped)
         #expect(bench.keeper.events.last == "skipped")
         #expect(bench.after { bench.clock.advance(2.9) } == " > feedback")
         #expect(bench.after { bench.clock.advance(0.1) } == "say Q3 > question")
+    }
+
+    /// The tap ends listening, and what was heard so far is the answer.
+    @Test func aTapAfterARightWord() {
+        let bench = Bench.flashcard(at: .listening)
+        bench.clock.advance(2)
+        bench.listener.hear("meaning")
+        bench.clock.advance(1)
+        #expect(bench.after { bench.engine.tapCard() } == "micOff, right(inARow: 2) > feedback")
+        #expect(bench.state.shownSide == "meaning" && bench.state.flashcard?.result == .right)
+        #expect(bench.vibration.felt.last == "right 2" && bench.last.answers.last?.seconds == 2)
+        #expect(bench.keeper.events == ["started", "right", "right"])
+        #expect(bench.after { bench.clock.advance(1.1) } == "say meaning > feedback")
+        bench.voice.finish()
+        #expect(bench.after { bench.clock.advance(1.1) } == "say Q3 > question")
+    }
+
+    /// Not quite turns the card here, because the user asked for it.
+    @Test func aTapAfterAWrongWord() {
+        let bench = Bench.flashcard(at: .listening)
+        bench.clock.advance(2)
+        bench.listener.hear("nonsense")
+        bench.clock.advance(1)
+        #expect(bench.after { bench.engine.tapCard() } == "micOff, wrong > feedback")
+        #expect(bench.state.shownSide == "meaning" && bench.state.flashcard?.result == .wrong)
+        #expect(bench.vibration.felt.last == "wrong" && bench.last.answers.last?.seconds == 2)
+        #expect(bench.keeper.events == ["started", "right", "wrong"])
+        #expect(bench.after { bench.clock.advance(2.9) } == " > feedback")
+        #expect(bench.after { bench.clock.advance(0.1) } == "say Q3 > question")
+    }
+
+    /// The words are of the listening before, so this tap is one before speaking.
+    @Test func aTapDoesNotUseOldWords() {
+        let bench = Bench.flashcard(at: .listening)
+        bench.listener.hear("meaning")
+        bench.head(.headDown)
+        #expect(bench.after { bench.engine.tapCard() } == " > feedback")
+        #expect(bench.keeper.events.last == "skipped")
+        bench.engine.skip()
+        #expect(bench.state.number == 3)
     }
 
     @Test(arguments: [Bench.Spot.right, .readingTheAnswer, .afterTheAnswer, .notQuite, .flipped])
@@ -366,6 +434,22 @@ struct SessionEngineFlashcardTests {
     }
 
     // MARK: Listening ends by itself
+
+    /// The engine closes the microphone before every text and sound, also when it was never open.
+    @Test func closingAMicrophoneThatWasNeverOpen() {
+        let bench = Bench.flashcard()
+        #expect(bench.listener.stops > 0 && !bench.log.lines.contains("micOff"))
+        for (step, expected) in [
+            ({ $0.finger(.headDown) }, "gotIt, say Q2 > question"), ({ $0.engine.pause(.button) }, "pause > paused"),
+            ({ $0.engine.resume() }, "playAgain, say Q2 > question"),
+        ] as [((Bench) -> Void, String)] {
+            let stops = bench.listener.stops
+            #expect(bench.after { step(bench) } == expected)
+            #expect(bench.listener.stops > stops)
+        }
+        #expect(bench.after { bench.readFlashcard() } == "answerNow, micOn > listening")
+        #expect(bench.after { bench.answer("meaning") } == "micOff, right(inARow: 2) > feedback")
+    }
 
     @Test func listeningIsFinished() {
         var bench = Bench.flashcard(at: .listening)
