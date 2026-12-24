@@ -54,6 +54,15 @@ final class SessionModel {
 
     private func request(for set: UUID) -> RoundRequest? { keeper.continueRound(of: set) ?? keeper.newRound(of: set) }
 
+    // MARK: The numbers
+
+    var numbers: Numbers { Numbers(sessions: store.sessions, sets: store.sets, now: Date(), calendar: .current) }
+
+    func resetStats() {
+        store.resetStats()
+        problems = store.problems.map(\.text)
+    }
+
     // MARK: What comes in
 
     private func show(_ new: SessionState) {

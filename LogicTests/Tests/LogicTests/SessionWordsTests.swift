@@ -63,6 +63,19 @@ struct SessionWordsTests {
         #expect(bench.state.page?.text.last == "Your answers are saved.")
     }
 
+    /// The round is saved as finished with its last answer, so there is no place to continue from.
+    @Test func theExitCardAfterTheLastAnswer() {
+        let bench = Bench()
+        bench.start(.trueFalse, .trueFalse)
+        bench.engine.tapAnswer(0)
+        bench.engine.back()
+        #expect(bench.state.page?.text.last == "Your place is saved, so you can continue later.")
+        bench.engine.resume()
+        bench.engine.tapAnswer(0)
+        bench.engine.back()
+        #expect(bench.state.page?.text == ["Biology, question 2 of 2", "Your answers are saved."])
+    }
+
     @Test func setFinished() throws {
         let bench = Bench()
         bench.start(.trueFalse, .trueFalse, .trueFalse)
@@ -134,6 +147,20 @@ struct SessionWordsTests {
         #expect(!bench.state.counts(event(.nod)))
     }
 
+    /// Nothing to pick yet, so no "Yes" may show above the head.
+    @Test func aNodBeforeTheFirstOptionIsNoMovement() {
+        let bench = Bench()
+        bench.start(.multipleChoice)
+        func nod(touch: Bool = true) -> Bool {
+            bench.state.counts(GestureEvent(gesture: .nod, confidence: 1, start: 0, end: 1, fromTouch: touch, question: bench.state.question))
+        }
+        #expect(!nod() && bench.state.finger == [.turnLeft, .turnRight, .headDown])
+        bench.voice.finish()  // the first option starts
+        #expect(nod() && nod(touch: false))
+        bench.finger(.headDown)  // the question again. The option it stood on can still be picked
+        #expect(bench.state.phase == .question && nod())
+    }
+
     @Test func theScreenStaysOnOnlyWhileSomethingIsAsked() {
         for phase in [SessionPhase.question, .option, .window, .confirming, .feedback, .paused] {
             let bench = Bench()
@@ -142,7 +169,10 @@ struct SessionWordsTests {
             #expect(bench.state.keepsScreenOn == (phase != .paused))
         }
         let bench = Bench()
-        bench.start(.trueFalse)
+        let cards = Bench.cards(.trueFalse)
+        bench.engine.start(Bench.request(cards, missed: [cards[0].id]))
+        #expect(bench.state.phase == .askingScope && bench.state.keepsScreenOn)
+        bench.engine.chooseScope(onlyMissed: false)
         bench.engine.skip()
         #expect(bench.state.phase == .finished && !bench.state.keepsScreenOn)
     }

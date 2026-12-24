@@ -43,6 +43,10 @@ class Drag: XCTestCase {
         }
         XCTAssert(hint.exists, "No question of type \(kind)")
         XCTAssert(head.waitForExistence(timeout: 30), "No element labelled Head")
+        if kind == "multipleChoice" {  // a nod counts only once the first answer is being read
+            let canPick = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label CONTAINS 'pick'"), object: hint)
+            XCTAssertEqual(XCTWaiter.wait(for: [canPick], timeout: 30), .completed, "No answer to pick")
+        }
         start()
     }
 

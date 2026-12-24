@@ -19,8 +19,7 @@ struct SessionEngineRoundTests {
         let cards = Bench.cards(.trueFalse, .trueFalse)
         let missed: Set = [cards[1].id]
         let bench = Bench()
-        #expect(bench.after { bench.engine.start(Bench.request(cards, missed: missed)) }
-            == "say You missed 1 last time. Nod for only that one. Shake for the whole set. > askingScope")
+        #expect(bench.after { bench.engine.start(Bench.request(cards, missed: missed)) } == "say You missed 1 last time. > askingScope")
         #expect(bench.state.missedCount == 1 && bench.state.total == 2 && bench.state.name == "Biology")
         bench.engine.exit()
         #expect(bench.keeper.events == [])  // nothing started, nothing saved
@@ -39,17 +38,29 @@ struct SessionEngineRoundTests {
         let cards = Bench.cards(.trueFalse, .multipleChoice, .trueFalse)
         let bench = Bench()
         bench.engine.start(Bench.request(cards, missed: [cards[0].id, cards[2].id]))
-        #expect(bench.log.lines == ["say You missed 2 last time. Nod for only those. Shake for the whole set."])
         bench.engine.chooseScope(onlyMissed: true)
         #expect(bench.state.roundKind == .missedOnly)  // the exit card needs it (ui-spec 4.9)
         #expect(bench.last.kind == .missedOnly && bench.last.queue.map(\.card) == [cards[0].id, cards[2].id])
         #expect(bench.keeper.events == ["started"])
     }
 
+    /// In manual mode the buttons answer, so nothing is said about nodding.
+    @Test(arguments: [(AnswerMode.manual, ""), (.camera, "Nod"), (.airPods, "Nod")])
+    func theVoiceOnlyOffersANodWhenAHeadIsRead(mode: AnswerMode, nod: String) {
+        let cards = Bench.cards(.trueFalse, .trueFalse, .trueFalse)
+        for (missed, which) in [(1, "that one"), (2, "those")] {
+            let bench = Bench()
+            bench.engine.mode = mode
+            bench.engine.start(Bench.request(cards, missed: Set(cards.prefix(missed).map(\.id))))
+            #expect(bench.log.lines == ["say You missed \(missed) last time." + (nod.isEmpty ? "" : " \(nod) for only \(which). Shake for the whole set.")])
+        }
+    }
+
     @Test func silenceAtTheScopeQuestion() {
         let cards = Bench.cards(.trueFalse)
         let words = "say You missed 1 last time. Nod for only that one. Shake for the whole set."
         let bench = Bench()
+        bench.engine.mode = .camera
         bench.engine.start(Bench.request(cards, missed: [cards[0].id]))
         #expect(bench.after { bench.clock.advance(20) } == " > askingScope")
         bench.voice.finish()
@@ -632,6 +643,7 @@ struct SessionEngineRoundTests {
 
     private func finishedInPocket() -> Bench {
         let bench = Bench()
+        bench.engine.mode = .airPods
         bench.engine.pocketMode = true
         bench.start(.trueFalse, .trueFalse)
         bench.engine.skip()

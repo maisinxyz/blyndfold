@@ -64,6 +64,11 @@ struct SessionState {
     func counts(_ event: GestureEvent) -> Bool {
         event.question == question && (event.fromTouch ? finger : head).contains(event.gesture)
     }
-    /// A finger cannot turn on this or that, but a head can.
-    private var cardMovements: Set<Gesture> { kind == .thisOrThat ? kind.counting.union([.turnLeft]) : kind.counting }
+    private var cardMovements: Set<Gesture> {
+        switch kind {
+        case .thisOrThat: kind.counting.union([.turnLeft])  // a finger cannot turn on this or that, but a head can
+        case .multipleChoice where litOption == nil: kind.counting.subtracting([.nod])  // nothing to pick yet
+        default: kind.counting
+        }
+    }
 }

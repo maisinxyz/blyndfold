@@ -112,7 +112,8 @@ extension SessionEngine {
             record(.skipped, seconds: seconds(until: clock.now))
             nextCard()
         case .feedback:  // it was answered already
-            sounds.stop()  // or the finale would play on under the next question
+            sounds.stop()  // or the finale would go on under the next question
+            vibration.stop()
             nextCard()
         default: break
         }

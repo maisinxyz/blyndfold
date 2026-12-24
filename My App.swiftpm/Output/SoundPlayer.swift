@@ -7,7 +7,7 @@ final class SoundPlayer: SoundPlaying {
     // One format for all, so any sound can follow any other without a restart.
     private static let format = AVAudioFormat(standardFormatWithSampleRate: 44_100, channels: 2)!  // never nil: a plain stereo format
     private let buffers: [String: AVAudioPCMBuffer]  // by the name of the file
-    // Nil until the first sound, and after iOS took the sound away. The next sound makes a new one.
+    // Nil until the first sound, after a stop, and after iOS took the sound away. The next sound makes a new one.
     private var playing: (engine: AVAudioEngine, node: AVAudioPlayerNode)?
     private var watching: Set<AnyCancellable> = []
 
@@ -36,7 +36,9 @@ final class SoundPlayer: SoundPlaying {
         buffers[sound.file].map { Double($0.frameLength) / Self.format.sampleRate } ?? 0
     }
 
-    func stop() { playing?.node.stop() }
+    /// An engine that is kept goes on running in silence and costs battery. The next sound makes a new one.
+    /// The app's audio session stays on (D-90).
+    func stop() { dropEngine() }
 
     private func startEngine() {
         dropEngine()
