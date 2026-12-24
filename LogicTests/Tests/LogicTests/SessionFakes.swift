@@ -76,12 +76,13 @@ final class FakeVoice: Speaking {
 final class FakeSounds: SoundPlaying {
     let log: OutputLog
     var calls: [String] = []  // also the stops, which nobody hears
+    var lengths: [String: Double] = [:]  // by file. One that is not in here is a missing sound
     init(log: OutputLog) { self.log = log }
     func play(_ sound: Sound) {
         log.lines.append("\(sound)")
         calls.append("\(sound)")
     }
-    func length(of sound: Sound) -> Double { 0 }
+    func length(of sound: Sound) -> Double { lengths[sound.file] ?? 0 }
     func stop() { calls.append("stop") }
 }
 

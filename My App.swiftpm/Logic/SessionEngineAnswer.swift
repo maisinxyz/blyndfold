@@ -91,14 +91,18 @@ extension SessionEngine {
         state.toConfirm = nil
         state.picked = (answer, isRight)
         record(isRight ? .right : .wrong, seconds: seconds)
+        var wait = settings.feedbackTime
         if isRight, let inARow = round?.rightInARow {
-            sounds.play(.right(inARow: inARow))
+            let sound = Sound.right(inARow: inARow)
+            sounds.play(sound)
+            // The finale is heard to its end, also before Set finished (D-62). A missing sound has length 0.
+            if RightStep.step(inARow: inARow) == RightStep.count { wait = max(wait, sounds.length(of: sound)) }
             vibration.right(inARow: inARow)
         } else {
             sounds.play(.wrong)
             vibration.wrong()
         }
-        after(settings.feedbackTime) { [weak self] in self?.nextCard() }
+        after(wait) { [weak self] in self?.nextCard() }
     }
 
     func skipCard() {
