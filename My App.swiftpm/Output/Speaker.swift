@@ -15,7 +15,7 @@ final class Speaker: NSObject, Speaking {
     private let settings = SpeakerSettings()
     private var synthesizer = AVSpeechSynthesizer()
     private var voice = Speaker.findVoice()
-    private var now: (utterance: AVSpeechUtterance, whenDone: (Bool) -> Void)?
+    private let now = NowReading<AVSpeechUtterance>()
     private var watching: Set<AnyCancellable> = []
 
     override init() {
@@ -41,14 +41,16 @@ final class Speaker: NSObject, Speaking {
         case .normal: settings.normal
         case .fast: settings.fast
         }
-        now = (utterance, whenDone)
+        now.start(utterance, whenDone: whenDone)
         Task {
             let voice = await voice.value
-            guard now?.utterance === utterance else { return }  // stopped while waiting
+            guard now.isReading(utterance) else { return }  // stopped while waiting
             // Nothing to say it with, or nothing to say: go on as if it was read, or the session would wait for ever.
-            guard let voice, text.contains(where: { !$0.isWhitespace }), AudioSession.activate() else {
+            guard let voice, text.contains(where: { !$0.isWhitespace }) else {
                 return finish(utterance, wasStopped: false)
             }
+            // iOS says no, such as during a call. Nobody heard the text, so it counts as cut off.
+            guard AudioSession.activate() else { return finish(utterance, wasStopped: true) }
             utterance.voice = voice
             synthesizer.outputChannels = channels(for: ear)  // after activate(): before it iOS lists no channels
             synthesizer.speak(utterance)
@@ -56,10 +58,8 @@ final class Speaker: NSObject, Speaking {
     }
 
     func stop() {
-        guard let old = now else { return }
-        now = nil  // first, so what iOS says about it later is ignored
-        synthesizer.stopSpeaking(at: .immediate)
-        old.whenDone(true)
+        // Ended first, so what iOS says about it later is ignored.
+        if now.end(wasStopped: true) { synthesizer.stopSpeaking(at: .immediate) }
     }
 
     /// A voice that was interrupted can stay stuck, so the next text gets a new one.
@@ -70,16 +70,17 @@ final class Speaker: NSObject, Speaking {
     }
 
     private func finish(_ utterance: AVSpeechUtterance, wasStopped: Bool) {
-        guard let old = now, old.utterance === utterance else { return }
-        now = nil
-        old.whenDone(wasStopped)
+        if now.isReading(utterance) { now.end(wasStopped: wasStopped) }
     }
 
     /// Nil is both ears. Without headphones there are no ears, and with one channel there is nothing to choose.
     private func channels(for ear: Ear) -> [AVAudioSessionChannelDescription]? {
         guard ear != .both, let output = AVAudioSession.sharedInstance().currentRoute.outputs.first, output.portType != .builtInSpeaker,
               let channels = output.channels, channels.count == 2 else { return nil }
-        return [channels[ear == .left ? 0 : 1]]  // left always comes first
+        let labels = ear == .left ? [kAudioChannelLabel_Left, kAudioChannelLabel_HeadphonesLeft]
+                                  : [kAudioChannelLabel_Right, kAudioChannelLabel_HeadphonesRight]
+        // Without labels: left comes first, as in nearly all stereo sound.
+        return [channels.first { labels.contains($0.channelLabel) } ?? channels[ear == .left ? 0 : 1]]
     }
 
     /// Not on the main thread: asking iOS for its voices can take half a second.
