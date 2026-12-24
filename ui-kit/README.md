@@ -21,7 +21,7 @@ Coding starts when Vince pastes the start prompt from engineering-spec.md.
 | head | The 3D head for manual and camera mode: USDZ for RealityKit, GLB, and the Blender file. 36,144 triangles, about 3 units tall. It has two joints: `shoulders` stays still and `neck` turns. Tested in Blender, not on a phone yet. |
 | fonts | Patrick Hand, the writing on the flashcards, with its licence. |
 | retired | The old Sets page without folders. Do not build it. |
-| sounds | All 11 sounds in three styles, as WAV files. Ship these files. Felt is the default. sound-recipes.js shows how they were made. The app only makes two things in code: the right sound that climbs in a streak, and the game sounds. |
+| sounds | All 11 sounds in three styles, as WAV files. In Felt, Right has five files that build up to a finale, made by make-right-sounds.py. Ship these files. Felt is the default. sound-recipes.js shows how they were made. The app only makes the game sounds in code. |
 | drawings | Every drawing as a web page. Open one in a browser to see it and to read exact sizes and spacing. They show looks only. They are not app code. |
 
 ## All 87 screens

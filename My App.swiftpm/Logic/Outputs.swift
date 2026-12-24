@@ -17,13 +17,15 @@ protocol Speaking: AnyObject {
 protocol SoundPlaying: AnyObject {
     /// A new sound takes the place of the one that plays.
     func play(_ sound: Sound)
+    /// In seconds, such as to wait until the finale has ended. 0 if the sound is missing.
+    func length(of sound: Sound) -> Double
     func stop()
 }
 
 @MainActor
 protocol Vibrating: AnyObject {
     var isOn: Bool { get set }
-    /// The first right answer is 1.
+    /// The first right answer is 1. The fifth is the finale, the sixth starts again (RightStep).
     func right(inARow: Int)
     func wrong()
     func stop()
@@ -42,12 +44,12 @@ enum Sound: Hashable {
     case answerNow, gotIt, wrong, pause, playAgain, setFinished
     case right(inARow: Int)  // the first one is 1. The caller counts, not the player
 
-    /// The name of its file in Resources. Only the first right answer plays the file, the next ones are made in code.
+    /// The name of its file in Resources.
     var file: String {
         switch self {
         case .answerNow: "answer-now"
         case .gotIt: "got-it"
-        case .right: "right"
+        case .right(let inARow): "right-\(RightStep.step(inARow: inARow))"
         case .wrong: "wrong"
         case .pause: "pause"
         case .playAgain: "play-again"

@@ -16,6 +16,7 @@ const STYLES={
 const SOUNDS={
  open:{t:'Answer now',d:'The app is listening. You will hear this one the most.',n:[[0,D5,.13,.42],[.075,A5,.22,.5]]},
  got:{t:'Got it',d:'Your movement was read.',n:[[0,A5,.09,.44]]},
+ // In Felt, Right is now right-1.wav to right-5.wav, made by make-right-sounds.py (Vince, 2026-12-24).
  right:{t:'Right',d:'A quick tone with a tiny confetti pop. Tap again and it climbs, as it would in a streak.',n:s=>[[0,SCALE[s]*.75,.10,.40],[.055,SCALE[s],.30,.55]],pop:1},
  wrongA:{t:'Wrong 1: falling',d:'Two soft low notes going down. The gentlest one.',n:[[0,A4,.16,.52],[.12,329.63,.34,.56]]},
  wrongE:{t:'Wrong 2: small step',d:'Two notes close together, going down. Quicker and lighter than falling.',n:[[0,A4,.11,.50],[.085,369.99,.26,.52]]},
