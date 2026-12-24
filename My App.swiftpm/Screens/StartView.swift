@@ -4,6 +4,7 @@ import SwiftUI
 struct StartView: View {
     let model: SessionModel
     @State private var showsSounds = false
+    @State private var showsVoiceTest = false
 
     var body: some View {
         PlainPage(problems: model.problems) {
@@ -25,7 +26,12 @@ struct StartView: View {
                 .foregroundStyle(PlainLook.muted)
             // shortcut: opens the page to hear and feel module 4, remove when Vince has passed that module.
             PlainButton { showsSounds = true } words: { Text("Sounds and voice") }
+            // shortcut: opens a page to test the voice, remove when Vince has decided.
+            PlainButton { showsVoiceTest = true } words: { Text("Voice test") }
         }
         .sheet(isPresented: $showsSounds) { SoundCheckView() }
+        .sheet(isPresented: $showsVoiceTest) {
+            VoiceTestView(cards: model.starts.first { $0.set.name == "Biology" }?.set.cards ?? [])
+        }
     }
 }

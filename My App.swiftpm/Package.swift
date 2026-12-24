@@ -36,12 +36,19 @@ let package = Package(
             additionalInfoPlistContentFilePath: "App/Info.plist"
         )
     ],
+    dependencies: [
+        .package(url: "https://github.com/gradium-ai/xn-ptts.git", exact: "0.10.1")
+    ],
     targets: [
         .executableTarget(
             name: "AppModule",
+            dependencies: [
+                .product(name: "ptts", package: "xn-ptts")
+            ],
             path: ".",
             resources: [
-                .process("Resources")
+                .process("Resources"),
+                .copy("Output/VoiceModel")
             ],
             swiftSettings: [
                 .enableUpcomingFeature("BareSlashRegexLiterals")

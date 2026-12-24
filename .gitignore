@@ -2,3 +2,6 @@
 .build/
 .claude/worktrees/
 xcuserdata/
+# The voice model is 107 MB: work/voice-test/get-model.sh puts it in place.
+My App.swiftpm/Output/VoiceModel/*
+!My App.swiftpm/Output/VoiceModel/.gitkeep
