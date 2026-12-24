@@ -1,0 +1,55 @@
+import Foundation
+
+/// The rounds a user can start. nil always means: nothing to play.
+extension SessionKeeper {
+    /// The whole set from the start. It carries the missed cards, so the engine can ask: whole set or only those.
+    func newRound(of set: UUID) -> RoundRequest? {
+        guard let set = store.sets.first(where: { $0.id == set }) else { return nil }
+        var request = request(set.cards, kind: .wholeSet, set: set)
+        request?.missed = Set(set.cards.map(\.id).filter { store.progress.cards[$0]?.missed == true })
+        request?.inSetOrder = !store.history.sessions.contains {  // the first time through
+            $0.set == set.id && ($0.kind == .wholeSet || $0.kind == .flipping) && store.history.finished.contains($0.id)
+        }
+        return request
+    }
+
+    /// Continue: the newest place of the set. The place can hold cards that are gone, so the card picker must repair it.
+    func continueRound(of set: UUID) -> RoundRequest? {
+        guard let set = store.sets.first(where: { $0.id == set }) else { return nil }
+        let cards = Set(set.cards.map(\.id))
+        // A place whose new cards still to come are all deleted is finished: nothing is left to ask.
+        guard let place = store.progress.places.last(where: { place in
+            place.set == set.id && place.queue.enumerated().contains { index, queued in
+                index >= place.position && !queued.isPractice && cards.contains(queued.card)
+            }
+        }) else { return nil }
+        var request = request(set.cards, kind: place.kind, set: set)
+        request?.place = place
+        return request
+    }
+
+    /// Cards chosen in Stats or One session, from one or several sets.
+    func pickedRound(of cards: Set<UUID>) -> RoundRequest? {
+        let sets = store.sets.filter { $0.cards.contains { cards.contains($0.id) } }
+        return request(sets.flatMap(\.cards).filter { cards.contains($0.id) }, kind: .picked, set: sets.count == 1 ? sets[0] : nil)
+    }
+
+    func nextRound(after round: RoundSnapshot, onlyMissed: Bool) -> RoundRequest? {
+        // The missed cards of this round, the ones Set finished shows. Not everything ever missed in the set.
+        let missed = Set(round.answers.filter { $0.result != .right }.map(\.card))
+        // Picked stays picked. As a missed round of the set it would replace the place of a real one.
+        if round.kind == .picked { return pickedRound(of: onlyMissed ? missed : Set(round.queue.map(\.card))) }
+        guard let id = round.set else { return nil }
+        guard onlyMissed else { return newRound(of: id) }
+        guard let set = store.sets.first(where: { $0.id == id }) else { return nil }
+        return request(set.cards.filter { missed.contains($0.id) }, kind: .missedOnly, set: set)
+    }
+
+    private func request(_ cards: [Card], kind: RoundKind, set: StudySet?) -> RoundRequest? {
+        guard !cards.isEmpty else { return nil }
+        let difficulty = cards.compactMap { card in store.progress.cards[card.id].map { (card.id, $0.difficulty) } }
+        return RoundRequest(set: set?.id, name: set?.name ?? "Missed cards", kind: kind, cards: cards, missed: [], inSetOrder: false,
+                            difficulty: Dictionary(difficulty, uniquingKeysWith: { first, _ in first }),
+                            optionCount: store.settings.optionCount, place: nil)
+    }
+}
