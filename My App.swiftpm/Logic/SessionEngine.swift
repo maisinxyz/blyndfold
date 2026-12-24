@@ -60,7 +60,7 @@ final class SessionEngine {
 
     // MARK: Rounds
 
-    /// Only when no round is being played. The phase stays as it was if there is nothing to play.
+    /// Only when no round is being played. If there is nothing to play, no question comes and nothing is saved.
     func start(_ request: RoundRequest) { act { self.begin(request) } }
     func chooseScope(onlyMissed: Bool) { act { self.beginAfterScope(onlyMissed: onlyMissed) } }
     func studyMissed() { act { self.nextRound(onlyMissed: true) } }

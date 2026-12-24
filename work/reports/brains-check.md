@@ -1,5 +1,83 @@
 # Task 16 full check (checker)
 
+## Round 2
+
+Code at commit 35de154 (diff from defb8e7). Linux, Swift 6.1.3.
+
+**Result: FAIL, on two narrow cases (N1, N2).** F1 to F3 are fixed, and so are R1, R2, R4 to R6.
+Clean build with tests: 0 warnings. **313 tests passed.** Probe file written, run and deleted. No other file changed except this report. Nothing committed.
+
+### Fails, ranked
+
+**N1. A correction is silently dropped when the card after it goes before Continue.** New in this round.
+- Spec, 3.2 (D-70, [S]) "It works once per question. The new answer replaces the old one, also in the stats"; 3.4 "A new answer after Previous question replaces it."
+- Steps: 4 true or false cards, new round. Answer card 1 wrong. On card 2 use Previous question. Exit. Delete card 2 (the same happens if it becomes a card that cannot be asked). Continue. Answer card 1 right.
+- Expected: card 1 is right, marked corrected, in the score and in Stats.
+- Actual: history still says `wrong`, `corrected false`. The Right sound plays, the score keeps the wrong answer.
+- Cause: `SessionRound.isCorrecting` needs the mark on `queue[position + 1]`, and that entry is gone.
+
+**N2. Continue can finish a round with nothing asked and give a streak day.** Review finding 7 is only fixed for new rounds.
+- Spec, 3.9 "a day counts after one finished round or five active minutes".
+- Steps: 3 this or that cards, start, Exit. Remove the second answer of all three. Continue.
+- Expected: nothing to play, no finished round.
+- Actual: `continueRound` returns a request, the engine goes straight to finished, `history.finished` has 1 and the streak is 1.
+- Cause: `continueRound` checks that the cards exist, not `canBeAsked`. Only happens if an editor lets a card lose its wrong answers.
+
+### Old items
+
+| Item | Status | How checked |
+| --- | --- | --- |
+| F1 hard cards and practice | **PASS** | Old case now gives `Q4H Q8 Q2H Q5H Q6 Q1H Q4pH Q7 Q3`. 5000 random rounds: every break had only 1 new card left (103 rounds), practice gap always 3 to 5 |
+| F2 practice-only sitting | **PASS** | Both sittings saved (36.6 s, 13.1 s) |
+| F3 damaged sessions.json | **PASS** | 1440 minutes, no crash. 3000 damaged variants of the five files, then read and played: no crash |
+| R1 replaced round | **PASS** | New round asks "You missed 3", 3 cards on the missed list |
+| R2 picked round, app closed | **PASS** | Counted at once |
+| R3 reset with open place | unchanged, [P] | Still 1 missed after reset, as the lead now states. Fine against 3.9 as a choice for Vince |
+| R4 pause sound | **PASS** | Silent for lost headphones and a call |
+| R5 Play again cut off | **PASS** | Only Set finished |
+| R6 round kind | **PASS** | `state.roundKind` |
+| Review 1 picked round | **PASS** | R2, `aPickedRoundClosedWithoutAGoodbye` |
+| Review 2 pause sound | **PASS** | `everyCause`, probe |
+| Review 3 flip back | **PASS** | First try kept, time saved (`flippingBackThenContinue`, fuzz). See N1 |
+| Review 4 old answer | **PASS** | Fuzz: missed list = newest first try |
+| Review 5 new round over open one | **PASS** | R1, fuzz: difficulty once per round |
+| Review 6 weak tests | **PASS** | `RoundAndSavingTests` uses the real parts; `FakeSounds` records stops |
+| Review 7 broken cards | **FAIL (N2)** | New rounds fine |
+| Review 8 comment | **PASS** | Read |
+| Review 13, 14 | **PASS** | `goesOnWithScope`; `repeatQuestion` gone, `stemPress(3)` and the head-down movement cover repeat |
+
+### 4.4 and the other tables again
+- All cell tests named below still exist and pass. `SessionEngineEventTests` is unchanged. State and Pause tests lost only the `repeatQuestion` lines (covered by 3 presses), and `everyCause` now expects silence for lost headphones and a call.
+- One change in a cell: "Answer is right or wrong, save the answer" does not save for a card met again after flipping back ([P]). `flippingBackKeepsTheFirstTry` proves it.
+- Pause cause rows: PASS, with the new silence ([P] under 3.5 "The Pause sound plays on a pause").
+- 3.4 "Never more than two hard in a row": now **PASS** with the [P] limit. 3.9 study time: now **PASS**. 4.3 never crash: now **PASS**. All other rows as in round 1. 3.2/3.4 Previous question: PASS except N1 (600 seeds of `afterACorrectionTheSameQuestionComesBack` pass).
+
+### Random-call test with edits and closings
+Real Store files, keeper, engine and picker. 2500 runs of 220 calls, twice: without and with editing cards, deleting and adding cards, deleting sets. Also pauses, permission boxes, flipping on Study, app closed at random.
+
+| Check | Without edits | With edits |
+| --- | --- | --- |
+| First tries given / records / finished rounds | 32606 / 9961 / 5654 | 22255 / 8246 / 4499 |
+| Missed list = newest first try per card | PASS | PASS |
+| Difficulty counted once per round | PASS | PASS |
+| No answer counted twice, none lost (count per card) | PASS | PASS |
+| Record time = active time measured by the test | PASS | PASS |
+| Every played sitting has a record; no crash | PASS | PASS |
+
+Reset and saving a flipping round were left out of the random test. Flipping to the end was probed once: place removed, difficulty counted once, PASS.
+
+### Judged [P] choices
+All five are acceptable. Practice over the two-hard rule only bit with 1 new card left. `brains-plan.md` is out of date (it still says missed changes when a round ends), and the new [P]s are not in it. `brains-report.md` is still not written (R8).
+
+### Not testable here
+Same list as at the end of round 1.
+
+---
+
+# Round 1
+
+Status of the old fails: **F1 fixed, F2 fixed, F3 fixed** (round 2).
+
 Code at commit be193c5 (diff from 9ebd8a8). Linux, Swift 6.1.3. No Xcode, no Simulator.
 
 **Result: FAIL.** Three things break a spec line. All 4.4 cells for the three card types pass.

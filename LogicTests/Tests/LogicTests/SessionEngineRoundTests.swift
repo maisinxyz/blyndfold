@@ -316,6 +316,39 @@ struct SessionEngineRoundTests {
         #expect(second.after { second.finger(.turnLeft) } == " > question")  // still only once
     }
 
+    /// The card the user came from was deleted before Continue. The mark on this card is enough.
+    @Test func aCorrectionCountsWhenTheNextCardIsGone() {
+        let cards = Bench.cards(.trueFalse, .thisOrThat, .trueFalse)
+        var broken = cards
+        broken[1].wrong = []
+        for left in [[cards[0], cards[2]], broken] {
+            let first = Bench()
+            first.engine.start(Bench.request(cards))
+            first.engine.tapAnswer(1)
+            first.clock.advance(1.1)
+            first.finger(.turnLeft)
+            let second = again(first, left)
+            second.engine.tapAnswer(0)
+            #expect(second.keeper.events == ["started", "right corrected"])
+            #expect(second.last.answers.map(\.result) == [.right])
+        }
+    }
+
+    /// A correction is left open, the user flips on, answers, and flips back: that is flipping, no correction any more.
+    @Test func flippingOnEndsACorrection() {
+        let cards = Bench.cards(.trueFalse, .trueFalse, .trueFalse)
+        let first = Bench()
+        first.engine.start(Bench.request(cards))
+        first.engine.tapAnswer(1)
+        first.clock.advance(1.1)
+        first.finger(.turnLeft)
+        let second = again(first, cards, position: 1)
+        second.engine.tapAnswer(0)
+        let third = again(second, cards, position: 0)
+        third.engine.tapAnswer(0)
+        #expect(third.keeper.events == ["started", "moved"] && third.last.answers.map(\.result) == [.wrong, .right])
+    }
+
     /// The marks of an old correction must not make a flipped back card look like one that is being corrected.
     @Test(arguments: [0, 1, 2])
     func flippingBackAfterCorrectionsKeepsThem(position: Int) {
@@ -405,7 +438,6 @@ struct SessionEngineRoundTests {
         for (request, picker) in [
             (Bench.request(cards, place: full), FakePicker() as any CardPicking),
             (Bench.request(cards, place: full), CardPicker()),
-            (Bench.request([], place: full), CardPicker()),  // its cards are gone
         ] {
             let bench = Bench(picker: picker)
             bench.engine.start(request)
@@ -414,12 +446,29 @@ struct SessionEngineRoundTests {
         }
     }
 
+    /// Its cards are gone, cannot be asked, or are flashcards, and nothing was answered: no round, and no streak day for it.
+    @Test func aPlaceWithNothingToAskAndNoAnswersDoesNotStart() {
+        let cards = Bench.cards(.thisOrThat, .flashcard)
+        var broken = cards
+        broken[0].wrong = []
+        let answered = place(cards, position: 1, answers: [answer(cards[0], .right)])
+        for (request, picker) in [
+            (Bench.request(broken, place: place(cards, position: 0, answers: [])), FakePicker() as any CardPicking),
+            (Bench.request(broken, place: place(cards, position: 0, answers: [])), CardPicker()),
+            (Bench.request([], place: answered), CardPicker()),  // the answers of deleted cards go too
+        ] {
+            let bench = Bench(picker: picker)
+            #expect(bench.after { bench.engine.start(request) } == " > idle")
+            #expect(bench.keeper.events == [] && bench.state.name == "" && bench.clock.running == 0)
+        }
+    }
+
     @Test(arguments: [-3, 99])
     func aBrokenPositionDoesNotCrash(position: Int) {
         let cards = Bench.cards(.trueFalse)
         let bench = Bench()
         bench.engine.start(Bench.request(cards, place: place(cards, position: position, answers: [])))
-        #expect(bench.state.phase == (position < 0 ? .question : .finished))
+        #expect(bench.state.phase == (position < 0 ? .question : .idle))
     }
 
     @Test func leavingHandsOverThePlace() {

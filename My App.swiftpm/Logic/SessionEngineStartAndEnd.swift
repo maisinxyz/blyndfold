@@ -56,6 +56,11 @@ extension SessionEngine {
                                      optionCount: request.optionCount)
             round = SessionRound(set: request.set, kind: request.kind, cards: request.cards, difficulty: difficulty, queue: queue)
         }
+        if let round, round.isOver, round.answers.isEmpty {  // a place whose cards are gone or cannot be asked
+            self.round = nil
+            state = SessionState()
+            return
+        }
         save(.started)
         showProgress()
         if round?.isOver == true { finishRound() }  // a place with nothing left

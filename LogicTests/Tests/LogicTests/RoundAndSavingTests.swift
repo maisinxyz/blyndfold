@@ -218,6 +218,28 @@ struct RoundAndSavingTests {
         #expect(wrong.allSatisfy { isClose(again.store.progress.cards[$0]?.difficulty, 0.6) })
     }
 
+    /// Every card that was left lost its second answer, or is a flashcard: no Continue, no finished round, no streak day.
+    @Test(arguments: [0, 2])
+    func theRestOfAnOpenRoundCannotBeAsked(answered: Int) throws {
+        let app = open()
+        app.store.sets[0].cards[2].kind = .thisOrThat
+        app.store.sets[0].cards[2].wrong = ["false"]
+        app.store.sets[0].cards[3].kind = .flashcard
+        try app.start(app.keeper.newRound(of: small.id))
+        (0..<answered).forEach { _ in app.tap(false) }
+        app.engine.exit()
+        for index in answered..<3 {
+            app.store.sets[0].cards[index].kind = .thisOrThat
+            app.store.sets[0].cards[index].wrong = []
+        }
+        #expect(app.keeper.continueRound(of: small.id) == nil)
+        try app.start(app.keeper.newRound(of: small.id))
+        #expect(app.store.history.finished.isEmpty)
+        #expect(app.engine.state.missedCount == answered && app.engine.state.phase == (answered == 0 ? .idle : .askingScope))
+        app.engine.chooseScope(onlyMissed: false)
+        #expect(missed(app.store) == Set(small.cards.prefix(answered).map(\.id)))
+    }
+
     /// The last card was deleted, so nothing is left to continue. The answers before it still count.
     @Test func theRestOfAnOpenRoundWasDeleted() throws {
         let app = open(), ids = small.cards.map(\.id)

@@ -56,7 +56,7 @@ struct SessionRound {
         queue = picker.afterAnswer(result, at: position, in: queue, difficulty: difficulty)
         forgetOldMarks()
         position += 1
-        let old = answers.firstIndex { $0.card == turn.card }
+        let old = firstTry(of: turn)
         guard !turn.isPractice, old == nil || corrects else { return nil }
         let record = AnswerRecord(card: turn.card, result: result, seconds: seconds, peeled: false, corrected: old != nil, mode: mode)
         if let old { answers[old] = record } else { answers.append(record) }
@@ -76,16 +76,18 @@ struct SessionRound {
     var canGoBack: Bool {
         guard position > 0, !turn.usedPrevious else { return false }
         let before = queue[position - 1]
-        return before.isPractice || answers.contains { $0.card == before.card }
+        return before.isPractice || firstTry(of: before) != nil
     }
-    /// Previous question marks the card it goes to and the one after it. Both are saved, so this also holds after the app closed.
-    private var isCorrecting: Bool {
-        turn.usedPrevious && position + 1 < queue.count && queue[position + 1].usedPrevious
-    }
-    /// After an answer only the next card keeps its mark: it used up its Previous question. So two marks in a row always
-    /// mean a correction that is going on, also when the user flips back to these cards later.
+    private func firstTry(of turn: QueuedCard) -> Int? { answers.firstIndex { $0.card == turn.card } }
+    /// A marked card that already has an answer. The mark is saved, so this also holds after the app closed.
+    private var isCorrecting: Bool { turn.usedPrevious && firstTry(of: turn) != nil }
+    /// After an answer only the next turn keeps its mark: it used up its Previous question. Not if that is a card with an answer,
+    /// met again after flipping back, because then it would look like a correction. It can use Previous question once more. [P]
     private mutating func forgetOldMarks() {
-        for index in queue.indices where index == position || index > position + 1 { queue[index].usedPrevious = false }
+        for index in queue.indices {
+            let keeps = index == position + 1 && (queue[index].isPractice || firstTry(of: queue[index]) == nil)
+            if !keeps { queue[index].usedPrevious = false }
+        }
     }
     mutating func goBack() {
         queue[position].usedPrevious = true

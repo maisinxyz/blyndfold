@@ -23,8 +23,8 @@ extension SessionKeeper {
     /// Continue: the newest place of the set. The place can hold cards that are gone, so the card picker must repair it.
     func continueRound(of set: UUID) -> RoundRequest? {
         guard let set = store.sets.first(where: { $0.id == set }) else { return nil }
-        let cards = Set(set.cards.map(\.id))
-        // A place whose new cards still to come are all deleted is finished: nothing is left to ask.
+        let cards = Set(set.cards.filter(SessionRound.canBeAsked).map(\.id))
+        // A place whose new cards still to come are all deleted or cannot be asked is finished.
         guard let place = store.progress.places.last(where: { place in
             place.set == set.id && place.queue.enumerated().contains { index, queued in
                 index >= place.position && !queued.isPractice && cards.contains(queued.card)

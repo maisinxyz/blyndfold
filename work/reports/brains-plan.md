@@ -1,5 +1,7 @@
 # Plan for task 16 (lead)
 
+**This was the plan at the start. Some rules changed after the check and review (missed cards, picked rounds, flipping back, `afterAnswer`). `brains-report.md` says what was built.**
+
 How the parts fit, so coders can work at the same time. The specs win over this file. Choices here that no spec gives are [P].
 
 ## Who writes what
