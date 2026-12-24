@@ -24,3 +24,4 @@ What Vince decided and why, in his words. The lead adds them to the right spec a
 | 2026-12-23 | Starter questions: fix the 3 with a second possible answer, make the 3 unclear ones clear, improve the 11 others. The appendix of engineering-spec changes with them (task 14) | "fix the wrong answers, fix the unclear ones by wording differntly ... and try to make the 11 that are just okay into better" |
 | 2026-12-23 | Physics 5 stays "Ohm, volt, ampere, watt", without "the" | "that should be okay without adding the before the unit" |
 | 2026-12-23 | Module 2, reading movements: tested on the iPhone 13 and passed by Vince | "module 2 passed." |
+| 2026-12-23 | The app is named Blyndfold (not all capitals), with the sleep mask icon from the UI kit and the category Education, set by Vince in Xcode | "it should be Blyndfold not all caps. the icon is good to" |

@@ -26,3 +26,4 @@ What AI did in each step, for the Swift Student Challenge disclosure.
 - 2026-12-23, lead: module 2 stopped at Vince's request with checks (d) to (g) open. Module 3 finished in the cloud: 67 tests pass on Linux, the list screen is not built yet. `work/handoff.md` says how to go on.
 - 2026-12-23, module 2 last checks (checker agent): (d) to (g) PASS on version 2. Module 3 (coder, reviewer): list connected (task 13), 18 questions reworded (task 14), no findings that must change.
 - 2026-12-23, module 2 committed after Vince passed it on the iPhone 13. The drag test tool `work/ui-tests` comes with it.
+- 2026-12-23, name and icon set by Vince in Xcode. The build scheme is now `Blyndfold` (CLAUDE.md, `work/ui-tests/run.sh`). Builds. One Xcode note to look at: "Skipping duplicate build file" for Assets.xcassets.

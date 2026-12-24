@@ -9,7 +9,7 @@ Models follow difficulty (engineering-spec 8.2): coder and reviewer on Opus, che
 The lead decides small details and [P] items itself and logs them in `work/ai-log.md`. It asks Vince before changing anything [S] or an approved picture, adding or dropping a feature, or building "Open, no default".
 
 ## Building
-Xcode 27 is at /Applications/Xcode.app but not selected: prefix every `xcodebuild`, `xcrun` and `simctl` with `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer`. Scheme `My App`, open from `My App.swiftpm`. Logic tests: `swift test` in `LogicTests/`. This Mac has 8 GB: only one Simulator booted at a time, across all agents.
+Xcode 27 is at /Applications/Xcode.app but not selected: prefix every `xcodebuild`, `xcrun` and `simctl` with `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer`. Scheme `Blyndfold`, open from `My App.swiftpm`. Logic tests: `swift test` in `LogicTests/`. This Mac has 8 GB: only one Simulator booted at a time, across all agents.
 
 ## Marks
 - **[S]** settled: build it, never change it without Vince's yes.

@@ -8,13 +8,13 @@ import PackageDescription
 import AppleProductTypes
 
 let package = Package(
-    name: "My App",
+    name: "Blyndfold",
     platforms: [
         .iOS("26.0")
     ],
     products: [
         .iOSApplication(
-            name: "My App",
+            name: "Blyndfold",
             targets: ["AppModule"],
             bundleIdentifier: "maisinxyz.blyndfold",
             teamIdentifier: "QWX5D58N86",
@@ -32,6 +32,7 @@ let package = Package(
                 .landscapeLeft(.when(deviceFamilies: [.pad])),
                 .portraitUpsideDown(.when(deviceFamilies: [.pad]))
             ],
+            appCategory: .education,
             additionalInfoPlistContentFilePath: "App/Info.plist"
         )
     ],

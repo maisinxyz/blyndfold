@@ -25,7 +25,7 @@ fail() { echo "FAIL $1 (log: $2)"; grep -E "error:" "$2" | head -10; exit 1; }
 # Build a copy, so nothing is written into the app folder and edits during the run do not matter.
 cp -R "$app" "$tmp/app.swiftpm" || exit 1
 cp -R "$here/DragUITests" "$here/DragUITests.xcodeproj" "$tmp/"
-(cd "$tmp/app.swiftpm" && xcodebuild -scheme "My App" -destination "platform=iOS Simulator,id=$id" \
+(cd "$tmp/app.swiftpm" && xcodebuild -scheme "Blyndfold" -destination "platform=iOS Simulator,id=$id" \
     -derivedDataPath "$tmp/dd" build) > "$out/build.log" 2>&1 || fail "app build" "$out/build.log"
 
 built=$(echo "$tmp"/dd/Build/Products/Debug-iphonesimulator/*.app)
