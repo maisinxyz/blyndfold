@@ -2,16 +2,16 @@ import XCTest
 
 /// One test per drag. Add yours here; `Drag` does the launching, screenshots and checks.
 final class DragTests: Drag {
-    // Held for 3 s. The app starts in multiple choice.
+    // Held for 3 s. Every test starts at a multiple choice question.
     func testTurnDown() { drag(.down, reads: ["Repeat"], dx: 0, dy: 120) }
     func testTurnUp() { drag(.up, reads: [], dx: 0, dy: -120) }
     func testTurnLeft() { drag(.left, reads: ["Previous"], dx: -120, dy: 0) }
     func testTurnRight() { drag(.right, reads: ["Next"], dx: 120, dy: 0) }
-    func testLeanLeft() { choose("This or that"); drag(.leanLeft, reads: ["Lean left"], dx: -120, dy: 0) }
-    func testLeanRight() { choose("This or that"); drag(.leanRight, reads: ["Lean right"], dx: 120, dy: 0) }
-    func testLeanDown() { choose("This or that"); drag(.down, reads: ["Repeat"], dx: 0, dy: 120) }
-    func testTrueFalseHeldLeft() { choose("True or false"); drag(.left, reads: ["Previous"], dx: -120, dy: 0) }
-    func testTrueFalseHeldRight() { choose("True or false"); drag(.right, reads: [], dx: 120, dy: 0) }
+    func testLeanLeft() { choose("thisOrThat"); drag(.leanLeft, reads: ["Lean left"], dx: -120, dy: 0) }
+    func testLeanRight() { choose("thisOrThat"); drag(.leanRight, reads: ["Lean right"], dx: 120, dy: 0) }
+    func testLeanDown() { choose("thisOrThat"); drag(.down, reads: ["Repeat"], dx: 0, dy: 120) }
+    func testTrueFalseHeldLeft() { choose("trueFalse"); drag(.left, reads: ["Previous"], dx: -120, dy: 0) }
+    func testTrueFalseHeldRight() { choose("trueFalse"); drag(.right, reads: [], dx: 120, dy: 0) }
 
     // Let go after 0.35 s, before a hold can count.
     func testQuickDown() { quick(reads: ["Yes"], dx: 0, dy: 120) }
@@ -28,17 +28,18 @@ final class DragTests: Drag {
     }
     func testQuickRight() { quick(reads: ["Next"], dx: 120, dy: 0) }
     func testQuickLeft() { quick(reads: ["Previous"], dx: -120, dy: 0) }
-    func testQuickLean() { choose("This or that"); quick(reads: ["Lean right"], dx: 120, dy: 0) }
-    func testQuickDownThisOrThat() { choose("This or that"); quick(reads: [], dx: 0, dy: 120) }
-    func testTrueFalseQuickDown() { choose("True or false"); quick(reads: ["Yes"], dx: 0, dy: 120) }
-    func testTrueFalseOneSide() { choose("True or false"); quick(reads: [], dx: -120, dy: 0) }
+    func testQuickLean() { choose("thisOrThat"); quick(reads: ["Lean right"], dx: 120, dy: 0) }
+    func testQuickDownThisOrThat() { choose("thisOrThat"); quick(reads: [], dx: 0, dy: 120) }
+    func testTrueFalseQuickDown() { choose("trueFalse"); quick(reads: ["Yes"], dx: 0, dy: 120) }
+    func testTrueFalseOneSide() { choose("trueFalse"); quick(reads: [], dx: -120, dy: 0) }
     func testTrueFalseShake() {
-        choose("True or false")
+        choose("trueFalse")
         quick(reads: ["No"], dx: -100, dy: 0, thenBy: CGVector(dx: 100, dy: 0))
     }
 
     func testLargestDiagonal() {
-        let held = drag(.right, reads: ["Next"], from: (0.05, 0.05), dx: 340, dy: 400)
+        // Further down is off the screen, because the head is at the bottom.
+        let held = drag(.right, reads: ["Next"], from: (0.05, 0.05), dx: 255, dy: 300)
         // Right is checked by the pose; "down" by the top of the head sitting lower.
         XCTAssertGreaterThanOrEqual(picture(held).drop(from: picture(rest)), HeadPicture.dropForDown, "Did not look down")
     }
@@ -85,10 +86,11 @@ final class DragTests: Drag {
     }
 
     // Turned far, so the hold has already answered when Control Centre comes. Letting go must not answer again.
+    // The picture is taken before that, because leaving the app pauses the session and covers the head.
     func testControlCentreMidDrag() {
         startReading()
-        let held = dragUnderControlCentre(dx: 120, dy: 0, pictureAt: 3)
-        check(held, shows: .right)  // still turned behind the blur, so the head did move
+        let held = dragUnderControlCentre(dx: 120, dy: 0, pictureAt: 0.9)
+        check(held, shows: .right)
         closeControlCentre()
         checkRest()
         checkReads(["Next"])
@@ -97,7 +99,7 @@ final class DragTests: Drag {
     // Left and right, then the finger stays on one side: after both sides no hold counts, so only letting go could answer.
     // iOS takes the touch: no answer.
     func testCancelledShake() {
-        choose("True or false")
+        choose("trueFalse")
         startReading()
         let held = dragUnderControlCentre(dx: -100, dy: 0, thenBy: CGVector(dx: 100, dy: 0), pictureAt: 0.9)  // before Control Centre comes
         check(held, shows: .right)
@@ -108,7 +110,7 @@ final class DragTests: Drag {
 
     // The same drag without Control Centre does answer, or the test above would prove nothing.
     func testShakeHeldOnOneSide() {
-        choose("True or false")
+        choose("trueFalse")
         startReading()
         play([Finger(from: point(0.45, 0.39).screenPoint, dx: -100, dy: 0, start: 0, move: 0.3, lift: 4, thenBy: CGVector(dx: 100, dy: 0))])
         checkRest()
@@ -137,5 +139,6 @@ final class DragTests: Drag {
         play([Finger(from: bottom, dx: 0, dy: -600, start: 0, move: 0.15, lift: 0.15)])
         RunLoop.main.run(until: Date() + 1)
         XCTAssertFalse(controlCentre.exists, "Control Centre did not close")
+        app.buttons["Keep going"].tap()  // fails when leaving did not pause
     }
 }

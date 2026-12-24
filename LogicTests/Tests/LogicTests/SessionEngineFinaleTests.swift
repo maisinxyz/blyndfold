@@ -47,6 +47,12 @@ struct SessionEngineFinaleTests {
         #expect(bench.after { bench.clock.advance(0.1) } == "setFinished > finished")
     }
 
+    @Test func skippingTheFinaleStopsItsSound() {
+        let bench = bench(inARow: 5)
+        #expect(bench.after { bench.engine.skip() } == "say Q6 > question")
+        #expect(bench.sounds.calls.last == "stop")
+    }
+
     @Test func aPauseInTheFinale() {
         let bench = bench(inARow: 5)
         bench.clock.advance(2)

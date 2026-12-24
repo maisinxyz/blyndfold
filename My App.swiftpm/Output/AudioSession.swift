@@ -21,21 +21,39 @@ enum AudioSession {
         }
     }
 
-    /// Every moment iOS takes the sound away. What was playing stops for good and never comes back by itself:
+    /// Without headphones there are no ears, so the voice says "left" and "right". iOS cannot tell a Bluetooth speaker from headphones.
+    static var hasHeadphones: Bool {
+        let headphones: Set<AVAudioSession.Port> = [.headphones, .bluetoothA2DP, .bluetoothLE, .bluetoothHFP, .usbAudio]
+        return AVAudioSession.sharedInstance().currentRoute.outputs.contains { headphones.contains($0.portType) }
+    }
+
+    /// The sound goes another way now, such as to headphones that were just connected.
+    static var routeChanges: AnyPublisher<Void, Never> {
+        NotificationCenter.default.publisher(for: AVAudioSession.routeChangeNotification)
+            .map { _ in }
+            .receive(on: DispatchQueue.main)
+            .eraseToAnyPublisher()
+    }
+
+    /// For the voice and the sounds, which do the same whatever the cause is.
+    static var losses: AnyPublisher<Void, Never> { causes.map { _ in }.eraseToAnyPublisher() }
+
+    /// Every moment iOS takes the sound away, and why. What was playing stops for good and never comes back by itself:
     /// only the user resumes (engineering-spec 3.5). The next play starts everything again.
-    static var losses: AnyPublisher<Void, Never> {
+    static var causes: AnyPublisher<PauseCause, Never> {
         let center = NotificationCenter.default
         // A call, Siri or an alarm, or another app starts to play.
         let interrupted = center.publisher(for: AVAudioSession.interruptionNotification)
             .filter { $0.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt == AVAudioSession.InterruptionType.began.rawValue }
+            .map { _ in PauseCause.interruption }
         // The headphones are gone: the voice never jumps to the speaker.
         let unplugged = center.publisher(for: AVAudioSession.routeChangeNotification)
             .filter { $0.userInfo?[AVAudioSessionRouteChangeReasonKey] as? UInt == AVAudioSession.RouteChangeReason.oldDeviceUnavailable.rawValue }
+            .map { _ in PauseCause.headphonesLost }
         // iOS restarted its sound system. Everything made before is dead.
-        let reset = center.publisher(for: AVAudioSession.mediaServicesWereResetNotification)
-        let left = center.publisher(for: UIApplication.didEnterBackgroundNotification)
+        let reset = center.publisher(for: AVAudioSession.mediaServicesWereResetNotification).map { _ in PauseCause.interruption }
+        let left = center.publisher(for: UIApplication.didEnterBackgroundNotification).map { _ in PauseCause.leftApp }
         return Publishers.Merge4(interrupted, unplugged, reset, left)
-            .map { _ in }
             .receive(on: DispatchQueue.main)
             .eraseToAnyPublisher()
     }

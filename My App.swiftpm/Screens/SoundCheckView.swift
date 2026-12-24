@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// A button for every sound, the voice and the vibration, so they can be heard and felt.
-/// shortcut: stands in until the session plays them, remove in module 5.
+/// shortcut: a page to test module 4, remove when Vince has passed that module.
 struct SoundCheckView: View {
     @State private var sounds = SoundPlayer()
     @State private var speaker = Speaker()

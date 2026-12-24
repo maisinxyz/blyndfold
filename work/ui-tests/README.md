@@ -11,7 +11,8 @@ Output: `<test>-held.png`, `<test>-after.png`, `build.log`, `test.log`.
 A test passes if the held picture points the way of the drag, 2 s after release the head is back, and the words above
 the head showed exactly the expected labels.
 `Direction.swift` tells the ways apart; `prove.sh <output folder>` rechecks a run's pictures, right and swapped.
-It finds controls by label (`Head`, and the three card types on the switch) and the words by their identifier,
+It plays the Biology set: `choose("trueFalse")` skips to the next question of that type, which it knows by the identifier of
+the hint under the answers. It finds the head by its label and the words by their identifier,
 `Movement,Next,Next`: every label so far, so none is missed on a slow Mac and the same one twice is seen as two.
 
 ## Add a drag

@@ -19,11 +19,11 @@ final class ManualSource {
     }
 
     /// A finger that is down now counts for nothing until it lifts: the detector sees that the question changed.
-    /// shortcut: a new question id each time, the session engine sends the real one from module 5.
-    func setUp(for kind: CardKind) {
+    /// The engine drops movements with another id than the question it asks.
+    func setUp(for kind: CardKind, question: UUID) {
         sideways = kind.sideways
         detector.counting = kind.counting
-        detector.question = UUID()
+        detector.question = question
     }
 
     /// The finger is down, this far from where it landed. Sent at once, so a flick between two frames is not lost.

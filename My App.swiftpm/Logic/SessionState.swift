@@ -60,6 +60,10 @@ struct SessionState {
         default: []
         }
     }
+    /// If a movement means something now. One for an older question never does.
+    func counts(_ event: GestureEvent) -> Bool {
+        event.question == question && (event.fromTouch ? finger : head).contains(event.gesture)
+    }
     /// A finger cannot turn on this or that, but a head can.
     private var cardMovements: Set<Gesture> { kind == .thisOrThat ? kind.counting.union([.turnLeft]) : kind.counting }
 }

@@ -20,8 +20,7 @@ class Drag: XCTestCase {
         out = URL(fileURLWithPath: try XCTUnwrap(env["OUT"], "OUT \(hint)"))
         app = XCUIApplication(bundleIdentifier: try XCTUnwrap(env["BUNDLE_ID"], "BUNDLE_ID \(hint)"))
         app.launch()
-        XCTAssert(head.waitForExistence(timeout: 30), "No element labelled Head")
-        start()
+        choose("multipleChoice")
         // Where the head is, in pixels, for prove.sh.
         let scale = CGFloat(rest.image.cgImage!.width) / app.frame.width, f = head.frame
         let place = [f.minX, f.minY, f.width, f.height].map { String(Int(($0 * scale).rounded())) }.joined(separator: " ")
@@ -30,9 +29,20 @@ class Drag: XCTestCase {
 
     override func tearDown() { reader?.invalidate() }
 
-    /// Picks a card type on the switch, by its words.
+    /// Goes through the app until a question of this type is asked: skips the others, and starts the next round after the last.
+    /// The place is saved between tests, so each one begins where the one before it stopped.
     func choose(_ kind: String) {
-        app.buttons[kind].tap()
+        let hint = app.staticTexts["Hint " + kind]
+        let first = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Biology'")).firstMatch
+        for _ in 0..<40 {
+            if hint.exists { break }
+            // The first of these that is there. Only the question has Skip, and it stays behind the other pages.
+            let next = [app.buttons["Keep going"], app.buttons["The whole set"], app.buttons["Done"], app.buttons["Skip"], first]
+            guard let button = next.first(where: { $0.exists }) else { _ = first.waitForExistence(timeout: 5); continue }
+            button.tap()
+        }
+        XCTAssert(hint.exists, "No question of type \(kind)")
+        XCTAssert(head.waitForExistence(timeout: 30), "No element labelled Head")
         start()
     }
 

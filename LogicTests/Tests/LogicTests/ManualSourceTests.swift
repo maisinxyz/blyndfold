@@ -16,7 +16,7 @@ struct ManualSourceTests {
     init() {
         source = ManualSource { [clock] in clock.time }
         source.onMovement = { [heard] in heard.events.append($0) }
-        source.setUp(for: .multipleChoice)
+        source.setUp(for: .multipleChoice, question: UUID())
     }
 
     private func frames(_ seconds: Double) {
@@ -50,7 +50,7 @@ struct ManualSourceTests {
     }
 
     @Test func halfAShakeThatWasCancelledIsForgotten() {
-        source.setUp(for: .trueFalse)
+        source.setUp(for: .trueFalse, question: UUID())
         drag(dx: -120); source.cancel()
         drag(dx: 120); letGo()
         #expect(heard.gestures == [])
@@ -60,7 +60,7 @@ struct ManualSourceTests {
         drag(dx: 120)
         #expect(source.angles.yaw > 0 && source.angles.roll == 0)
         source.cancel()
-        source.setUp(for: .thisOrThat)
+        source.setUp(for: .thisOrThat, question: UUID())
         drag(dx: 120)
         #expect(source.angles.yaw == 0 && source.angles.roll > 0)
         letGo()
@@ -91,14 +91,14 @@ struct ManualSourceTests {
         (.multipleChoice, 120, 60, .turnRight), (.thisOrThat, 120, 60, .leanRight),
     ] as [(CardKind, Double, Double, Gesture?)])
     func slantedDrag(kind: CardKind, dx: Double, dy: Double, expected: Gesture?) {
-        source.setUp(for: kind)
+        source.setUp(for: kind, question: UUID())
         thumb((dx, dy)); letGo(); frames(1)
         #expect(heard.gestures == (expected.map { [$0] } ?? []))
     }
 
     @Test(arguments: [CardKind.multipleChoice, .trueFalse, .thisOrThat], [38.0, 100, 250])
     func slantedDownAndHeldIsAlwaysRepeat(kind: CardKind, dy: Double) {
-        source.setUp(for: kind)
+        source.setUp(for: kind, question: UUID())
         thumb((dy * 0.4, dy)); frames(0.6); letGo(); frames(1)
         #expect(heard.gestures == [.headDown])
     }
@@ -121,7 +121,7 @@ struct ManualSourceTests {
 
     /// Moves through these points and lets go.
     private func letGo(after points: [(Double, Double)], kind: CardKind) -> [Gesture] {
-        source.setUp(for: kind)
+        source.setUp(for: kind, question: UUID())
         var from = (0.0, 0.0)
         for to in points { thumb(from: from, to: to); from = to }
         letGo()
@@ -191,9 +191,16 @@ struct ManualSourceTests {
 
     // MARK: The card type
 
+    @Test func aMovementCarriesTheIdOfTheQuestion() {
+        let question = UUID()
+        source.setUp(for: .trueFalse, question: question)
+        drag(dy: 120); letGo()
+        #expect(heard.events.map(\.question) == [question])
+    }
+
     @Test func aNewCardTypeDuringADragForgetsThatFinger() {
         thumb((0, 120))
-        source.setUp(for: .trueFalse)
+        source.setUp(for: .trueFalse, question: UUID())
         frames(1); thumb((-120, 0)); frames(1); letGo()
         #expect(heard.gestures == [])
         thumb((0, 120)); letGo()
@@ -202,7 +209,7 @@ struct ManualSourceTests {
 
     @Test func eachSetUpIsANewQuestion() {
         for _ in 0..<2 { thumb((0, 120)); letGo() }
-        source.setUp(for: .multipleChoice)
+        source.setUp(for: .multipleChoice, question: UUID())
         thumb((0, 120)); letGo()
         let questions = heard.events.map(\.question)
         #expect(questions.count == 3 && questions[0] == questions[1] && questions[1] != questions[2])
@@ -213,7 +220,7 @@ struct ManualSourceTests {
         settings.turnLimit = 0.1
         let source = ManualSource(settings: settings) { [clock] in clock.time }
         source.onMovement = { [heard] in heard.events.append($0) }
-        source.setUp(for: .multipleChoice)
+        source.setUp(for: .multipleChoice, question: UUID())
         source.drag(dx: 20, dy: 0, headWidth: 360, at: clock.time); source.cancel()
         source.drag(dx: 20, dy: 0, headWidth: 360, at: clock.time); source.letGo(at: clock.time)
         #expect(heard.gestures == [.turnRight])

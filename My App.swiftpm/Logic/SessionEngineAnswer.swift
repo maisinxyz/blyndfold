@@ -5,8 +5,7 @@ extension SessionEngine {
     // MARK: Movements
 
     func read(_ event: GestureEvent) {
-        guard event.question == state.question,
-              (event.fromTouch ? state.finger : state.head).contains(event.gesture) else { return }
+        guard state.counts(event) else { return }
         switch state.phase {
         case .askingScope: beginAfterScope(onlyMissed: event.gesture == .nod)
         case .confirming: confirmed(event.gesture == .nod)
@@ -112,7 +111,9 @@ extension SessionEngine {
             state.toConfirm = nil
             record(.skipped, seconds: seconds(until: clock.now))
             nextCard()
-        case .feedback: nextCard()  // it was answered already
+        case .feedback:  // it was answered already
+            sounds.stop()  // or the finale would play on under the next question
+            nextCard()
         default: break
         }
     }
