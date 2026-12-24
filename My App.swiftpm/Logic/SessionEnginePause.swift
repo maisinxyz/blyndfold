@@ -1,0 +1,65 @@
+import Foundation
+
+/// Stopping and going on (engineering-spec 3.5).
+extension SessionEngine {
+    /// The one way to pause, for every cause.
+    func stopFor(_ cause: PauseCause) {
+        switch state.phase {
+        case .idle: return
+        case .finished:  // nothing to pause, but the voice may not talk on
+            endPocketOffer()
+            return sounds.stop()
+        case .paused:  // stopped already. Now it is known why the voice was cut
+            if state.pauseCause == .voiceCut, cause != .back { state.pauseCause = cause }
+            if cause == .leftApp { sounds.stop() }
+            return
+        case .permissionBox:
+            if cause == .leftApp { return }  // the box makes it look like that
+        default: goesOnWith = state.phase
+        }
+        stopAll()
+        state.phase = .paused
+        state.toConfirm = nil
+        state.pauseCause = cause
+        state.showsExitCard = cause == .back
+        if !isSavedAsFinished { save(.paused) }
+        // Silent when the voice was cut: the headphones may be gone, and nothing may jump to the speaker.
+        if cause != .leftApp, cause != .voiceCut { sounds.play(.pause) }
+    }
+
+    func goOn() {
+        guard state.phase == .paused else { return }
+        state.pauseCause = nil
+        state.showsExitCard = false
+        sounds.play(.playAgain)
+        continueSession()
+    }
+
+    // MARK: A permission box of iOS
+
+    func waitForBox() {
+        guard ![.idle, .paused, .finished, .permissionBox].contains(state.phase) else { return }
+        goesOnWith = state.phase
+        stopAll()
+        state.phase = .permissionBox
+        state.toConfirm = nil
+    }
+    func boxClosed() {
+        if state.phase == .permissionBox { continueSession() }
+    }
+
+    // MARK: Both
+
+    private func stopAll() {
+        hush()
+        sounds.stop()
+        vibration.stop()
+        round?.time.stop(at: clock.now)
+    }
+
+    /// The same card from the start. After feedback the next one, because the position already moved on.
+    private func continueSession() {
+        silences = 0
+        if goesOnWith == .askingScope { askScope() } else { nextCard() }
+    }
+}
