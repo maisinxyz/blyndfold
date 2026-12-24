@@ -26,3 +26,12 @@ The words above the head say what the app read. Drag the way you naturally would
 - [ ] Open Control Centre, or get a call, in the middle of a drag: no answer.
 - [ ] VoiceOver on: double tap and hold the head, then drag. It speaks the label.
 - [ ] The head still feels as smooth as in module 1.
+
+## Module 3, on the iPhone 13: passed as a whole by Vince, 2026-12-24
+Vince did not report the points one by one, so the boxes stay open.
+- [ ] The Home Screen shows Blyndfold with the sleep mask icon.
+- [ ] "Read the questions" opens the list. Done closes it, and so does swiping down.
+- [ ] Read the 75 questions: right, clear, and at the right level.
+- [ ] With the list open, nothing you do changes the words above the head.
+- [ ] In airplane mode, closed and opened again: the questions are still there.
+- [ ] The head still answers as in module 2, also a held nod: Repeat.

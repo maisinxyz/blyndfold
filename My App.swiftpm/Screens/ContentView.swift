@@ -16,6 +16,7 @@ struct ContentView: View {
     @State private var read: GestureEvent?  // the movement whose label shows now
     @State private var history = ""         // every label so far, for the drag tests
     @State private var showsSounds = false
+    @State private var showsQuestions = false
     private let words = HeadWordsSettings()
     @ScaledMetric(relativeTo: .title3) private var size = HeadWordsSettings().size  // grows with the text size
 
@@ -39,26 +40,49 @@ struct ContentView: View {
             .pickerStyle(.segmented)
             .frame(maxWidth: 360)
             .accessibilityLabel("Card type")
-            .overlay(alignment: .bottom) {  // an overlay takes no room, so nothing above it moves
-                // shortcut: opens the page to hear and feel module 4, remove in module 5.
-                Button { showsSounds = true } label: {
-                    Text("Sounds and voice")
-                        .foregroundStyle(.white)
-                        .lineLimit(1)
-                        .minimumScaleFactor(words.smallest)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .frame(minHeight: 44)  // the whole height can be tapped
-                        .contentShape(Rectangle())
-                }
-                .alignmentGuide(.bottom) { $0[.top] - 12 }  // just under the switch
-            }
         }
         .padding(.horizontal, 20)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .overlay(alignment: .top) {  // at the top: with very large text there is no room between the switch and the other button
+            // shortcut: opens the page to hear and feel module 4, remove in module 5.
+            Button { showsSounds = true } label: {
+                Text("Sounds and voice")
+                    .foregroundStyle(.white)
+                    .lineLimit(1)
+                    .minimumScaleFactor(words.smallest)
+                    .frame(minHeight: 44)  // the whole height can be tapped
+                    .contentShape(Rectangle())
+            }
+            .padding(.horizontal)
+        }
+        .overlay(alignment: .bottom) {  // an overlay takes no space, so the head stays where it is
+            // shortcut: a stand-in to read the starter cards, remove in module 5.
+            Button("Read the questions") { showsQuestions = true }
+                .buttonStyle(.bordered)
+                .controlSize(.large)
+                .tint(.white)
+                .lineLimit(1)  // very large text shrinks instead of growing up into the card types
+                .minimumScaleFactor(words.smallest)
+                .padding()
+        }
         .background(Color(red: 10 / 255, green: 10 / 255, blue: 11 / 255))  // Background #0A0A0B (ui-spec 3.1)
         .preferredColorScheme(.dark)  // dark only (D-89)
         .sheet(isPresented: $showsSounds) { SoundCheckView() }
+        .sheet(isPresented: $showsQuestions) {
+            NavigationStack {
+                CardListView()
+                    .navigationTitle("Questions")
+                    .navigationBarTitleDisplayMode(.inline)
+                    .toolbar {
+                        ToolbarItem(placement: .confirmationAction) {
+                            Button("Done") { showsQuestions = false }
+                        }
+                    }
+            }
+        }
         .onChange(of: kind, initial: true) { source.setUp(for: kind) }
+        // The sheet stops new touches, but a finger already on the head keeps its touch. This makes it count for nothing.
+        .onChange(of: [showsQuestions, showsSounds]) { source.setUp(for: kind) }
         .onAppear {
             // Holds the two values, not the view: the view holds the source, so they would keep each other in memory.
             source.onMovement = { [read = $read, history = $history] event in

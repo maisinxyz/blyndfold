@@ -494,7 +494,7 @@ struct AppState: Codable { var warmUpDone, walkthroughDone, bannerShown: Bool; v
 **One card of each type**
 
 ```json
-{ "id": "B1000000-0000-0000-0000-000000000003", "kind": "multipleChoice", "prompt": "Which part of the cell makes most of its energy?", "answer": "Mitochondria", "wrong": ["Nucleus", "Ribosome", "Cell wall"] }
+{ "id": "B1000000-0000-0000-0000-000000000003", "kind": "multipleChoice", "prompt": "Which part of a cell releases most of the energy from food?", "answer": "Mitochondria", "wrong": ["Nucleus", "Ribosome", "Cell wall"] }
 { "id": "B1000000-0000-0000-0000-000000000004", "kind": "trueFalse", "prompt": "Arteries carry blood toward the heart.", "answer": "false", "wrong": [] }
 { "id": "B1000000-0000-0000-0000-000000000001", "kind": "thisOrThat", "prompt": "Which is usually bigger?", "answer": "A bacterium", "wrong": ["A virus"] }
 { "id": "B1000000-0000-0000-0000-000000000016", "kind": "flashcard", "prompt": "Osmosis", "answer": "Water moving through a membrane", "wrong": [] }
@@ -973,37 +973,37 @@ First draft by Claude. Vince has not read them yet. The right answer comes first
 
 ### Biology
 1. **This or that:** Which is usually bigger? *A bacterium*, a virus
-2. **True or false:** An adult human has 206 bones. *True*
-3. **Multiple choice:** Which part of the cell makes most of its energy? *Mitochondria*, nucleus, ribosome, cell wall
+2. **True or false:** An adult human usually has 206 bones. *True*
+3. **Multiple choice:** Which part of a cell releases most of the energy from food? *Mitochondria*, nucleus, ribosome, cell wall
 4. **True or false:** Arteries carry blood toward the heart. *False*
 5. **Multiple choice:** Which gas do plants take in for photosynthesis? *Carbon dioxide*, oxygen, nitrogen, hydrogen
 6. **This or that:** Which blood cells fight infection? *White*, red
 7. **True or false:** Spiders are insects. *False*
 8. **Multiple choice:** What is the largest organ of the human body? *Skin*, liver, brain, lungs
-9. **This or that:** Which makes its food from sunlight? *A plant*, a mushroom
+9. **This or that:** Which uses sunlight to make its food? *A plant*, a mushroom
 10. **True or false:** Red blood cells carry oxygen. *True*
-11. **Multiple choice:** How many chromosomes are in most human cells? *46*, 23, 44, 48
-12. **This or that:** Which carries your genes? *DNA*, fat
-13. **Multiple choice:** Which of these animals is warm-blooded? *A bird*, a fish, a frog, a snake
-14. **True or false:** Plants breathe out only at night. *False*
+11. **Multiple choice:** How many chromosomes are in a typical human body cell? *46*, 23, 44, 48
+12. **This or that:** Which carries your genetic information? *DNA*, fat
+13. **Multiple choice:** Which group of animals is warm-blooded? *Birds*, fish, frogs, snakes
+14. **True or false:** Plants release energy from their food only at night. *False*
 15. **Multiple choice:** Which organ pumps blood? *Heart*, kidney, stomach, lung
 
 ### Chemistry
 1. **True or false:** Water is made of hydrogen and oxygen. *True*
 2. **Multiple choice:** What is the lightest element? *Hydrogen*, helium, lithium, oxygen
-3. **This or that:** Which is an acid? *Lemon juice*, soap
+3. **This or that:** Which is acidic? *Lemon juice*, soap
 4. **True or false:** Electrons have a positive charge. *False*
 5. **Multiple choice:** Which gas makes up most of the air? *Nitrogen*, oxygen, carbon dioxide, argon
 6. **This or that:** Which is a metal? *Iron*, sulfur
-7. **True or false:** A pH below 7 is acidic. *True*
-8. **Multiple choice:** Which metal is liquid at room temperature? *Mercury*, lead, tin, zinc
+7. **True or false:** At room temperature, a pH below 7 is acidic. *True*
+8. **Multiple choice:** Which metal is liquid at room temperature? *Mercury*, copper, tin, zinc
 9. **This or that:** What is table salt? *Sodium chloride*, calcium carbonate
-10. **True or false:** The symbol for gold is G O. *False*
-11. **Multiple choice:** What is the number of protons in an atom called? *Atomic number*, mass number, isotope number, charge number
+10. **True or false:** The symbol for gold is spelled G, O. *False*
+11. **Multiple choice:** What is the number of protons in an atom called? *Atomic number*, mass number, neutron number, isotope number
 12. **This or that:** What charge does a proton have? *Positive*, negative
-13. **Multiple choice:** Which of these is water as a gas? *Steam*, ice, snow, frost
+13. **Multiple choice:** What forms when water boils? *Steam*, ice, snow, frost
 14. **True or false:** Helium is a noble gas. *True*
-15. **Multiple choice:** What is the symbol for sodium? *N A*, S, S O, S D
+15. **Multiple choice:** Which element has a symbol spelled N, A? *Sodium*, nitrogen, nickel, neon
 
 ### Physics
 1. **True or false:** Light travels faster than sound. *True*
@@ -1015,12 +1015,12 @@ First draft by Claude. Vince has not read them yet. The right answer comes first
 7. **True or false:** In a vacuum, heavy objects fall faster than light ones. *False*
 8. **Multiple choice:** Who wrote the three laws of motion? *Isaac Newton*, Albert Einstein, Galileo, Nikola Tesla
 9. **This or that:** What do opposite magnetic poles do? *Attract*, repel
-10. **True or false:** Force equals mass times acceleration. *True*
+10. **True or false:** The net force on an object equals its mass times its acceleration. *True*
 11. **Multiple choice:** What splits white light into colours? *A prism*, a magnet, a battery, a wire
 12. **This or that:** Which bends light as it passes through? *A lens*, a mirror
 13. **Multiple choice:** What do two positive charges do to each other? *Repel*, attract, cancel out, nothing
 14. **True or false:** Energy can be created from nothing. *False*
-15. **Multiple choice:** What is the unit of power? *Watt*, volt, newton, ohm
+15. **Multiple choice:** What is the unit of power? *The watt*, the volt, the newton, the ohm
 
 ### Geography
 1. **True or false:** The Pacific is the largest ocean. *True*
@@ -1028,7 +1028,7 @@ First draft by Claude. Vince has not read them yet. The right answer comes first
 3. **Multiple choice:** What is the capital of Japan? *Tokyo*, Kyoto, Osaka, Seoul
 4. **True or false:** Sydney is the capital of Australia. *False*
 5. **Multiple choice:** What is the highest mountain above sea level? *Everest*, K2, Denali, Kilimanjaro
-6. **This or that:** Which country is larger? *Russia*, China
+6. **This or that:** Which country has more land? *Russia*, China
 7. **True or false:** Africa is a country. *False*
 8. **Multiple choice:** What is the smallest country in the world? *Vatican City*, Monaco, San Marino, Malta
 9. **This or that:** Where is the Amazon River? *South America*, Africa
@@ -1051,7 +1051,7 @@ First draft by Claude. Vince has not read them yet. The right answer comes first
 9. **This or that:** Who built the pyramids at Giza? *The ancient Egyptians*, the ancient Romans
 10. **True or false:** Napoleon was born in England. *False*
 11. **Multiple choice:** Which ship carried the Pilgrims to America in 1620? *Mayflower*, Titanic, Santa Maria, Victoria
-12. **This or that:** What did Julius Caesar rule? *Rome*, Greece
+12. **This or that:** Which city did Julius Caesar rule from? *Rome*, Athens
 13. **Multiple choice:** Where did the Vikings come from? *Scandinavia*, China, Egypt, Mexico
 14. **True or false:** The Second World War ended in 1945. *True*
 15. **Multiple choice:** Which country was the Magna Carta written in? *England*, France, Spain, Germany

@@ -25,3 +25,5 @@ What Vince decided and why, in his words. The lead adds them to the right spec a
 | 2026-12-23 | Physics 5 stays "Ohm, volt, ampere, watt", without "the" | "that should be okay without adding the before the unit" |
 | 2026-12-23 | Module 2, reading movements: tested on the iPhone 13 and passed by Vince | "module 2 passed." |
 | 2026-12-23 | The app is named Blyndfold (not all capitals), with the sleep mask icon from the UI kit and the category Education, set by Vince in Xcode | "it should be Blyndfold not all caps. the icon is good to" |
+| 2026-12-23 | Module 3 pictures checked and good. Module 4 may start before module 3 is passed, because it does not depend on it | "checked the images they are good ... coud we get started with module 4 or is module 4 dependent on module 3" |
+| 2026-12-24 | Module 3, cards and starter sets: tested on the iPhone 13 and passed by Vince, the 75 questions included | "okay looks good!" |
