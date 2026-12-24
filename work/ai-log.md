@@ -30,3 +30,7 @@ What AI did in each step, for the Swift Student Challenge disclosure.
 - 2026-12-23, module 4 (task 15, coder on Opus): built, reviewed on Opus, 3 must-fix findings fixed (a lost finished report, refused audio in a call, voices of other apps). 81 tests. Not run on a Simulator or iPhone yet. For module 5: ignore a finished report of an old question, pause when the scene is not active, say "left" and "right" without headphones.
 - 2026-12-24, module 3 round 1 (checker agent): all 8 checks PASS. Merged with the new name and icon, 73 tests, builds for the iPhone.
 - 2026-12-24, module 3 committed after Vince passed it on the iPhone 13.
+- 2026-12-24, module 4 round 1 (checker agent): PASS on e45bcff. T-15 on an erased Simulator: a voice is there, no on-device speech model is installed. That is no result for an iPhone, so T-15 stays open.
+- 2026-12-24, module 13 A1 ahead of order: test recorder built and reviewed (8 must-fix findings, all fixed, 30 tests, branch `recorder`). Never run on a phone. Open for the bus rides: GPS stops while the phone is locked. Task 18: three versions of the building-up Right sounds made in code, Vince picks.
+- 2026-12-24, module 4, task 18: five Rise sounds in the app, vibration follows them, 89 tests, specs and UI kit notes updated (branch `module-4-sound`, 8040c1c). Simulator recheck running. Voice samples being made (task 19).
+- 2026-12-24, 02:00: work on the Mac stopped at Vince's wish. Module 4 recheck unfinished (only the tests), voice samples dropped after two of six voices. See `work/handoff.md`.

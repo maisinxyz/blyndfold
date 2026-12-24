@@ -35,3 +35,14 @@ Vince did not report the points one by one, so the boxes stay open.
 - [ ] With the list open, nothing you do changes the words above the head.
 - [ ] In airplane mode, closed and opened again: the questions are still there.
 - [ ] The head still answers as in module 2, also a held nod: Repeat.
+
+## Module 4, on the iPhone 13, with AirPods
+- [ ] Every sound is nice, and not too loud. Right 1 to 5 builds up to a finale, 6 starts again.
+- [ ] The voice is clear. Slow, Normal and Fast feel right.
+- [ ] AirPods in: left ear is only left, right ear is only right.
+- [ ] Vibration: Right is a light pop, Wrong is a soft buzz. Together with the sound they fit.
+- [ ] Silent switch on: the sounds and the voice still play.
+- [ ] Music in another app pauses when a sound plays, and stays paused.
+- [ ] Taking the AirPods out while the voice speaks: it stops, and does not go on from the phone.
+- [ ] Siri or a call while the voice speaks: it stops, and the next tap plays again.
+- [ ] Airplane mode: the voice still speaks.

@@ -1,46 +1,63 @@
 # Pick up here
 
-Updated 2026-12-23, 17:30. Open Claude Code in `~/Desktop/blyndfold` and paste one prompt at a time, in order. Each one stands alone, also in a new chat.
+Updated 2026-12-24, about 02:00. In a new chat in `~/Desktop/blyndfold`, paste:
 
-## Where things stand
-| Module | State |
-| --- | --- |
-| 1. The head | Done. You passed it, and it is on `main` |
-| 2. Reading movements | Code finished and reviewed twice. 64 of 64 logic tests pass. A few Simulator checks are left, then your iPhone test |
-| 3. Cards and starter sets | Finished in the cloud, on the branch `module-3-cards`. The list screen has never been built. You have not read the 75 questions yet |
+> Read CLAUDE.md and work/handoff.md. You are the lead. Tell me in a few lines where we are and what came back from the cloud, then start with the voice.
 
-- The newest module 2 code is on GitHub in the branch `review/module-2`, and on this Mac in `.claude/worktrees/agent-a0459dbe24f4c218f`.
-- **Pressing Run in Xcode now still gives you module 1.** Step 1 changes that.
+## The modules
+| # | Module | State |
+| --- | --- | --- |
+| 1 | The 3D head | Passed by Vince, on `main` |
+| 2 | Reading head movements | Passed by Vince, on `main` |
+| 3 | Cards and starter sets | Passed by Vince, on `main` |
+| 4 | Voice, sounds, vibration | Built, not passed. The voice must be replaced, and Vince's iPhone results are missing |
+| 5 | Study session | Rules written in the cloud, check and review were running. No screen yet |
+| 6 | Spoken flashcards | Not started. Needs T-15 on a real iPhone first |
+| 7 | Saving and score | Logic written in the cloud, together with 5 |
+| 8 | Question screens | Not started |
+| 9 | Tabs | Not started |
+| 10 | New and Edit set | Not started |
+| 11 | First run | Not started |
+| 12 | Folders and notes | Not started |
+| 13 | AirPods recorder and its tests | Recorder built, 31 tests, reviewed twice. Never run on a phone |
+| 14 | Camera | Not started |
+| 15 | AirPods | Not started. Needs recordings from 13 |
 
-## Step 1: finish the checks of module 2 (Mac, about half an hour if nothing fails)
-Plug the laptop in and leave it open. Paste:
+Vince tests every module last. Nothing from 5, 7 or 13 goes to `main` before he has passed the modules in order.
 
-> Read CLAUDE.md and work/handoff.md. You are the lead. Finish module 2: send one checker (Sonnet) to do only the checks listed under "Not finished on version 2" in work/reports/module2-round1.md, on the code of the branch review/module-2. One Simulator at a time. If something fails, send it to a coder and check that part again. When all pass, copy the module 2 code (My App.swiftpm, LogicTests, work/ui-tests) from that branch into this folder without committing, build it once, and tell me to press Run in Xcode.
+## 1. The voice (Vince's main wish)
+- The iPhone voice is "too robotic and monotone", and the voice "should be very pleasant".
+- He heard a draft of Kokoro's voice Heart: "its okay but it doesnt have the intonation or human-like sound quality that I wanted". That was lines 1 to 4. He has not heard Bella. The other four planned voices were never made.
+- The plan itself is not rejected: natural recordings of all fixed texts ship as sound files and play offline. Sets people make themselves keep the best Apple voice on the iPhone.
+- Not chosen yet. Options to put to him: his own voice or a friend's, or samples from a more expressive voice generator. For any generator, check first that the recordings may be shipped in a contest entry. Ask before downloading, signing up or paying.
+- Changing to recordings touches D-43 and D-44 [S]: show him the exact sentences and get his yes first.
+- Files: `work/tasks/19-voice-samples.md`, `work/voice-options/` (Heart and Bella, 5 lines each, and `make-voices.py`; `listen.html` was not checked, and `LICENSES.md` was never written). The model is in `~/Library/Caches/blyndfold-voice`, 846 MB. If Kokoro is dropped, ask Vince whether to delete it.
 
-## Step 2: you, on your iPhone 13 (about 10 minutes)
-1. Connect the iPhone, open `My App.swiftpm` in Xcode, choose your iPhone and press Run. If Xcode says a file changed on disk, take the version on disk.
-2. Go through "Module 2, on the iPhone 13" in `work/vince-checks.md`.
-3. Think about these most:
-   - Do your normal, slightly crooked nods always say Yes?
-   - Does a slow, careful nod turn into Repeat too easily?
-   - True or false: a nod that starts sideways says nothing. Is that annoying?
-4. Want to understand the code first? Read `work/reports/module2-report.md`.
+## 2. Finish module 4
+- Code: branch `module-4-sound`, `8040c1c`, pushed. The same app code and tests lie uncommitted in this folder, so Run in Xcode gives this version. **Do not run `git checkout .`, `git stash` or `git clean` here.**
+- New Right sounds (version B, Rise, picked by Vince): 89 tests pass. He heard them on the Mac.
+- The Simulator recheck was stopped when Vince ended the night. Only the test run (point 6) is done. Still to do, on 8040c1c: all sounds load and play, the row "Right, 1 to 6 in a row" and everything that ends it, a missing `right-5.wav`, the page at normal and largest text, opening and closing 10 times. Task: `work/tasks/18-streak-sounds.md`. Throwaway Simulator: "Blyndfold module 4 check", `3F826974-B28C-40BE-BA19-A4D7E1A20EA5`, shut down. The new part also had no separate review yet.
+- Then Vince goes through "Module 4" in `work/vince-checks.md` on the iPhone 13. No results from him yet. After his OK: commit on `main`.
 
-## Step 3: close module 2
-If something felt wrong, say it in your own words, and it gets fixed first. If it is good, paste:
+## 3. What came back from the cloud
+- Branch `brains-5-and-7`. At 01:57 the session rules, card order, score and saving were pushed, up to `defb8e7`, and its own full check and review were running.
+- Run: trigger `trig_018ciFeJKetpjA3JTwZNcN7L`, session `cse_01MjqZDGosgXm1uimsAquprE`, https://claude.ai/code/session_01MjqZDGosgXm1uimsAquprE. "Idle" can mean that its lead waits for an agent.
+- It should end with `work/reports/brains-report.md` on that branch. Read it, and bring its questions to Vince. One is known: `SessionRecord` has no field for "round finished".
+- Then on the Mac: merge the newest module 4 into it, build, run the tests. Check that:
+  - the next question waits for the finale: the task was written with a fixed 1.1 seconds, now use `SoundPlaying.length(of:)`
+  - late reports from an old question are ignored
+  - it pauses when the app is not in front
+  - without headphones the voice says left and right
 
-> Module 2 is passed from me on the iPhone. Record it in work/decisions.md, tick my checks, commit module 2 on main with the D numbers, and push. My answer on the spec change at the end of work/reports/module2-report.md (0.17 and no waiting time for the finger) is: yes / no.
+## 4. AirPods recorder (any time, no hurry)
+Branch `recorder`, `2a68b61`, pushed. Vince opens it with
+`open "/Users/vincee_ong/Desktop/blyndfold/.claude/worktrees/recorder/Recorder/Recorder.swiftpm"`, runs it on the iPhone with AirPods in, and does only **Check first**. It says READY TO RECORD or NOT READY. He AirDrops the file, and the lead checks it before any long recording. After that: T-01, T-02, T-03, T-06, T-13, prompts, no prompts, T-05. Known gap: on a bus, GPS stops when the phone is locked.
 
-## Step 4: module 3
-1. Read the 75 questions and the fact check. On GitHub: branch `module-3-cards`, file `work/reports/module3-cloud.md`. No marked answer is wrong. Three questions have a second answer that can be defended, three are unclear, and eleven could be a little better.
-2. After module 2 is on `main`, paste:
+## Still open for Vince
+- Rotate the iPhone: the app stays upright.
+- T-07, the Swift Playground test in `work/vince-checks.md`.
+- Spec 4.6, finger yes and no: 0.17 for head down and no 0.4 second wait. Yes or no?
 
-> Read CLAUDE.md and work/handoff.md. You are the lead. Bring the branch module-3-cards into main without committing yet. Connect the card list so I can open it on my iPhone, then do the Mac checks listed in work/reports/module3-cloud.md. About the fact check: use all suggested wordings / use only these: ... / keep mine.
-
-## Do not
-- Run `git checkout .`, `git stash` or `git clean`, or delete `.claude/worktrees`, before module 2 is on `main`.
-- Start module 4 before you have passed module 3.
-
-## Still open for you, any time
-- Turn the iPhone sideways: the app must stay upright.
-- The Swift Playground test in `work/vince-checks.md`.
+## How Vince wants to work
+- At most 3 agents at once on this Mac, not counting the lead. One Simulator at a time.
+- Short messages in plain words that say whether he has to do something. A module that is ready starts with "Ready for your iPhone".
