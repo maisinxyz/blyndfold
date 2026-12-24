@@ -59,7 +59,8 @@ struct WholeSetTests {
 
         // The first evening. It stops in the middle of question 9, with no goodbye: nothing is told that the app closes.
         var app: App? = App(folder: folder.url, starterSets: sets, clock: clock, date: evening, random: random)
-        weak var gone = app?.engine
+        weak var gone: SessionEngine?
+        gone = app?.engine
         let firstStart = clock.now
         do {
             let engine = try #require(app).engine

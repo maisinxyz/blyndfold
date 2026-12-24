@@ -30,3 +30,5 @@ What AI did in each step, for the Swift Student Challenge disclosure.
 - 2026-12-23, module 4 (task 15, coder on Opus): built, reviewed on Opus, 3 must-fix findings fixed (a lost finished report, refused audio in a call, voices of other apps). 81 tests. Not run on a Simulator or iPhone yet. For module 5: ignore a finished report of an old question, pause when the scene is not active, say "left" and "right" without headphones.
 - 2026-12-24, module 3 round 1 (checker agent): all 8 checks PASS. Merged with the new name and icon, 73 tests, builds for the iPhone.
 - 2026-12-24, module 3 committed after Vince passed it on the iPhone 13.
+- 2026-12-24, modules 5 and 7 logic (task 16, cloud session; coders and reviewer on Opus, checker on Sonnet, runner on Haiku): session engine, card order, score, study days, stats and saving. Report: `work/reports/brains-report.md`.
+- 2026-12-24, task 20 (coder on Opus, read and rerun by the lead): merged with module 4, N3 fixed with the saved field `isCorrecting` (D-70), 322 tests on the Mac, first Xcode build passed.

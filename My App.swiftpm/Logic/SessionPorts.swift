@@ -31,8 +31,9 @@ protocol CardPicking {
 
     /// The whole queue after the card at `position` was answered or skipped, new or practice.
     /// It first takes out practice of that card still waiting after `position`, then adds one if the result asks for it.
-    /// So it can be called again when an answer is corrected. Nothing up to and including `position` changes, and a waiting
-    /// turn with `usedPrevious` stays where it is: the user came from there and goes back to it.
+    /// So it can be called again when an answer is corrected. Nothing up to and including `position` changes. When the card
+    /// at `position` has `isCorrecting`, the turn behind it stays there if it has `usedPrevious`: the user came from it and goes
+    /// back to it. An older `usedPrevious` holds nothing in its place.
     /// `difficulty` is the one the round started with, as in `queue`. New cards still waiting can change places, so that
     /// practice makes no long run of hard cards. Pass [:] in a round in set order: then they never move.
     mutating func afterAnswer(_ result: Result, at position: Int, in queue: [QueuedCard], difficulty: [UUID: Double]) -> [QueuedCard]

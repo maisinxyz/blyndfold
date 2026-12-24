@@ -217,7 +217,8 @@ struct SessionEngineRoundTests {
         bench.play(to: .window)
         bench.head(.turnLeft)
         #expect(bench.state.number == 1 && bench.state.bar == [.wrong, nil, nil])
-        #expect(bench.last.position == 0 && bench.last.queue.map(\.usedPrevious) == [true, true, false])
+        #expect(bench.last.position == 0 && bench.last.queue.map(\.usedPrevious) == [false, true, false])
+        #expect(bench.last.queue.map(\.isCorrecting) == [true, false, false])
         #expect(bench.last.answers.map(\.result) == [.wrong])  // the old answer still stands
         bench.play(to: .window)
         #expect(bench.after { bench.head(.turnLeft) } == " > window")  // not while correcting

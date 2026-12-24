@@ -43,17 +43,18 @@ struct CardPicker: CardPicking {
         difficulty[turn.card, default: settings.difficultyStart] > settings.hardOver
     }
 
-    /// Fills the queue place by place. Practice keeps its place, and so does the question the user came from with Previous
-    /// question: it carries the mark. Every other place gets the next new card, or the next easier one if a hard card would make
+    /// Fills the queue place by place. Practice keeps its place, and so does the first turn when `keepsFirst`: the user came from
+    /// there with Previous question. Every other place gets the next new card, or the next easier one if a hard card would make
     /// a run of more than two there. A queue that is fine comes back as it was.
-    private func spaced(_ waiting: [QueuedCard], after played: [QueuedCard] = [], difficulty: [UUID: Double]) -> [QueuedCard] {
-        func stays(_ turn: QueuedCard) -> Bool { turn.isPractice || turn.usedPrevious }
-        var new = waiting.filter { !stays($0) }, order = waiting
+    private func spaced(_ waiting: [QueuedCard], after played: [QueuedCard] = [], difficulty: [UUID: Double],
+                        keepsFirst: Bool = false) -> [QueuedCard] {
+        func stays(_ place: Int) -> Bool { waiting[place].isPractice || (keepsFirst && place == 0) }
+        var new = waiting.indices.filter { !stays($0) }.map { waiting[$0] }, order = waiting
         var run = played.reversed().prefix { isHard($0, difficulty) }.count
         for place in waiting.indices {
-            if !stays(waiting[place]) {
+            if !stays(place) {
                 // Hard turns that stay right behind this place belong to the same run.
-                let behind = waiting[(place + 1)...].prefix { stays($0) && isHard($0, difficulty) }.count
+                let behind = waiting.indices[(place + 1)...].prefix { stays($0) && isHard(waiting[$0], difficulty) }.count
                 let easier = run + 1 + behind > settings.hardInARow ? new.firstIndex { !isHard($0, difficulty) } : nil
                 order[place] = new.remove(at: easier ?? 0)
             }
@@ -93,18 +94,23 @@ struct CardPicker: CardPicking {
         guard queue.indices.contains(position) else { return queue }
         let turn = queue[position]
         let played = Array(queue[...position])
+        // Old marks stay in the queue, so usedPrevious alone does not say where the user came from.
+        let cameFromNext = turn.isCorrecting && queue.dropFirst(position + 1).first?.usedPrevious == true
         // Its practice goes, unless the user came from there: with deleted cards it can stand right behind.
-        let waiting = queue[(position + 1)...].filter { !($0.isPractice && $0.card == turn.card) || $0.usedPrevious }
+        let waiting = queue.indices[(position + 1)...].filter { index in
+            !(queue[index].isPractice && queue[index].card == turn.card) || (cameFromNext && index == position + 1)
+        }.map { queue[$0] }
 
         let comesBack = result == .wrong || (result == .skipped && !turn.isPractice)
         let turns = played.filter { $0.isPractice && $0.card == turn.card }.count
         guard comesBack, turns < settings.practiceTurns, let gaps = practiceGaps(played: played, waiting: waiting) else {
             // Taking practice out can bring hard cards together.
-            return played + spaced(waiting, after: played, difficulty: difficulty)
+            return played + spaced(waiting, after: played, difficulty: difficulty, keepsFirst: cameFromNext)
         }
         var practice = turn
         practice.isPractice = true
         practice.usedPrevious = false
+        practice.isCorrecting = false
         practice.termFirst = Bool.random(using: &random)
         if practice.shownAnswers != Self.trueFalseAnswers { practice.shownAnswers.shuffle(using: &random) }
 
@@ -113,7 +119,7 @@ struct CardPicker: CardPicking {
         // First the places where nothing has to move. Else new cards change places, and the place with the fewest breaks wins.
         // A break can stay, near the end: coming back after 3 to 5 others goes before the hard rule.
         if let fitting = choices.filter({ breaks($0) == 0 }).randomElement(using: &random) { return played + fitting }
-        let moved = choices.map { spaced($0, after: played, difficulty: difficulty) }
+        let moved = choices.map { spaced($0, after: played, difficulty: difficulty, keepsFirst: cameFromNext) }
         let fewest = moved.map(breaks).min()
         return played + (moved.filter { breaks($0) == fewest }.randomElement(using: &random) ?? waiting)
     }

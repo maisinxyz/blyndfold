@@ -255,4 +255,120 @@ struct RoundAndSavingTests {
         #expect(missed(app.store).isEmpty)
         #expect(Set(app.store.progress.cards.keys) == Set(ids.prefix(3)))
     }
+
+    // MARK: Only a corrected card loses its first try (D-70)
+
+    /// Card 1 right, card 2 wrong. The user flips back to card 2, uses Previous question there and leaves on card 1.
+    private func leftOnACorrection() throws -> App {
+        let app = open()
+        try app.start(app.keeper.newRound(of: small.id))
+        app.tap(true)
+        app.tap(false)
+        app.engine.exit()
+        app.store.progress.places[0] = app.store.progress.places[0].flipped(forward: false)
+        try app.start(app.keeper.continueRound(of: small.id))
+        app.previous()
+        #expect(app.engine.state.card?.id == small.cards[0].id)
+        app.engine.exit()
+        return app
+    }
+    /// Previous question was used from card 2, never on it. So it stays wrong.
+    private func answerCardTwoRight(_ app: App) throws {
+        let second = small.cards[1].id
+        try app.start(app.keeper.continueRound(of: small.id))
+        #expect(app.engine.state.card?.id == second)
+        app.tap(true)
+        let answer = try #require(app.store.progress.places[0].answers.first { $0.card == second })
+        #expect(answer.result == .wrong && !answer.corrected)
+        try app.finish()
+        #expect(app.engine.state.score?.missed == [second] && missed(app.store) == [second])
+    }
+
+    @Test func flippingOnFromACorrectionKeepsTheNextFirstTry() throws {
+        let app = try leftOnACorrection()
+        app.store.progress.places[0] = app.store.progress.places[0].flipped(forward: true)
+        try answerCardTwoRight(app)
+    }
+
+    @Test func deletingTheCorrectedCardKeepsTheNextFirstTry() throws {
+        let app = try leftOnACorrection()
+        app.store.sets[0].cards.removeFirst()
+        try answerCardTwoRight(app)
+    }
+
+    /// Random calls on small sets, compared after every step with a simple model of what the first tries must be.
+    @Test func onlyACorrectedCardLosesItsFirstTry() throws {
+        var corrections = 0, kept = 0, refused = 0, finished = 0
+        for seed in UInt64(1)...400 {
+            var random = RepeatingRandom(state: seed &* 7919)
+            let folder = try TestFolder(), set = testSet("Set", cards: Int.random(in: 2...8, using: &random))
+            var app = App(folder, [set], clock)
+            var tries: [UUID: Logic.Result] = [:], corrected = Set<UUID>()
+            var correcting: UUID?, used = Set<UUID>()  // new cards where Previous question was used
+            try app.start(app.keeper.newRound(of: set.id))
+            var steps = 0
+            while app.engine.state.phase == .question, steps < 60 {
+                steps += 1
+                let before = try #require(app.store.progress.places.first), turn = before.queue[before.position]
+                switch Int.random(in: 0...9, using: &random) {
+                case 0...4:
+                    let result = [Logic.Result.right, .wrong, .skipped].randomElement(using: &random)!
+                    if result == .skipped { app.engine.skip() } else { app.tap(result == .right) }
+                    if !turn.isPractice {
+                        if tries[turn.card] == nil {
+                            tries[turn.card] = result
+                        } else if correcting == turn.card {
+                            tries[turn.card] = result
+                            corrected.insert(turn.card)
+                            corrections += 1
+                        } else {
+                            kept += 1
+                        }
+                    }
+                    correcting = nil  // any answer ends a correction
+                case 5...7:
+                    app.previous()
+                    let place = app.store.progress.places[0], wentBack = place.position == before.position - 1
+                    if !turn.isPractice {
+                        let last = before.position > 0 ? before.queue[before.position - 1] : nil
+                        let canGoBack = last.map { $0.isPractice || tries[$0.card] != nil } ?? false
+                        #expect(wentBack == (canGoBack && !used.contains(turn.card) && correcting != turn.card), "seed \(seed)")
+                        if canGoBack, !wentBack { refused += 1 }
+                        if wentBack { used.insert(turn.card) }
+                    }
+                    guard wentBack else { break }
+                    let back = place.queue[place.position]
+                    correcting = back.isPractice ? nil : back.card
+                default:
+                    app.engine.exit()
+                    for _ in 0..<Int.random(in: 0...2, using: &random) {
+                        app.store.progress.places[0] = app.store.progress.places[0].flipped(forward: Bool.random(using: &random))
+                    }
+                    if Int.random(in: 0...3, using: &random) == 0,
+                       let index = app.store.sets[0].cards.indices.randomElement(using: &random) {
+                        let gone = app.store.sets[0].cards.remove(at: index).id
+                        tries[gone] = nil
+                        corrected.remove(gone)
+                        if correcting == gone { correcting = nil }
+                    }
+                    if Bool.random(using: &random) { app = App(folder, [set], clock) }  // the app was closed
+                    if let request = app.keeper.continueRound(of: set.id) { app.engine.start(request) }
+                }
+                if app.engine.state.phase == .idle { break }  // no card is left to continue with
+                let left = Set(app.store.sets[0].cards.map(\.id))
+                if app.engine.state.phase == .finished {
+                    finished += 1
+                    let score = try #require(app.engine.state.score)
+                    #expect(score.total == tries.count && Set(score.missed) == Set(tries.filter { $0.value != .right }.keys), "seed \(seed)")
+                } else {
+                    let answers = app.store.progress.places[0].answers
+                    #expect(answers.count == tries.count, "seed \(seed)")
+                    #expect(answers.allSatisfy { tries[$0.card] == $0.result && corrected.contains($0.card) == $0.corrected }, "seed \(seed)")
+                }
+                let history = app.store.history.sessions.flatMap(\.answers).filter { left.contains($0.card) }
+                #expect(history.count == tries.count && history.allSatisfy { tries[$0.card] == $0.result }, "seed \(seed)")
+            }
+        }
+        #expect(corrections > 100 && kept > 100 && refused > 100 && finished > 100, "\(corrections) \(kept) \(refused) \(finished)")
+    }
 }

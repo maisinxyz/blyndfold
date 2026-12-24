@@ -51,13 +51,13 @@ struct SessionRound {
     /// Goes to the next turn. Gives the record to save. nil if the first try stays as it is: after practice, and for a card
     /// that was answered before the user flipped back on Study. Only Previous question replaces an answer.
     mutating func answer(_ result: Result, seconds: Double, mode: AnswerMode, picker: inout any CardPicking) -> AnswerRecord? {
-        let turn = turn, corrects = isCorrecting
+        let turn = turn
         results[position] = result
         queue = picker.afterAnswer(result, at: position, in: queue, difficulty: difficulty)
-        forgetOldMarks()
+        endCorrection()  // only now, because the picker reads the mark
         position += 1
         let old = firstTry(of: turn)
-        guard !turn.isPractice, old == nil || corrects else { return nil }
+        guard !turn.isPractice, old == nil || turn.isCorrecting else { return nil }
         let record = AnswerRecord(card: turn.card, result: result, seconds: seconds, peeled: false, corrected: old != nil, mode: mode)
         if let old { answers[old] = record } else { answers.append(record) }
         return record
@@ -72,27 +72,22 @@ struct SessionRound {
 
     // MARK: Previous question
 
-    /// Once for each question, and only to one that was answered in this round. A corrected card is marked too, so not from there.
+    /// Once for each question, and only to one that was answered in this round. Not further back while correcting.
     var canGoBack: Bool {
-        guard position > 0, !turn.usedPrevious else { return false }
+        guard position > 0, !turn.usedPrevious, !turn.isCorrecting else { return false }
         let before = queue[position - 1]
         return before.isPractice || firstTry(of: before) != nil
     }
     private func firstTry(of turn: QueuedCard) -> Int? { answers.firstIndex { $0.card == turn.card } }
-    /// A marked card that already has an answer. The mark is saved, so this also holds after the app closed.
-    private var isCorrecting: Bool { turn.usedPrevious && firstTry(of: turn) != nil }
-    /// After an answer only the next turn keeps its mark: it used up its Previous question. Not if that is a card with an answer,
-    /// met again after flipping back, because then it would look like a correction. It can use Previous question once more. [P]
-    private mutating func forgetOldMarks() {
-        for index in queue.indices {
-            let keeps = index == position + 1 && (queue[index].isPractice || firstTry(of: queue[index]) == nil)
-            if !keeps { queue[index].usedPrevious = false }
-        }
+    /// Any answer ends a correction, also one to another card: then the user left the correction and flipped to that card. [P]
+    private mutating func endCorrection() {
+        for index in queue.indices { queue[index].isCorrecting = false }
     }
     mutating func goBack() {
+        endCorrection()  // one that was left open, when the user flipped away from it
         queue[position].usedPrevious = true
         position -= 1
-        queue[position].usedPrevious = true
+        queue[position].isCorrecting = true
     }
 
     func snapshot(at now: TimeInterval) -> RoundSnapshot {

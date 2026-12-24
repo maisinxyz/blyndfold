@@ -7,10 +7,12 @@
 **Why it happens:** `usedPrevious` means two things. `RoundState.isCorrecting` in `Logic/SessionEngineRound.swift` guesses "marked and has an answer", which is also true for the card Previous question came from, if that card was answered before.
 
 **Build**
-- `QueuedCard` gets the saved field `isCorrecting: Bool`. Only the card Previous question goes back to gets it. An answer to that card takes it away. The guess goes.
+- `QueuedCard` gets the saved field `isCorrecting: Bool`. Only the card Previous question goes back to gets it. Any answer, to that card or to another one, takes it away. So a correction the user left, flipped past and then answered another card is over, and `flippingOnEndsACorrection` stays as it is. The guess goes.
 - `usedPrevious` then only means "Previous question is used up here". The workaround in `forgetOldMarks`, that a card met again after flipping back may use it once more, was only there because of the guess: remove it if the tests agree, so it works once per question as 3.2 says.
 - Follow every place that makes, copies or repairs a `QueuedCard` (`CardPicker`: new rounds, practice turns, a set edited or a card deleted, flipping). The mark must stay with its card, also after the app was closed, and must never move to another one.
 - No app version was ever shipped, so old files need no conversion.
+
+- The merge with module 4 left two things that belong to this task: `FakeSounds` needs `length(of:)`, and `WholeSetTests.swift:62` gives a warning about `gone`. Fix both in the tests.
 
 **Files:** `Logic/SessionTypes`, `Logic/SessionEngineRound`, `Logic/CardPicker`, `Logic/SessionPorts` (comments), and their tests. Another file only if it does not compile without it.
 

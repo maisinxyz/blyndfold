@@ -81,6 +81,7 @@ final class FakeSounds: SoundPlaying {
         log.lines.append("\(sound)")
         calls.append("\(sound)")
     }
+    func length(of sound: Sound) -> Double { 0 }
     func stop() { calls.append("stop") }
 }
 
@@ -130,6 +131,7 @@ struct FakePicker: CardPicking {
             var practice = turn
             practice.isPractice = true
             practice.usedPrevious = false
+            practice.isCorrecting = false
             new.insert(practice, at: position + 1 + practiceAfter)
         }
         return new

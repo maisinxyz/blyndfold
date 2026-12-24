@@ -475,7 +475,7 @@ struct AppState: Codable { var warmUpDone, walkthroughDone, bannerShown: Bool; v
 - **Signs and units:** angles in radians, rates in rad/s, acceleration in g. Pitch is nodding, down is plus. Yaw is turning, right is plus. Roll is leaning, right is plus. Every source converts to this. Right means the user's own right.
 - `seconds` in an answer runs from the first moment a movement could count to the end of the movement.
 - `day` is the local date the session started, such as "2026-12-23".
-- `isCorrecting` marks the one card that Previous question went back to. Only its next answer replaces the first try. `usedPrevious` only says that Previous question is used up there.
+- `isCorrecting` marks the one card that Previous question went back to. Only an answer to it replaces the first try. The mark goes as soon as any card is answered [P]. `usedPrevious` only says that Previous question is used up there.
 - A set can have one place for the whole set and one for the missed cards. Continue opens the newer one. The first five Biology cards end a round but keep the place, with `position` at card 6. The next round goes on at question 6 of 15, and its score counts the 10 that are left.
 - `picked` is a round started from Stats, or from a filter in One session. `set` is empty when the cards come from several sets. The screen then says "Missed cards", and each answer counts for the set its card is in. No place is kept for a picked round: leaving ends it and keeps the answers. [P]
 - `answerWith` and `voice` are empty for "best available" and "automatic". Settings for later features are added when they are built.

@@ -48,7 +48,7 @@ struct SessionTypesTests {
     }
 
     @Test func placeAndProgressSurviveSaving() throws {
-        let queued = QueuedCard(card: card, isPractice: true, shownAnswers: ["B", "A", "C"], termFirst: true, usedPrevious: true)
+        let queued = QueuedCard(card: card, isPractice: true, shownAnswers: ["B", "A", "C"], termFirst: true, usedPrevious: true, isCorrecting: true)
         let place = Place(set: UUID(), kind: .missedOnly, queue: [queued], position: 1, answers: [answer(.wrong)], activeSeconds: 12.25, saved: day)
         let progress = Logic.Progress(places: [place], cards: [card: CardProgress(difficulty: 0.75, missed: true)])
         #expect(try survivesSaving(queued))
@@ -59,6 +59,7 @@ struct SessionTypesTests {
         let back = try JSONDecoder().decode(Logic.Progress.self, from: JSONEncoder().encode(progress))
         #expect(back.places.first?.saved == day)
         #expect(back.places.first?.queue.first?.shownAnswers == ["B", "A", "C"])  // the order is kept
+        #expect(back.places.first?.queue.first?.isCorrecting == true)
         #expect(back.cards[card]?.difficulty == 0.75)
     }
 

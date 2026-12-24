@@ -2,6 +2,8 @@
 
 December 24, 2026. Branch `brains-5-and-7`. Nothing went to `main`.
 
+**Update on the Mac, 2026-12-24 (task 20):** the open mistake N3 is fixed with the saved field `isCorrecting`, approved by Vince. Merged with module 4 (8040c1c). 322 tests pass on the Mac with no compiler warnings, and the app builds in Xcode for the Simulator. Changed since the text below: only the card being corrected is marked for correction, Previous question works once per question also after flipping back, and any answer ends a correction [P]. This replaces what the text below says about N3 and "used up on both cards". Question 9 is answered. Not yet done: a check and review of the merged code.
+
 ## For Vince, in short
 - **The rules of a study session and the saving are built and tested.** There are no screens yet, so there is nothing to try on your iPhone. The Mac connects it first.
 - A test plays your whole Biology set: right, wrong and skipped answers, one correction, the app closed halfway and opened again. The place, the score, the missed cards and the study time come out right.
