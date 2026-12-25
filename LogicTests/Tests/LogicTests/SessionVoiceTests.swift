@@ -92,7 +92,7 @@ struct SessionVoiceTests {
         case .hangsHalfway:
             maker.making?.yield([1])
             await settle()
-            clock.advance(PhononSettings().longestWait)
+            clock.advance(PhononSettings().longestWait + 0.1)
         }
         await settle()
         #expect(log.lines == ["say A (right)"])

@@ -18,6 +18,10 @@ struct PhononVoiceTests {
         voice.speak(text, in: ear) { [heard] in heard.reports.append("\(text) \($0 ? "stopped" : "finished")") }
     }
 
+    private func sound(_ seconds: Double) -> [Float] {
+        [Float](repeating: 0.02, count: Int(seconds * PhononSettings().sampleRate))
+    }
+
     @Test func finishesOnceAndOnlyWhenTheLastPieceWasHeard() async {
         speak(Self.long)
         await settle()
@@ -218,7 +222,7 @@ struct PhononVoiceTests {
             await settle()
         }
         #expect(heard.reports == [])
-        clock.advance(PhononSettings().longestWait)
+        clock.advance(PhononSettings().longestWait + 0.1)  // the pieces are sound too, though very short
         await settle()
         #expect(heard.reports == ["\(Self.long) stopped"])
         #expect(voice.couldNotRead)
@@ -229,17 +233,79 @@ struct PhononVoiceTests {
         #expect(player.added.count == count)
     }
 
-    @Test func aTextThatIsAllMadeMayPlayAsLongAsItNeeds() async {
+    /// The model works ahead, so a late piece is no problem while there is still sound to hear.
+    @Test func soundThatStillWaitsIsNeverCutOff() async {
+        let wait = PhononSettings().longestWait
         speak(Self.long)
         await settle()
-        maker.making?.yield([1])
+        maker.making?.yield(sound(10))
+        await settle()
+        clock.advance(wait + 5)
+        maker.making?.yield(sound(2))  // plays after the first one
+        await settle()
+        clock.advance(3 + wait - 0.1)
+        maker.making?.yield(sound(5))  // the sound was over, so this one plays from now
+        await settle()
+        clock.advance(5 + wait - 0.1)
+        await settle()
+        #expect(heard.reports == [])
+        #expect(player.stops == 0)
+        clock.advance(0.2)
+        await settle()
+        #expect(heard.reports == ["\(Self.long) stopped"])
+        #expect(voice.couldNotRead)
+    }
+
+    @Test(arguments: [long, "a plant,"], [VoiceSpeed.slow, .normal, .fast])
+    func aTextThatIsAllMadeMayPlayToItsEndAndThenItMustBeHeard(text: String, speed: VoiceSpeed) async throws {
+        voice.speed = speed
+        speak(text)
+        await settle()
+        clock.advance(2)
+        maker.making?.yield(sound(30))
+        maker.making?.yield(sound(30))
         maker.making?.finish()
         await settle()
+        let seconds = 60 / Double(try #require(player.starts.last).rate)
+        clock.advance(seconds + PhononSettings().longestWait - 0.1)
+        await settle()
+        #expect(heard.reports == [])
+        #expect(player.stops == 0)
+        clock.advance(0.2)
+        await settle()
+        #expect(heard.reports == ["\(text) stopped"])
+        #expect(voice.couldNotRead)
+        #expect(player.stops == 1)
         clock.advance(1000)
+        await settle()
+        #expect(heard.reports.count == 1)
+    }
+
+    @Test(arguments: [true, false]) func noTimerOfOneTextActsOnTheNext(wasHeard: Bool) async {
+        speak(Self.long)
+        await settle()
+        maker.making?.yield(sound(10))
+        maker.making?.finish()
+        await settle()
+        #expect(clock.running == 1)  // to give up
+        if wasHeard { player.hear() } else { voice.stop() }
+        await settle()
+        #expect(clock.running == 1)  // to rest
+        speak("B")
+        #expect(clock.running == 0)
+        await settle()
+        maker.making?.yield(sound(100))
+        maker.making?.finish()
+        await settle()
+        #expect(clock.running == 1)
+        clock.advance(100)
+        await settle()
+        #expect(heard.reports.count == 1)
         #expect(player.rests == 0)
         player.hear()
         await settle()
-        #expect(heard.reports == ["\(Self.long) finished"])
+        #expect(heard.reports.last == "B finished")
+        #expect(clock.running == 1)
     }
 
     // MARK: The player rests
