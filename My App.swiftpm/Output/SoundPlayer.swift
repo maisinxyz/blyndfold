@@ -9,6 +9,8 @@ final class SoundPlayer: SoundPlaying {
     private let buffers: [String: AVAudioPCMBuffer]  // by the name of the file
     // Nil until the first sound, after a stop, and after iOS took the sound away. The next sound makes a new one.
     private var playing: (engine: AVAudioEngine, node: AVAudioPlayerNode)?
+    private let clock = LiveClock()
+    private var restTimer: (any SessionTimer)?  // after a sound, such as on the pause page
     private var watching: Set<AnyCancellable> = []
 
     init() {
@@ -30,6 +32,8 @@ final class SoundPlayer: SoundPlaying {
         guard let node = playing?.node else { return }
         node.scheduleBuffer(buffer, at: nil, options: .interrupts)
         node.play()
+        restTimer?.cancel()
+        restTimer = clock.after(length(of: sound) + PhononSettings().restAfter) { [weak self] in self?.dropEngine() }
     }
 
     func length(of sound: Sound) -> Double {
@@ -56,6 +60,7 @@ final class SoundPlayer: SoundPlaying {
     }
 
     private func dropEngine() {
+        restTimer?.cancel()
         playing?.engine.stop()
         playing = nil
     }

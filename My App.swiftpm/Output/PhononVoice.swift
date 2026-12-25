@@ -10,7 +10,7 @@ struct PhononSettings {
     var marker = 240          // samples of quiet, 0.01 s, that tell when the sound around them was heard
     var longestWait = 4.0     // seconds until the first sound, and of silence after the last sound that came. Then the model hangs, and
                               // Apple's voice reads. A short text is heard only when all of it is made, so all of that must fit in it
-    var restAfter = 30.0      // seconds without a text until the player rests. Longer than the 8 s of silence in a session
+    var restAfter = 30.0      // seconds without a text until the player rests, and without a sound for SoundPlayer. Longer than the 8 s of silence in a session
 
     // Short texts are made equally loud. For that all of it must be made first, about 0.1 s for each second of speech.
     var shortText = 30        // letters. Every answer of the starter sets is shorter, also with "Right: " before it
