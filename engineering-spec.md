@@ -459,7 +459,7 @@ enum Result: String, Codable { case right, wrong, skipped }
 enum AnswerMode: String, Codable { case airPods, camera, manual }
 struct AnswerRecord: Codable { var card: UUID; var result: Result; var seconds: Double; var peeled: Bool; var mode: AnswerMode }
 enum RoundKind: String, Codable { case wholeSet, missedOnly, picked, flipping }
-struct SessionRecord: Codable, Identifiable { var id: UUID; var set: UUID?; var kind: RoundKind; var start, end: Date; var day: String; var activeSeconds: Double; var answers: [AnswerRecord]; var finished: Bool }  // finished: a round ended in it, for the streak
+struct SessionRecord: Codable, Identifiable { var id: UUID; var set: UUID?; var kind: RoundKind; var start, end: Date; var day: String; var activeSeconds: Double; var answers: [AnswerRecord]; var finished: Bool; var finishedDay: String? }  // finished: a round ended in it, for the streak. finishedDay: the local day it ended, only when that is not `day`
 
 struct QueuedCard: Codable { var card: UUID; var isPractice: Bool; var shownAnswers: [String]; var termFirst: Bool }
 struct Place: Codable { var set: UUID; var kind: RoundKind; var queue: [QueuedCard]; var position: Int; var answers: [AnswerRecord]; var activeSeconds: Double; var saved: Date }
