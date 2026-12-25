@@ -70,7 +70,8 @@ final class SessionKeeper: SessionKeeping {
             sets[index].lastStudied = now
         }
         store.sets = sets
-        if let set = round.set, sets.contains(where: { $0.id == set }) { store.appState.currentSet = set }
+        // While the real sets could not be opened, this can be a starter set the user deleted.
+        if store.setsWereOpened, let set = round.set, sets.contains(where: { $0.id == set }) { store.appState.currentSet = set }
     }
 
     // MARK: Records

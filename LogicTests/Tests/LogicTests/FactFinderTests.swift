@@ -415,4 +415,11 @@ struct FactFinderTests {
         }
         await #expect(throws: CancellationError.self) { try await task.value }
     }
+
+    /// bb is another gene than Bb, but osmosis is Osmosis.
+    @Test func anOpenSymbolIsNotKnownInOtherCapitals() throws {
+        #expect(try open("Bb: carrier of the allele\n\nbb:") == ["bb"])
+        #expect(try open("TT: tall\n\ntt:\n\nTT:") == ["tt"])
+        #expect(try open("Osmosis: movement of water\n\nosmosis:") == [])
+    }
 }

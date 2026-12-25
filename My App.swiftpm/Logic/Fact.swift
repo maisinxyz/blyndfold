@@ -73,12 +73,15 @@ extension String {
         return first.uppercased() + dropFirst()
     }
 
-    /// "m/s", "x²", "f(x)", and "kg" alone or in front of a sign: "m * a".
+    /// "m/s", "x²", "f(x)", and a word of one or two letters: "kg", "bb x Bb", "cm, mm". Not a short English word with text behind it:
+    /// "a cell". But "in (inch)" is a symbol. A short foreign word stays small too: "la casa" [P].
     private var startsWithSymbol: Bool {
         let words = split(separator: " ", maxSplits: 2)
         guard let word = words.first else { return false }
         if word.contains(where: { $0.isNumber || "/*^+=<>±°%·×÷_!".contains($0) }) || word.dropFirst().contains("(") { return true }
-        return String(word).isShortSymbol && (words.count == 1 || !String(words[1]).saysSomething)
+        let letters = String(word.prefix(while: \.isLetter))
+        guard letters.isShortSymbol, !word.dropFirst(letters.count).saysSomething else { return false }  // "I'm" and "x-axis" are none
+        return words.count == 1 || !String(words[1]).saysSomething || words[1].hasPrefix("(") || !NoteWords.short.contains(letters)
     }
 
     /// "The" becomes "the", for the middle of a sentence.

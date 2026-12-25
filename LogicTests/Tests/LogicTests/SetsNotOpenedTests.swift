@@ -136,6 +136,14 @@ struct SetsNotOpenedTests {
         #expect(open().store.drafts.map(\.name) == ["Changed", "Changed"])
     }
 
+    /// A deleted starter set shows again in this run and can be played. The set on Study stays the real one.
+    @Test func theSetOnStudyStays() throws {
+        try prepare()
+        open().store.deleteSet(history.id)
+        try badRun { try $0.play(history.id, true) }
+        #expect(open().store.appState.currentSet == biology.id)
+    }
+
     /// A new set is typed with nothing underneath, so it is kept, and saved in the next run.
     @Test func aNewSetIsStillKept() throws {
         try prepare()

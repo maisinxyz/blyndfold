@@ -278,6 +278,21 @@ struct QuestionMakerTests {
         #expect(try await cards("TT: tall\nTt: tall").count == 2)
     }
 
+    /// Bb is another gene than bb, and Mg is magnesium.
+    @Test(arguments: ["bb x Bb", "kg (kilogram)", "m (metre)", "in (inch)", "mg of drug per kg", "cm, mm", "x and y", "ab over 2", "kg m/s", "m s-1", "lw and wh"])
+    func aSymbolInFrontOfWordsKeepsItsLetters(text: String) async throws {
+        #expect(text.withCapital == text)
+        #expect(try await cards("Some name here: \(text)").first?.answer == text)
+    }
+
+    /// Short English words are no symbols. Alone they are as before: "in" can be inch.
+    @Test(arguments: [("a cell without a nucleus", "A cell without a nucleus"), ("an atom", "An atom"), ("in the cell", "In the cell"), ("to split", "To split"),
+                      ("i think so", "I think so"), ("no, because it is cold", "No, because it is cold"), ("go up", "Go up"), ("osmosis", "Osmosis"),
+                      ("in", "in"), ("a", "a"), ("kg", "kg"), ("la casa", "la casa")])
+    func shortWordsGetTheirCapital(text: String, expected: String) {
+        #expect(text.withCapital == expected)
+    }
+
     @Test func signsStayInEveryCard() async throws {
         let notes = "Absolute zero is - 273 °C\nCharge of an electron: -1\nFreezer at home: −18 °C\nOxide ion: 2-\nCharge of a proton: +1\nCl- is the chloride ion"
         let values = ["- 273 °C", "-1", "−18 °C", "2-", "+1", "Cl-"]

@@ -27,6 +27,9 @@ enum NoteWords {
     /// Behind "how" they ask for something else than the way it goes.
     private static let amounts: Set = ["many", "much", "long", "old", "far", "often", "big", "large", "tall", "high", "deep", "fast", "heavy", "hot"]
     static let articles: Set = ["a", "an", "the"]
+    /// Words of one or two letters that are no symbols when text stands behind them. Any other, such as "kg", is taken for one.
+    static let short: Set = ["a", "am", "an", "as", "at", "be", "by", "do", "go", "he", "i", "if", "in", "is", "it", "me", "my", "no", "of", "on",
+                             "or", "so", "to", "up", "us", "we"]
 
     /// "Note: ...", "Homework: ...": words about the notes, not terms.
     static let asides = keys("note", "nb", "n.b", "don't forget", "don’t forget", "remember", "important", "tip", "reminder", "example", "for example", "homework", "source",
