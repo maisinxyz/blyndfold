@@ -77,6 +77,6 @@ First delete the old app from the iPhone, then press Run. The app keeps its own 
 ## The voice (task 33)
 1. Start a set straight after opening the app. The first text or two may be Apple's voice, then Zoey. Never a change in the middle of a sentence.
 2. Close the app fully, turn on airplane mode, open it, wait 5 seconds, start a set. Zoey reads from the first question.
-3. Skip and Pause stop the voice at once. AirPods out: it pauses, nothing from the speaker.
+3. Skip and Pause stop the voice at once. **Both** AirPods out: it pauses, nothing from the speaker. One AirPod out does nothing yet (module 15).
 4. Pause for more than 30 seconds and go on. The voice comes back whole.
 5. Open the project in Swift Playground on the Mac: it opens, runs and speaks.
