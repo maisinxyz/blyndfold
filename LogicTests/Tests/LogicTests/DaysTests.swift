@@ -76,12 +76,13 @@ struct DaysTests {
         return Store(folder: folder.url, starterSets: []).sessions
     }
 
-    /// The day of the start counts for all of it (engineering-spec 3.9 [P]). Open question: after a pause until the next day too?
+    /// The study time stays with the day of the start, the streak gets the day of the end (engineering-spec 3.9, D-150).
     @Test(arguments: [("Europe/Berlin", "2026-12-23T22:59:59Z", "2026-12-23"), ("Europe/Berlin", "2026-03-28T22:59:59Z", "2026-03-28"),
                       ("Europe/Berlin", "2026-10-24T21:59:59Z", "2026-10-24"), ("America/Sao_Paulo", "2018-11-04T02:59:59Z", "2018-11-03")])
     func aRoundThatStartsOneSecondBeforeMidnight(zone: String, start: String, day: String) throws {
         let sessions = try play(from: start, zone) { $0.date += 36_000 }
         #expect(sessions.map(\.day) == [day] && sessions.map(\.finished) == [true])
+        #expect(sessions.map(\.finishedDay) == [self.day(day).adding(1).name])
         // The ten hours of pause are in the end, but never in the study time.
         let session = try #require(sessions.first)
         #expect(session.start == date(start) && session.end > session.start + 36_000)
@@ -97,6 +98,7 @@ struct DaysTests {
         let session = try #require(sessions.first)
         #expect(sessions.count == 1 && session.day == "2026-12-24" && session.finished && session.answers.count == 4)
         #expect(session.end == session.start)  // never before it
+        #expect(session.finishedDay == "2026-12-22")  // what the phone shows now, so its streak agrees with its date
         #expect(session.activeSeconds > 8 && session.activeSeconds < 14.1)
     }
 
@@ -147,7 +149,7 @@ struct DaysTests {
     /// Five sessions a day for almost three years. The limit is only there to catch time that grows with the square of the history.
     @Test func fiveThousandSessionsAreCountedRight() {
         let today = day("2026-12-24"), now = date("2026-12-24T12:00:00Z")
-        let sessions = (0..<5000).map { session(today.adding(-$0 / 5), minutes: 2) }
+        let sessions = (0..<5000).map { session(today.adding(-$0 / 5), minutes: 2, finished: true) }
         var numbers: Numbers?
         let time = ContinuousClock().measure { numbers = Numbers(sessions: sessions, sets: [biology], now: now, calendar: calendar("UTC")) }
         #expect(numbers?.facts.map(\.value) == ["10 minutes", "1000 days", "1000 days", "24 days"])

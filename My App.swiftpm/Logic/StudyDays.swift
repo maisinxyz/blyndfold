@@ -52,7 +52,6 @@ struct LocalDay: Hashable, Comparable {
 }
 
 struct StudyDaysSettings {
-    var secondsForStreak = 300.0  // a day counts after five active minutes (D-150)
     var longestSession = 86_400.0  // one day. More than that is a damaged number
 }
 
@@ -64,15 +63,14 @@ extension Double {
 /// Study time and streak, from the saved sessions (engineering-spec 3.9).
 struct StudyDays {
     private var seconds: [LocalDay: Double] = [:]
-    private var counted: Set<LocalDay> = []  // the days that count for the streak
+    private var counted: Set<LocalDay> = []  // the days a round was finished on: only those count for the streak (D-150)
 
-    init(sessions: [SessionRecord], settings: StudyDaysSettings = StudyDaysSettings()) {
+    init(sessions: [SessionRecord]) {
         for session in sessions {
             guard let day = LocalDay(name: session.day) else { continue }  // a broken file must not crash the app
             seconds[day, default: 0] += session.activeSeconds.asStudySeconds
-            if session.finished { counted.insert(day) }
+            if session.finished, let end = LocalDay(name: session.finishedDay ?? session.day) { counted.insert(end) }
         }
-        counted.formUnion(seconds.filter { $0.value >= settings.secondsForStreak }.keys)
     }
 
     func seconds(on day: LocalDay) -> Double { seconds[day] ?? 0 }

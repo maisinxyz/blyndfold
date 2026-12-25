@@ -45,6 +45,20 @@ struct SessionTypesTests {
         picked.set = nil
         picked.kind = .picked
         #expect(try survivesSaving(picked))
+        var overMidnight = session
+        overMidnight.finishedDay = "2026-12-24"
+        #expect(try survivesSaving(overMidnight))
+    }
+
+    /// Word for word a record from before D-150 changed.
+    @Test func anOldSessionWithoutADayOfTheEndCountsForItsDay() throws {
+        let old = """
+            {"id":"6F9619FF-8B86-D011-B42D-00C04FC964FF","kind":"wholeSet","start":0,"end":90000,"day":"2026-12-23","activeSeconds":41.5,"answers":[],"finished":true}
+            """
+        let session = try JSONDecoder().decode(SessionRecord.self, from: Data(old.utf8))
+        #expect(session.finishedDay == nil)
+        #expect(StudyDays(sessions: [session]).streak(today: try #require(LocalDay(name: "2026-12-23"))) == 1)
+        #expect(!String(decoding: try JSONEncoder().encode(session), as: UTF8.self).contains("finishedDay"))
     }
 
     @Test func placeAndProgressSurviveSaving() throws {
