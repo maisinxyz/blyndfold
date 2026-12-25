@@ -76,7 +76,8 @@ enum SessionEvent {
                                      // it had before the user flipped back
     case paused
     case left                        // the user stopped before the end. Nothing follows in this sitting
-    case finished                    // comes right after the last `answered` or `moved`, before its feedback plays. Nothing follows
+    case finished                    // comes right after the last `answered` or `moved`, before its feedback plays. Nothing follows.
+                                     // The keeper saves the end already with that last one, so the app may close between the two
 }
 
 @MainActor

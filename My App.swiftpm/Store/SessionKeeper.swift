@@ -31,7 +31,8 @@ final class SessionKeeper: SessionKeeping {
         if sitting.id != round.session { sitting = newSitting(round) }
         guard !sitting.isOver else { return }  // the end counts once
 
-        var isFinished = false, answer: AnswerRecord?
+        // With no new card left this is the end. So the last answer and `finished` are one write, and a kill cannot come between them.
+        var isFinished = !round.queue.dropFirst(round.position).contains { !$0.isPractice }, answer: AnswerRecord?
         switch event {
         case .started: noteStart(of: round, at: sitting.start)
         case .answered(let new):
@@ -40,13 +41,13 @@ final class SessionKeeper: SessionKeeping {
         case .moved: sitting.wasPlayed = true  // practice, or a card that keeps its old answer
         case .paused: break
         case .left: sitting.isOver = true
-        case .finished:
-            isFinished = true
-            sitting.isOver = true
+        case .finished: isFinished = true
         }
+        if isFinished { sitting.isOver = true }
 
         // The record first, so no answer is lost if the app dies between the two files. Then the place does not know the last
-        // answer: that card is asked again, and Stats counts it twice. Very rare, and the score and difficulty stay right.
+        // answer: that card is asked again, and Stats counts it twice. If it was the last card, the round is there as finished twice
+        // too, but the streak counts days, not rounds. Very rare, and the score and difficulty stay right.
         saveRecord(of: round, sitting, isFinished: isFinished)
         saveProgress(of: round, sitting, answer: answer, isFinished: isFinished)
         self.sitting = sitting

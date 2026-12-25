@@ -88,7 +88,8 @@ struct SavingUnderStressTests {
 
     /// One round in two sittings with practice, a pause and an exit. Killed before each of its writes, opened again and
     /// played to the end: no answer is missing, and the score and the missed cards are those of the whole round.
-    /// At most one answer is in the history twice, see SessionKeeper.keep.
+    /// The round never hangs: it goes on, or it is finished. At most one answer is in the history twice, and only for the last card
+    /// the round is there as finished twice too, see SessionKeeper.keep.
     @Test func closedBetweenAnyTwoWrites() throws {
         let ids = set.cards.map(\.id), plan: [UUID: Logic.Result] = [ids[0]: .wrong, ids[2]: .skipped, ids[5]: .wrong]
         var app = open()
@@ -111,22 +112,29 @@ struct SavingUnderStressTests {
         app.finish(plan)
         #expect(app.engine.state.phase == .finished)
 
-        let copies = kills.flatMap(\.copies)
+        let copies = kills.flatMap(\.copies), whole = app.store.progress.cards.mapValues(\.difficulty)
         #expect(copies.count > 25)
+        var finishedTwice = 0
         for (number, copy) in copies.enumerated() {
             let app = App(copy, [set, other], clock)
             #expect(app.store.problems.isEmpty)
+            let wasFinished = app.store.sessions.contains(where: \.finished)
             if let place = app.keeper.continueRound(of: set.id) {
                 app.engine.start(place)
                 app.finish(plan)
                 #expect(app.engine.state.score?.missed == [ids[0], ids[2], ids[5]] && app.engine.state.score?.total == 6, "copy \(number)")
-                #expect(app.store.sessions.filter(\.finished).count == 1 && app.store.progress.places.isEmpty, "copy \(number)")
+                if wasFinished { finishedTwice += 1 }
             }
+            #expect(app.store.progress.places.isEmpty, "copy \(number)")
+            let finished = app.store.sessions.filter(\.finished)
+            #expect(!finished.isEmpty && Set(finished.map(\.day)).count == 1, "copy \(number)")  // the streak counts days
             let answers = app.store.sessions.flatMap(\.answers)
             #expect(Set(answers.map(\.card)) == Set(ids) && answers.count <= 7, "copy \(number)")
             #expect(answers.allSatisfy { $0.result == plan[$0.card] ?? .right }, "copy \(number)")
             #expect(missed(app.store) == [ids[0], ids[2], ids[5]], "copy \(number)")
+            #expect(app.store.progress.cards.mapValues(\.difficulty) == whole, "copy \(number)")
         }
+        #expect(finishedTwice <= 1)
     }
 
     // MARK: A full disk
