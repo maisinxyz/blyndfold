@@ -48,7 +48,7 @@ struct FakeWords: WordKnowledge {
         moon moons, meaning, answer answers, word words, idea ideas, battle battles, state states, matter, room rooms, gas gases, strand strands, blood, proton protons, neutron neutrons, second seconds, unit units, distance distances, thing things, metal metals,
         half halves, quarter quarters, delay delays, elizabeth, henry, louis, charles, queen queens,
         kg, g, mg, km, m, cm, mm, s, ml, kilogram kilograms, gram grams, milligram milligrams, kilometer kilometers, centimeter centimeters,
-        millimeter millimeters, milliliter milliliters, hour hours
+        millimeter millimeters, milliliter milliliters, hour hours, army armies, vision, plan plans, step steps, symbol symbols
         """
     private static let verbs = """
         be is are was were been being, have has had having, do does did doing, move moves moved moving, go goes went going gone,

@@ -35,9 +35,9 @@ struct SpeechMatcherSettings {
     var romanLetters = ["i": "1", "v": "5"]
     /// After these, "second" is always the unit of time. So it is after a number.
     var beforeUnits: Set = ["per"]
-    /// What is under the line of 1/2 or 3/4. Only these, because 9/11 is a date.
+    /// What is under the line of 1/2 or 3/4. Others stay two numbers, because 9/11 and 9/12 are dates.
     var writtenParts = ["2": "half", "3": "third", "4": "quarter", "5": "fifth", "6": "sixth", "7": "seventh", "8": "eighth", "9": "ninth", "10": "tenth",
-                        "12": "twelfth", "16": "sixteenth", "20": "twentieth", "100": "hundredth", "1000": "thousandth"]
+                        "100": "hundredth", "1000": "thousandth"]
     /// Right after a number these are the same: "10 kg" is "ten kilograms".
     var units = ["kilogram": ["kg", "kilograms", "kilo", "kilos"], "gram": ["g", "grams"], "milligram": ["mg", "milligrams"],
                  "kilometer": ["km", "kilometers", "kilometre", "kilometres"], "meter": ["m", "meters", "metre", "metres"],
@@ -205,7 +205,8 @@ struct SpeechMatcher: SpeechMatching {
             let isLooseOne = text == "one" && settings.afterLooseOne.contains(next)
             let isAfterNumber = words.last?.isNumber == true
             let second = text == "second" ? meaningOfSecond(after: place > 0 ? plain[place - 1] : "", isAfterNumber, isBeforeThing: isThing(place + 1)) : nil
-            if !isLooseOne, second == nil || second == .number, let number = SpokenNumber(startOf: plain[place...]) {
+            // "Point five" is a number only at the start. "At that point ten" is not.
+            if !isLooseOne, second == nil || second == .number, text != "point" || place == 0, let number = SpokenNumber(startOf: plain[place...]) {
                 words.append(Word(shown: known[place..<place + number.count].map(\.text), text: number.text, stem: number.text, kind: .number, isNumber: true,
                                   rank: number.text == "2" && !number.isOrdinal ? nil : number.text))
                 place += number.count
@@ -230,10 +231,11 @@ struct SpeechMatcher: SpeechMatching {
     private enum Second { case time, number, either }
 
     /// "Second" is the unit of time in "one second" and "per second", and the number 2 before a thing, as in "second law".
-    /// Else it may be either, as in "Elizabeth the second".
+    /// "A second" is time too, as in "wait a second". Else it may be either, as in "Elizabeth the second".
     private func meaningOfSecond(after before: String, _ isAfterNumber: Bool, isBeforeThing: Bool) -> Second {
         if isAfterNumber || settings.beforeUnits.contains(before) { return .time }
-        return isBeforeThing ? .number : .either
+        if isBeforeThing { return .number }
+        return before == "a" ? .time : .either
     }
 
     /// For a letter after a noun. The V of Henry V must be heard, like any number. The I of World War I may be left out, like every first.
@@ -279,16 +281,19 @@ struct SpeechMatcher: SpeechMatching {
 
     /// Before the words are cut: signs become words, 1/2 and ½ become "1 half", "10kg" becomes "10 kg", and a small ₂ becomes a 2.
     private func prepared(_ text: String) -> String {
-        // In a sum, so with "=" or after a single letter, "-" is minus: "x - 5". In "1939 - 1945" it is not. B-12 is a name, so a capital needs the space.
-        let minus = text.contains("=") ? "-" : "(?<=(?<![A-Za-z])(?:[a-z]|[A-Za-z] ))-"
-        let text = withoutRaisedDigits(text)
+        // "-" is minus in a sum, so with "=" or after a small letter, ² or ³: "x - 5". Not in "1939 - 1945", "1920s-30s" or "Henry V - 1509".
+        let minus = text.contains("=") ? "-" : "(?<=(?<![A-Za-z'’]|[0-9](?=s))[a-z] ?|[²³] ?)-"
+        let text = withoutRaisedDigits(text.replacingOccurrences(of: minus + " *(?=[0-9])", with: " minus ", options: .regularExpression))
             .replacingOccurrences(of: "−", with: " minus ")
-            .replacingOccurrences(of: minus + " *(?=[0-9])", with: " minus ", options: .regularExpression)
             .replacingOccurrences(of: "(?<=[0-9]) ?(?=[¼-¾⅐-⅞])", with: " and ", options: .regularExpression)  // 1½
             .precomposedStringWithCompatibilityMapping
             .map { settings.signs[$0].map { " \($0) " } ?? String($0) }.joined()
         return settings.writtenParts
-            .reduce(text) { $0.replacingOccurrences(of: "(?<![0-9/⁄.,])([0-9]+)[/⁄]\($1.key)(?![0-9A-Za-z/])", with: "$1 \($1.value)", options: .regularExpression) }
+            .reduce(text) { text, part in
+                // Only when the top is smaller than the bottom: 24/7 is two numbers.
+                let top = part.key.count == 1 ? "[1-\((Int(part.key) ?? 2) - 1)]" : "[0-9]{1,\(part.key.count - 1)}"
+                return text.replacingOccurrences(of: "(?<![0-9/⁄.,])(\(top))[/⁄]\(part.key)(?![0-9A-Za-z/])", with: "$1 \(part.value)", options: .regularExpression)
+            }
             .replacingOccurrences(of: #"(?<![0-9A-Za-z)])-(?=[0-9])"#, with: " minus ", options: .regularExpression)
             .replacingOccurrences(of: #"(?<![0-9A-Za-z.,])([0-9][0-9.,]*)(?!(?:st|nd|rd|th|s)\b)(?=[A-Za-z])"#, with: "$1 ", options: .regularExpression)
     }
