@@ -3,16 +3,16 @@ import Observation
 import PhononTTS
 
 /// The voice model on this device: loading it, choosing a voice, and making sound from text.
-/// Made once, so it loads once and goes on loading when the voice test page is closed.
 @MainActor @Observable
 final class PhononModel: SpeechMaking {
-    static let voices = ["Zoey", "Toby", "Easton"]
-    private(set) var voice = voices[0]
+    private(set) var voice: String
     private(set) var isLoaded = false
     private(set) var isBusy = false
     private(set) var status = "The voice is not loaded yet."
     private(set) var timesFaster: Double?  // seconds of sound made in one second, for the last whole text
     @ObservationIgnored private var phonon: Phonon?
+
+    init(voice: String) { self.voice = voice }
 
     func load() {
         status = "Loading. The first time takes longer."
@@ -37,7 +37,10 @@ final class PhononModel: SpeechMaking {
     private func work(_ action: @escaping () async throws -> Void) {
         isBusy = true
         Task {
-            do { try await action() } catch { status = "That did not work. \(String(describing: error))" }
+            do { try await action() } catch {
+                status = "That did not work. \(String(describing: error))"
+                AudioSession.log.error("Phonon: \(String(describing: error))")
+            }
             isBusy = false
         }
     }

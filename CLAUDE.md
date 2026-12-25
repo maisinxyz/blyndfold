@@ -23,7 +23,7 @@ Xcode 27 is at /Applications/Xcode.app but not selected: prefix every `xcodebuil
 - Code and a spec disagree: stop and ask. Do not quietly change either one.
 - Nothing [later], nothing from engineering-spec 11.
 - App playground first (`My App.swiftpm`). Code stays movable to a normal Xcode app: only the seven folders, `Package.swift` holds settings only, files load only through `AppFiles`, `Logic/` has no SwiftUI or sensors. Anything that works in only one project type: ask Vince.
-- No third-party packages, no network calls, no analytics.
+- No third-party packages except Phonon for the voice (inside the project, never downloaded), no network calls, no analytics.
 - Small commits. Never commit a failing test.
 - Small details no spec covers: do what good iPhone apps do and note it. A whole screen or a rule is not small: ask.
 - Never remove error handling, accessibility labels, tests or comments that explain a decision.

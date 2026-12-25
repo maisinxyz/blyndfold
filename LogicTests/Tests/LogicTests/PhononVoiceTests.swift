@@ -5,14 +5,14 @@ import Testing
 @MainActor
 struct PhononVoiceTests {
     /// Too long to be collected first, so its pieces are played as they come.
-    private static let long = "Which part of a cell releases most of the energy from food?"
+    private nonisolated static let long = "Which part of a cell releases most of the energy from food?"
     private struct Broken: Error {}
 
     private final class Heard { var reports: [String] = [] }
-    private let maker = FakeMaker(), player = FakePlayer(), heard = Heard()
+    private let maker = FakeMaker(), player = FakePlayer(), clock = FakeClock(), heard = Heard()
     private let voice: PhononVoice
 
-    init() { voice = PhononVoice(maker: maker, player: player) }
+    init() { voice = PhononVoice(maker: maker, player: player, clock: clock) }
 
     private func speak(_ text: String, in ear: Ear = .both) {
         voice.speak(text, in: ear) { [heard] in heard.reports.append("\(text) \($0 ? "stopped" : "finished")") }
@@ -187,5 +187,97 @@ struct PhononVoiceTests {
         await settle()
         #expect(heard.reports == ["a plant, stopped"])
         #expect(player.added.isEmpty)
+    }
+
+    // MARK: A model that hangs
+
+    @Test(arguments: [long, "a plant,"]) func givesUpWhenNoFirstSoundComes(text: String) async {
+        speak(text)
+        await settle()
+        if text != Self.long { maker.making?.yield([1]) }  // a short text is heard only when all of it is made
+        await settle()
+        clock.advance(PhononSettings().longestWait - 0.1)
+        await settle()
+        #expect(heard.reports == [])
+        clock.advance(0.1)
+        await settle()
+        #expect(heard.reports == ["\(text) stopped"])
+        #expect(voice.couldNotRead)
+        maker.making?.yield([2])
+        maker.making?.finish()
+        await settle()
+        #expect(player.added.isEmpty)
+    }
+
+    @Test func givesUpWhenThePiecesStopHalfway() async {
+        speak(Self.long)
+        await settle()
+        for _ in 1...3 {  // slow, but it goes on
+            clock.advance(PhononSettings().longestWait - 0.1)
+            maker.making?.yield([1])
+            await settle()
+        }
+        #expect(heard.reports == [])
+        clock.advance(PhononSettings().longestWait)
+        await settle()
+        #expect(heard.reports == ["\(Self.long) stopped"])
+        #expect(voice.couldNotRead)
+        #expect(player.stops == 1)
+        let count = player.added.count
+        maker.making?.yield([2])
+        await settle()
+        #expect(player.added.count == count)
+    }
+
+    @Test func aTextThatIsAllMadeMayPlayAsLongAsItNeeds() async {
+        speak(Self.long)
+        await settle()
+        maker.making?.yield([1])
+        maker.making?.finish()
+        await settle()
+        clock.advance(1000)
+        #expect(player.rests == 0)
+        player.hear()
+        await settle()
+        #expect(heard.reports == ["\(Self.long) finished"])
+    }
+
+    // MARK: The player rests
+
+    enum End: CaseIterable { case read, stopped, stoppedBeforeItBegan, blank, notLoaded }
+
+    @Test(arguments: End.allCases) func thePlayerRestsOnceWhenNothingWasReadForAWhile(end: End) async {
+        maker.isLoaded = end != .notLoaded
+        speak(end == .blank ? " " : "A")
+        if end == .stoppedBeforeItBegan { voice.stop() }
+        await settle()
+        if end == .stopped { voice.stop() }
+        if end == .read {
+            maker.making?.yield([1])
+            maker.making?.finish()
+            await settle()
+            player.hear()
+        }
+        #expect(heard.reports.count <= 1)
+        clock.advance(PhononSettings().restAfter - 0.1)
+        #expect(player.rests == 0)
+        voice.stop()  // nothing is read, so this does not make it wait longer
+        clock.advance(0.1)
+        #expect(player.rests == 1)
+        clock.advance(1000)
+        #expect(player.rests == 1)
+    }
+
+    @Test func aNewTextKeepsThePlayerAwake() async {
+        speak("A")
+        voice.stop()
+        clock.advance(PhononSettings().restAfter - 1)
+        speak(Self.long)
+        await settle()
+        clock.advance(1)
+        #expect(player.rests == 0)
+        voice.stop()
+        clock.advance(PhononSettings().restAfter)
+        #expect(player.rests == 1)
     }
 }

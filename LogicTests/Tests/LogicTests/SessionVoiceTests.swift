@@ -1,18 +1,17 @@
 import Testing
 @testable import Logic
 
-/// The voice of a session keeps the promises of `Speaking`, whoever reads and also when that changes halfway.
+/// The voice of a session keeps the promises of `Speaking`, whoever reads.
 @MainActor
 struct SessionVoiceTests {
     private struct Broken: Error {}
     private final class Heard { var reports: [String] = [] }
-    private let maker = FakeMaker(), player = FakePlayer(), log = OutputLog(), heard = Heard()
+    private let maker = FakeMaker(), player = FakePlayer(), clock = FakeClock(), log = OutputLog(), heard = Heard()
     private let apple: FakeVoice, voice: SessionVoice
 
     init() {
         apple = FakeVoice(log: log)
-        voice = SessionVoice(apple: apple, phonon: PhononVoice(maker: maker, player: player))
-        voice.usesPhonon = true
+        voice = SessionVoice(apple: apple, phonon: PhononVoice(maker: maker, player: player, clock: clock))
     }
 
     private func speak(_ text: String, in ear: Ear = .both) async {
@@ -29,17 +28,24 @@ struct SessionVoiceTests {
         await settle()
     }
 
-    @Test func withTheSwitchOffOnlyAppleReads() async {
-        voice.usesPhonon = false
+    /// It loads while the app is open already. Phonon never takes over in the middle of a text.
+    @Test func untilPhononIsLoadedAppleReadsAndPhononBeginsWithTheNextText() async {
+        maker.isLoaded = false
         await speak("A", in: .left)
         #expect(log.lines == ["say A (left)"])
+        maker.isLoaded = true
+        await settle()
+        #expect(apple.isReading && maker.texts == [] && heard.reports == [])
         apple.finish()
         await settle()
         #expect(heard.reports == ["A finished"])
-        #expect(maker.texts == [])
+        await speak("B")
+        await finishPhonon()
+        #expect(heard.reports == ["A finished", "B finished"])
+        #expect(log.lines == ["say A (left)"] && maker.texts == ["B"])
     }
 
-    @Test func withTheSwitchOnOnlyPhononReads() async {
+    @Test func onceLoadedOnlyPhononReads() async {
         await speak("A", in: .left)
         await finishPhonon()
         voice.stop()
@@ -49,12 +55,12 @@ struct SessionVoiceTests {
         #expect(log.lines == [])
     }
 
-    @Test(arguments: [true, false]) func stopReportsOnceAndStopsTheVoiceAtOnce(usesPhonon: Bool) async {
-        voice.usesPhonon = usesPhonon
+    @Test(arguments: [true, false]) func stopReportsOnceAndStopsTheVoiceAtOnce(isLoaded: Bool) async {
+        maker.isLoaded = isLoaded
         await speak("A")
         voice.stop()
         #expect(heard.reports == [])
-        #expect(player.stops == (usesPhonon ? 1 : 0))
+        #expect(player.stops == (isLoaded ? 1 : 0))
         #expect(!apple.isReading)
         voice.stop()
         apple.deliverLate()
@@ -69,30 +75,7 @@ struct SessionVoiceTests {
         #expect(heard.reports == ["A stopped", "B finished"])
     }
 
-    @Test(arguments: [true, false]) func theSwitchStopsTheOldVoice(usesPhonon: Bool) async {
-        voice.usesPhonon = usesPhonon
-        await speak("A")
-        voice.usesPhonon.toggle()
-        #expect(heard.reports == [])
-        #expect(player.stops == (usesPhonon ? 1 : 0))
-        #expect(!apple.isReading)
-        apple.deliverLate()
-        await settle()
-        #expect(heard.reports == ["A stopped"])
-        await speak("B")
-        if usesPhonon { apple.finish() } else { await finishPhonon() }
-        await settle()
-        #expect(heard.reports == ["A stopped", "B finished"])
-    }
-
-    @Test func theSameSwitchAgainStopsNothing() async {
-        await speak("A")
-        voice.usesPhonon = true
-        await finishPhonon()
-        #expect(heard.reports == ["A finished"])
-    }
-
-    enum Failure: CaseIterable { case notLoaded, noSound, brokenHalfway, madeNothing, otherHeadphones }
+    enum Failure: CaseIterable { case notLoaded, noSound, brokenHalfway, madeNothing, otherHeadphones, hangs, hangsHalfway }
 
     @Test(arguments: Failure.allCases) func whenPhononCannotReadAppleReadsTheWholeText(failure: Failure) async {
         maker.isLoaded = failure != .notLoaded
@@ -105,6 +88,11 @@ struct SessionVoiceTests {
             maker.making?.finish(throwing: Broken())
         case .madeNothing: maker.making?.finish()
         case .otherHeadphones: player.onLost(false)
+        case .hangs: clock.advance(PhononSettings().longestWait)
+        case .hangsHalfway:
+            maker.making?.yield([1])
+            await settle()
+            clock.advance(PhononSettings().longestWait)
         }
         await settle()
         #expect(log.lines == ["say A (right)"])
@@ -140,13 +128,13 @@ struct SessionVoiceTests {
         #expect(heard.reports == ["A stopped"])
     }
 
-    @Test(arguments: [true, false]) func aRealInterruptionCountsAsCutOff(usesPhonon: Bool) async {
-        voice.usesPhonon = usesPhonon
+    @Test(arguments: [true, false]) func aRealInterruptionCountsAsCutOff(isLoaded: Bool) async {
+        maker.isLoaded = isLoaded
         await speak("A")
-        if usesPhonon { player.onLost(true) } else { apple.cutOff() }
+        if isLoaded { player.onLost(true) } else { apple.cutOff() }
         await settle()
         #expect(heard.reports == ["A stopped"])
-        #expect(log.lines == (usesPhonon ? [] : ["say A"]))
+        #expect(log.lines == (isLoaded ? [] : ["say A"]))
     }
 
     @Test func aBlankTextCountsAsRead() async {

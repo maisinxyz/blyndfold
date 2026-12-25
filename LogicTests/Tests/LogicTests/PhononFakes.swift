@@ -22,7 +22,7 @@ final class FakePlayer: PiecePlaying {
     var canStart = true
     var starts: [(ear: Ear, rate: Float)] = []
     var added: [[Float]] = []
-    var stops = 0
+    var stops = 0, rests = 0
     private var waiting: [@MainActor @Sendable () -> Void] = []
 
     func start(in ear: Ear, rate: Float) -> Bool {
@@ -40,6 +40,7 @@ final class FakePlayer: PiecePlaying {
     }
     /// As AVAudioPlayerNode: whoever still waits is called too.
     func stop() { stops += 1; hear() }
+    func rest() { rests += 1 }
 }
 
 /// Lets every report and every piece that waits come in.

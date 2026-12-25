@@ -1,10 +1,10 @@
 # Task 26: full check of modules 5 and 7
 
-2026-12-25, branch `cloud-check-5-7`, with `brains-5-and-7` merged in (tasks 25, 29 and 30 included).
+2026-12-25, branch `cloud-check-5-7`, with `brains-5-and-7` merged in up to 0706c84. The checks ran on the code before tasks 32 and 33 (Phonon voice). Those change nothing in the session or the saving. The suite ran again after them.
 
 ## Short summary
 - **Checked:** every rule and table of the session, saving under stress, Vince's nine answers, the words, days and clocks, long random runs. Then every old finding again on the new code.
-- **Tests:** all 395 logic tests pass on Linux, no warnings (Swift 6.1.3).
+- **Tests:** all 399 logic tests pass on Linux, no warnings (Swift 6.1.3).
 - **Found:** no crash, no question that waits for ever, no lost answer in normal use. About 25,000 random rounds with 116,000 answers and 15,000 force-quits broke no rule except two small ones about card order, listed below.
 - **Fixed: 3 saving mistakes**, each with a test that failed first. Another agent retested them: all pass.
 - **Gone by itself: 2**, with Previous question.

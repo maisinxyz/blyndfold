@@ -34,7 +34,7 @@ If they disagree about looks or wording, `ui-spec.md` wins. If they disagree abo
 1. **A judge's three minutes come first** (D-17). When a judge's first run and a real bus ride conflict, the judge wins.
 2. **The main user is a student on a long commute** (D-18), with the phone in a pocket, AirPods in and eyes closed.
 3. **One identity drives choices** (D-20): studying without your eyes, using only your head. Test for any feature: it works with eyes closed and empty hands, and it would be worse on a screen.
-4. **Everything works offline.** No server, no account, no third-party packages.
+4. **Everything works offline.** No server, no account, no third-party packages except Phonon, the voice. Its code and its model are inside the project, never downloaded.
 5. **Vince must be able to explain every part.** Explain non-obvious code to him as it is written.
 
 **Challenge limits, 2027 rules** (developer.apple.com/swift-student-challenge/eligibility and /policy)
@@ -44,7 +44,8 @@ If they disagree about looks or wording, `ui-spec.md` wins. If they disagree abo
 | Submissions are open February 8 to 28, 2027. They close at 11:59 p.m. Pacific time | Hand in several days early |
 | A normal Xcode app or an app playground, in a ZIP | Start with an app playground, see below |
 | ZIP up to 500 MB | Asset size is not a problem. Keep it small anyway |
-| Judged offline | No network calls at all |
+| Judged offline. Every resource is in the ZIP | No network calls at all. The project also builds on a Mac that is offline |
+| Open source code is allowed, with credit and an explanation of why it was used | Phonon, the voice. Licences in the app, the reason in the form |
 | Can be experienced within three minutes | The first run has a time budget, see 3.7 |
 | One person's work, in English (D-81) | |
 | AI tools are allowed for specific tasks if all use is disclosed. Significant individual work and technical understanding are expected | See the log rules below |
@@ -377,7 +378,7 @@ Order: welcome (about 3 seconds, every launch, with "Best experienced with AirPo
 | Gesture strictness | Relaxed, normal, strict | Normal | Core |
 | Multiple choice | 3 or 4 answers | 3 | Core |
 | Redo the warm-up, Replay the walkthrough | Actions | | Core |
-| Voice | Voices already on the device only (D-43) | Best installed Apple voice (D-44) | Core |
+| Voice | Zoey, Toby and Easton come with the app (Phonon). Apple's voices on the device can be chosen too (D-43) | Zoey (D-44) | Core |
 | Voice speed | Slow, normal, fast. Changed here only (D-75) | Normal | Core |
 | Vibration | On, off | On | Core |
 | Reset stats | Asks first, cannot be undone | | Core |
@@ -391,7 +392,7 @@ Order: welcome (about 3 seconds, every launch, with "Best experienced with AirPo
 
 ## 4. How it is built
 ### 4.1 Tools
-Apple frameworks only. [S]
+Apple frameworks only, except Phonon for the voice. [S]
 
 | Job | Tool |
 | --- | --- |
@@ -400,7 +401,7 @@ Apple frameworks only. [S]
 | Phone motion and vehicle | Core Motion, `CMMotionManager`, `CMMotionActivityManager` |
 | Camera head angles | Vision or ARKit face tracking, chosen after T-05. Vision unless ARKit is clearly better [P] |
 | 3D head | RealityKit, `blyndfold-head.usdz` with a neck joint, see 4.7 |
-| Voice | `AVSpeechSynthesizer`, best installed voice by default (D-43) |
+| Voice | Phonon 31M on the device (D-43). `AVSpeechSynthesizer`, best installed voice, reads while Phonon loads and whenever it fails |
 | Sounds and spatial audio | `AVAudioEngine`. The finished sound files ship with the app. Code makes only sounds that change: the cues in Follow the sound (D-171). The quiet warm-up backgrounds are also made in code, because there are no files for them [P] |
 | Covers | The finished picture files ship with the app (D-171) |
 | Vibration | Core Haptics, iPhone only |
@@ -477,7 +478,7 @@ struct AppState: Codable { var warmUpDone, walkthroughDone, bannerShown: Bool; v
 - `day` is the local date the session started, such as "2026-12-23".
 - A set can have one place for the whole set and one for the missed cards. Continue opens the newer one. The first five Biology cards end a round but keep the place, with `position` at card 6. The next round goes on at question 6 of 15, and its score counts the 10 that are left.
 - `picked` is a round started from Stats, or from a filter in One session. `set` is empty when the cards come from several sets. The screen then says "Missed cards", and each answer counts for the set its card is in. No place is kept for a picked round: leaving ends it and keeps the answers. [P]
-- `answerWith` and `voice` are empty for "best available" and "automatic". Settings for later features are added when they are built.
+- `answerWith` and `voice` are empty for "best available" and Zoey. Settings for later features are added when they are built.
 
 | File in Application Support | Holds |
 | --- | --- |
@@ -910,7 +911,7 @@ Report: rules missed or built wrong, code nobody needs, numbers outside the sett
 - If the code and a spec disagree, stop and ask. Do not quietly change either one.
 - Follow the marks in section 1. Build nothing marked [later] with the core, and nothing from section 11.
 - Build the app playground first, and keep the code easy to maintain and to move to a normal Xcode app (section 2). The checker looks for anything that works in only one of the two.
-- No third-party packages, no network calls, no analytics.
+- No third-party packages except Phonon for the voice, no network calls, no analytics.
 - Small commits. Never commit a failing test.
 - For small details that no spec covers, do what other good iPhone apps do and note it (D-91). A whole screen or a rule is not a small detail: ask.
 

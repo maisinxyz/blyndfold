@@ -1,11 +1,9 @@
 import SwiftUI
 
 /// Hears the Phonon voice on this phone, next to the Apple voice.
-/// shortcut: a page to test the voice, remove when Vince has decided.
-/// With it go the xn-ptts package, Output/VoiceModel, Output/Phonon*, Output/PiecePlayer, Output/Loudness, Output/SessionVoice, Logic/VoiceTestCard and work/voice-test.
+/// shortcut: a page to test the voice, remove after the check in Swift Playground. Logic/VoiceTestCard goes with it.
 struct VoiceTestView: View {
     let model: PhononModel
-    @Bindable var sessionVoice: SessionVoice
     @State private var phonon: PhononVoice
     @State private var apple = Speaker()
     @State private var speed = VoiceSpeed.normal
@@ -21,10 +19,9 @@ struct VoiceTestView: View {
     @Environment(\.dismiss) private var dismiss
     private let cards: [VoiceTestCard]
 
-    init(cards: [Card], model: PhononModel, sessionVoice: SessionVoice) {
+    init(cards: [Card], model: PhononModel) {
         self.cards = VoiceTestCard.oneOfEachKind(in: cards)
         self.model = model
-        self.sessionVoice = sessionVoice
         _phonon = State(initialValue: PhononVoice(maker: model, player: PiecePlayer()))
     }
 
@@ -62,7 +59,7 @@ struct VoiceTestView: View {
     // MARK: Parts of the page
 
     @ViewBuilder private var loading: some View {
-        if !model.isLoaded {
+        if !model.isLoaded && !model.isBusy {  // it loads by itself, so this is only for after a failure
             Button(action: model.load) {
                 Text("Load the voice")
                     .font(.headline)
@@ -70,16 +67,14 @@ struct VoiceTestView: View {
                     .frame(maxWidth: .infinity, minHeight: PlainLook.touch)
             }
             .buttonStyle(.borderedProminent)  // white, so it stands out from the other buttons
-            .disabled(model.isBusy)
         }
         if model.isBusy { ProgressView() }
         Text(model.status).accessibilityIdentifier("Status")
-        if model.isLoaded { Toggle("Use this voice when I study", isOn: $sessionVoice.usesPhonon).tint(.green) }
-        note("A study session uses the Apple voice until the voice is loaded and its switch is on.")
+        note("The voice loads by itself when the app opens. Until then, and when it fails, a study session uses the Apple voice.")
     }
 
     @ViewBuilder private var choices: some View {
-        choice("Voice", Binding { model.voice } set: { stop(); model.use($0) }, PhononModel.voices.map { ($0, $0) })
+        choice("Voice", Binding { model.voice } set: { stop(); model.use($0) }, AppSettings.phononVoices.map { ($0, $0) })
             .disabled(model.isBusy)
         choice("Speed", $speed, [("Slow", .slow), ("Normal", .normal), ("Fast", .fast)])
         choice("Ear", $ear, [("Left", .left), ("Right", .right), ("Both", .both)])

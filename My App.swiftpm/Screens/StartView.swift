@@ -29,13 +29,13 @@ struct StartView: View {
             PlainButton { showsNumbers = true } words: { Text("Numbers") }
             // shortcut: opens the page to hear and feel module 4, remove when Vince has passed that module.
             PlainButton { showsSounds = true } words: { Text("Sounds and voice") }
-            // shortcut: opens a page to test the voice, remove when Vince has decided.
+            // shortcut: opens a page to test the voice, remove after the check in Swift Playground.
             PlainButton { showsVoiceTest = true } words: { Text("Voice test") }
         }
         .sheet(isPresented: $showsNumbers) { NumbersView(model: model) }
         .sheet(isPresented: $showsSounds) { SoundCheckView() }
         .sheet(isPresented: $showsVoiceTest) {
-            VoiceTestView(cards: model.starts.first { $0.set.name == "Biology" }?.set.cards ?? [], model: model.phonon, sessionVoice: model.voice)
+            VoiceTestView(cards: model.starts.first { $0.set.name == "Biology" }?.set.cards ?? [], model: model.phonon)
         }
     }
 }
