@@ -212,12 +212,58 @@ struct SavingSetsTests {
         #expect(try Set(app.finish()) == Set([cards[0], cards[2], cards[4], cards[5], cards[7], new.id]))
     }
 
+    /// All cards but the last were studied, and an edit takes that one out. Later edits and new cards count from there.
+    @Test(arguments: [false, true])
+    func theLastOpenCardIsEditedOut(bySwiping: Bool) throws {
+        let app = open()
+        func row() -> String? { app.keeper.progress(of: biology.id)?.rowWords }
+        if bySwiping {
+            let stack = CardStack(app.keeper.flipRound(of: biology.id), keeper: app.keeper, clock: app.clock)
+            for _ in 0..<3 { stack.swipe() }
+            stack.left()
+        } else {
+            try app.play(biology.id, true, true, true)
+        }
+        #expect(row() == "3 of 4 done")
+        try app.edit(biology.id) { $0.cards.removeLast() }
+        #expect(row() == "3 of 3 done")
+        #expect(app.keeper.continueRound(of: biology.id) == nil && app.keeper.progress(of: biology.id)?.button == "Start")
+        try app.edit(biology.id) { $0.cards[0] = draftCard("New", "true", kind: .trueFalse) }
+        #expect(row() == "2 of 3 done")
+        // The next round takes over, and the old one is not counted again.
+        try app.start(app.keeper.newRound(of: biology.id))
+        #expect(row() == "0 of 3 done" && app.store.progress.places.count == 1)
+        #expect(app.store.progress.cards[ids[1]]?.difficulty == (bySwiping ? nil : 0.35))
+        _ = try app.finish()
+        #expect(row() == "3 of 3 done" && app.store.progress.places.isEmpty)
+    }
+
+    /// The round is still played while an edit takes out all its cards left, the one on screen too. The edit counted the answers.
+    @Test func allCardsLeftAreEditedOutWhileItIsPlayed() throws {
+        let app = open()
+        func difficulties() -> [Double?] { ids.map { app.store.progress.cards[$0]?.difficulty } }
+        try app.start(app.keeper.newRound(of: biology.id))
+        app.tap(false, true)
+        try app.edit(biology.id) { $0.cards.removeLast(2) }
+        #expect(difficulties() == [0.75, 0.35, nil, nil])
+        #expect(app.asked == ids[2])
+        app.tap(true)
+        #expect(difficulties() == [0.75, 0.35, 0.35, nil])
+        #expect(app.keeper.continueRound(of: biology.id) == nil)
+        #expect(try app.finish() == [ids[3]])
+        app.engine.exit()
+        #expect(difficulties() == [0.75, 0.35, 0.35, 0.35])
+        #expect(app.keeper.continueRound(of: biology.id) == nil && app.keeper.progress(of: biology.id)?.rowWords == "2 of 2 done")
+        try app.start(app.keeper.newRound(of: biology.id))
+        #expect(difficulties() == [0.75, 0.35, 0.35, 0.35])
+    }
+
     /// The round ends the way it would by playing: difficulty counts once, and missed stays.
     @Test func withoutACardAheadTheRoundIsOver() throws {
         let app = open()
         try app.play(biology.id, false, true)
         try app.edit(biology.id) { $0.cards.removeLast(2) }
-        #expect(app.store.progress.places.isEmpty)
+        #expect(app.store.progress.places.map(\.position) == [2] && app.store.progress.places[0].answers.isEmpty)  // only for the row on Sets
         #expect(app.store.progress.cards[ids[0]]?.difficulty == 0.75 && app.store.progress.cards[ids[0]]?.missed == true)
         #expect(app.store.progress.cards[ids[1]]?.difficulty == 0.35 && app.store.progress.cards[ids[1]]?.missed == false)
         #expect(app.keeper.continueRound(of: biology.id) == nil)
@@ -274,7 +320,7 @@ struct SavingSetsTests {
         try app.play(biology.id, true)
         app.store.progress.places[0].position = position
         try app.edit(biology.id) { $0.cards.removeLast() }
-        #expect(app.store.progress.places.map(\.position) == (position < 0 ? [0] : []))
+        #expect(app.store.progress.places.map(\.position) == (position < 0 ? [0] : [3]))
     }
 
     @Test func aCardThatIsAlsoInAnotherSetKeepsItsProgress() throws {

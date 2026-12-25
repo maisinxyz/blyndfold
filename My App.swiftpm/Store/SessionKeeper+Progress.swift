@@ -16,12 +16,12 @@ extension SessionKeeper {
             progress.count(round.answers)
         } else {
             if let answer { progress.cards[answer.card, default: CardProgress()].missed = answer.result != .right }
-            let hasPlace = progress.places.contains { $0.set == round.set && $0.kind == placeKind(of: round) }
-            if isStart || hasPlace {
+            let isOpen = progress.places.contains { $0.set == round.set && $0.kind == placeKind(of: round) && $0.hasNewCardAhead }
+            if isStart || isOpen {
                 replacePlace(in: &progress, with: round, isFinished: isFinished)
             } else if let answer {
-                // The place was there at the start, so the round ended while it is still played: all its cards left were deleted, or
-                // the stats were reset. The answers up to then are dealt with, so only the new one counts, and no place comes back.
+                // The place was open at the start, so the round ended while it is still played: all its cards left were deleted, or
+                // the stats were reset. The answers up to then are dealt with, so only the new one counts, and it does not open again.
                 progress.end([answer])
             }
         }

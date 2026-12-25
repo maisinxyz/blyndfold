@@ -11,8 +11,14 @@ extension Progress {
                 places.append(place)
                 continue
             }
-            let place = place.without(gone)
-            if place.hasNewCardAhead { places.append(place) } else { end(place.answers) }  // nothing left to ask, so the round is over
+            var place = place.without(gone)
+            if !place.hasNewCardAhead {  // nothing left to ask, so the round is over
+                end(place.answers)
+                // Of the whole set, the place stays: it tells the row on Sets which cards are done. Its answers are counted now.
+                guard place.kind == .wholeSet, place.position > 0 else { continue }
+                place.answers = []
+            }
+            places.append(place)
         }
         forget(unused)
     }
@@ -28,9 +34,12 @@ extension Progress {
     }
 }
 
-private extension Place {
+extension Place {
+    /// False when the round cannot go on: an edit took out all its cards left. A damaged file can hold any position.
+    var hasNewCardAhead: Bool { queue.dropFirst(max(0, position)).contains { !$0.isPractice } }
+
     /// Counts instead of cutting at `position`: in a damaged file it can lie outside the queue.
-    func without(_ gone: Set<UUID>) -> Place {
+    fileprivate func without(_ gone: Set<UUID>) -> Place {
         let stays = queue.map { !gone.contains($0.card) }
         var place = self
         place.queue = zip(queue, stays).filter(\.1).map(\.0)
@@ -38,6 +47,4 @@ private extension Place {
         place.answers.removeAll { gone.contains($0.card) }
         return place
     }
-
-    var hasNewCardAhead: Bool { queue.dropFirst(position).contains { !$0.isPractice } }
 }

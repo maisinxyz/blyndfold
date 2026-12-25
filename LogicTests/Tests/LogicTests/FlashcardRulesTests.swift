@@ -256,7 +256,8 @@ struct FlashcardRulesTests {
     /// The round is over, and its answers count once. It was never finished by the user, so it is no day of the streak.
     @Test func allCardsLeftAreDeleted() throws {
         let app = try afterEditing { $0.cards.removeLast(3) }
-        #expect(app.keeper.continueRound(of: set.id) == nil && app.store.progress.places.isEmpty)
+        #expect(app.keeper.continueRound(of: set.id) == nil && app.keeper.progress(of: set.id)?.rowWords == "1 of 1 done")
+        #expect(app.store.progress.places.allSatisfy { $0.answers.isEmpty })  // the place is only there for the row
         #expect(Set(app.store.progress.cards.keys) == [ids[0]] && app.store.progress.cards[ids[0]]?.difficulty == 0.35 && countedDays() == [])
         let request = try #require(app.keeper.newRound(of: set.id))
         #expect(request.cards.map(\.id) == [ids[0]] && request.missed == [])
