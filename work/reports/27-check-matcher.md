@@ -1,3 +1,11 @@
+# Round 4: commit c83a741
+
+**PASS** for what was asked (Linux, FakeWords only): all four "point five" answers from Round 3 are now right.
+197 pairs (29 mismatches) and 75 pairs (5) unchanged; variant runs 0 of 2561 changed; self match 540, 0 failures; at most 46 ms for 320 words; full suite 457 pass, no warning besides the linker's.
+Small edge, not counted as a fail: "2 armies" / "the point two armies" and "10 degrees" / "that point ten degrees" are now refused (read as 0.2 and 0.10); "at that point ..." is fine.
+
+---
+
 # Round 3: commit 0c494e5
 
 **FAIL, on one point:** a filler before "point five" now refuses a right answer. Linux with FakeWords only.
