@@ -22,23 +22,19 @@ SETTINGS = dict(
     #   release  how fast the damper works on a long note, seconds
     sounds={
         "answer-now":   dict(frames=35280, lufs=-21., room=(.13, .10), until=.24, hand=(.07, .08), hold=(.45, .50), release=(.05, .05)),
-        "got-it":       dict(frames=35280, lufs=-22.5, room=(.11, .09), until=.16, hand=(.065, .075), hold=(1., 1.05), release=(.05, .05)),
+        "got-it":       dict(frames=35280, lufs=-25., room=(.11, .09), until=.16, hand=(.065, .075), hold=(1., 1.05), release=(.05, .05)),
         "pause":        dict(frames=37221, lufs=-21., room=(.13, .10), until=.35, hand=(.08, .09), hold=(.50, .50), release=(.06, .06)),
         "play-again":   dict(frames=47628, lufs=-21., room=(.14, .10), until=.57, hand=(.1, .11), hold=(.55, .55), release=(.07, .07)),
         "wrong":        dict(frames=35280, lufs=-21., room=(.16, .10), hand=(.13, .14), hold=(.45, .45), release=(.1, .1)),
-        "right-1":      dict(frames=22932, lufs=-21., room=(.22, .12), hand=(.15, .16), hold=(.75, .75), release=(.07, .07)),
-        "right-2":      dict(frames=28224, lufs=-20.3, room=(.26, .13), hand=(.17, .18), hold=(.85, .85), release=(.08, .08)),
-        "right-3":      dict(frames=34398, lufs=-19.6, room=(.30, .14), hand=(.2, .21), hold=(.95, .95), release=(.095, .095)),
-        "right-4":      dict(frames=39690, lufs=-18.8, room=(.36, .15), hand=(.24, .25), hold=(1., 1.), release=(.105, .105)),
+        "right-1":      dict(frames=22932, lufs=-22.5, room=(.22, .12), hand=(.15, .16), hold=(.75, .75), release=(.07, .07)),
+        "right-2":      dict(frames=28224, lufs=-21.3, room=(.26, .13), hand=(.17, .18), hold=(.85, .85), release=(.08, .08)),
+        "right-3":      dict(frames=34398, lufs=-20., room=(.30, .14), hand=(.21, .21), hold=(.95, .95), release=(.095, .095)),
+        "right-4":      dict(frames=39690, lufs=-18.8, room=(.36, .15), hand=(.17, .25), hold=(1., 1.), release=(.105, .105)),
         "right-5":      dict(frames=110250, lufs=-17.5, room=(1.2, .20), hand=(3, 3), hold=(.95, .95), release=(.15, .15)),
-        "set-finished": dict(frames=87760, lufs=-18.5, room=(.9, .16), hand=(1.2, 1.6), hold=(1., 1.), release=(.1, .1)),
+        "set-finished": dict(frames=87760, lufs=-18.5, room=(.9, .16), hand=(1.2, 4), hold=(1., 1.), release=(.1, .1)),
     },
     quick=(1.2, .4),                                 # notes shorter than this are damped faster, down to this share
     hard=(.85, 1., 1.12, 1.24, 1.36),                # Right 1 to 5: a slightly harder mallet each time, so brighter
-    # How loud each layer of a Right sound is on its own, in LU against the tune (steps 1 to 5, None: not there)
-    mix=dict(tune=(0, 0, 0, 0, 0), chord=(-7, -6, -6, -6, -4), ticks=(-23, -20, -18, -17, -17),
-             low=(None, -11, -10, -9, -7), pad=(None, None, -14, -11, -8), glow=(None, None, None, -12, -9),
-             thump=(None, None, None, -14, -13), sub=(None, None, None, None, -13)),
     # Tiny fixed differences between notes: seconds, cents, share of strength, place. The Right tune keeps its exact times.
     human=dict(time=.0015, cents=1.2, strength=.05, place=.05),
     sets=dict(
@@ -52,31 +48,52 @@ SETTINGS = dict(
             slow=(.12, 2.),                          # a small part rings on longer: share, times as long
             touch=(.030, 250, 1500, .0025, .011),    # felt noise: level, lowest Hz, highest Hz, attack, ring
             knock=((190, .020, .016), (330, .014, .011)),            # wood under the bar: Hz, level, ring
-            place=.10),                              # how far partials sit apart, left to right
+            place=.10,                               # how far overtones sit apart, left to right
+            mute=0,                                  # a hand or damper stops overtones faster: 0 as fast as the note itself
+            pedal={},
+            # How loud each layer of a Right sound is on its own, in LU against the tune (steps 1 to 5, None: not there)
+            mix=dict(tune=(0, 0, 0, 0, 0), chord=(-7, -6, -6, -6, -4), ticks=(-23, -20, -18, -17, -17),
+                     low=(None, -11, -10, -9, -7), pad=(None, None, -14, -13, -8), glow=(None, None, None, -12, -9),
+                     thump=(None, None, None, -13, -14), sub=(None, None, None, None, -15))),
         b=dict(
-            strings=(0, -.45, .55), share=(.62, .22, .16),      # three strings: cents, strength. One leads, so they never cancel
+            strings=(0, -.25, .30), share=(.62, .22, .16),      # three strings: cents, strength. One leads, so they never cancel
             strike=.12,                              # where the hammer hits, share of the string
             fall=1.0,                                # overtones get weaker as 1 / number to this power
-            soft=(900, .30, .8),                     # hammer felt: Hz at full strength, plus share of the pitch, strength matters
+            soft=(1150, .35, .8),                    # hammer felt: Hz at full strength, plus share of the pitch, strength matters
             stretch=(.00038, 1.35),                  # stiff strings: at C4, how quickly it grows with pitch
             attack=(.0060, .25, .25, .0035, .012),   # seconds at A4, longer for low notes, longer when soft, at least, at most
-            ring=(.52, .45, 3.0, .18),               # first fall in seconds at A4, less when higher, second stage times as long, its share
+            ring=(.24, .45, 5.0, .20),               # first fall in seconds at A4, less when higher, second stage times as long, its share
             damp=2600,                               # overtones die faster: at this Hz twice as fast
             touch=(.032, 220, 1300, .0030, .014),
             knock=((172, .024, .022), (265, .020, .017), (410, .012, .011)),
-            place=.12),
+            place=.12,
+            mute=.7,
+            pedal=dict(chord=(1., 1.1), glow=(.45, 2.), low=(1., 1.2)),   # layers of Right that ring on without the hand: softness, times as long
+            # held strings under the chord, in place of the soft held voices of A: softness, attack, places
+            held=dict(power=.35, attack=.028, place=(-.8, .5, -.3, .8, -.5, .3)),
+            # the body of the piano, in place of the tuned thud of A: Hz, level, ring; then low noise: level, Hz, Hz, ring
+            thump=dict(modes=((88, .8, .050), (141, 1., .040), (216, .7, .030)), noise=(.25, 90, 380, .030), attack=.007),
+            # as in A. No sub: the D1 string made the low strings of the finale ripple 74 times a second
+            mix=dict(tune=(0, 0, 0, 0, 0), chord=(-7, -5, -5, -4, -3), ticks=(-24, -22, -21, -20, -20),
+                     low=(None, -10, -9, -8, -7), pad=(None, None, -10, -7, -6), glow=(None, None, None, -11, -9),
+                     thump=(None, None, None, -13, -12), sub=(None, None, None, None, None))),
     ),
     pad=dict(cents=(-1.5, 0, 1.5), place=(-.8, 0, .8), partials=4, fall=1.9, soft=1800,
              attack=.05, ring=1.1, stop=.012),       # stop: how fast a swell ends
+    small=2.,                                        # small sounds are written softer (.26 to .55) than the Right notes (up to 1.15)
+    restrike=(.012, .010),                           # a note struck again: the old one stops this long before, this fast
+    knock_attack=.004,
+    top=14000, overtones=24, faintest=1e-3,          # no partial above this Hz, at most this many for a string, none softer
+    tail=9,                                          # a damped note is worked out for this many times its release
     board=75,                                        # a wooden body carries little below this Hz
     drum=dict(second=.35, attack=.006),
     # Room: early reflections (seconds, left, right), dulled above `dark` Hz; then a tail of soft noise.
     early=((.0053, .26, .15), (.0081, .13, .24), (.0127, .19, .11), (.0179, .10, .17), (.0246, .10, .06), (.0330, .05, .08)),
     room=dict(early=.45, late=1.5, dark=2600, start=.009, build=.010, tail=((200, 800, 1.), (800, 2400, .7), (2400, 5000, .35))),
-    fade=dict(start=.0010, end=.12, end_long=.35),
+    fade=dict(start=.0010, end=.12, end_long=.35, long=1.5),
     rumble=28,                                       # nothing below hearing, Hz
     # What the written files must pass
-    limits=dict(lu=.3, spread=5.5, until=.10, peak=-1., dc=.0005, edge=.001, quiet=-45., small=6., small_low=8., small_low_for=("wrong",),
+    limits=dict(lu=.3, spread=7.7, build=.5, small_apart=5., ears=1.5, until=.10, peak=-1., dc=.0005, edge=.001, quiet=-45., small=6., small_low=8., small_low_for=("wrong",),
                 high=(5000, 3.), low=(150, 10.), mono=3., cents=10., present=-30.),
 )
 HERE = pathlib.Path(__file__).resolve().parent
@@ -125,7 +142,7 @@ def rise(step):
             thump=[("drum", 0, "G2", .10, 1, 0)])
     home = .68      # the vibration follows this, the roll and the last tune note at home + 6 * s
     return dict(
-        tune=[("note", i * s, n, .2, (.85, .5, .5, .55, .55, .6, .7)[i], (-1) ** i * .3)
+        tune=[("note", i * s, n, .2, (.85, .5, .5, .8, .55, .6, .7)[i], (-1) ** i * .3)
               for i, n in enumerate(("A5", "C#6", "E6", "A5", "C#6", "E6", "G6"))]
         + [("note", home, "F#6", .34, 1.15, 0), ("note", home + 3 * s, "E6", .22, .8, .1),
            ("note", home + 5 * s, "A5", .3, .7, -.1), ("note", home + 6 * s, "D6", 1.25, 1.1, 0)],
@@ -145,11 +162,11 @@ def rise(step):
         sub=[("note", home, "D1", 1.4, .7, 0)])
 
 
-def score(name):
+def score(name, set_):
     if name in SMALL:
         return dict(notes=[("note", *n) for n in SMALL[name]])
     step = int(name[-1])
-    return {k: v for k, v in rise(step).items() if SETTINGS["mix"][k][step - 1] is not None}
+    return {k: v for k, v in rise(step).items() if SETTINGS["sets"][set_]["mix"][k][step - 1] is not None}
 
 
 # ---------------------------------------------------------------- filters and noise
@@ -208,45 +225,53 @@ def string_partials(S, f, power):
     attack = S["attack"][0] * (440 / f) ** S["attack"][1] * power ** -S["attack"][2]
     attack = min(S["attack"][4], max(S["attack"][3], attack))
     out = []
-    for k in range(1, 25):
+    for k in range(1, SETTINGS["overtones"] + 1):
         fk = k * f * np.sqrt((1 + stiff * k * k) / (1 + stiff))
         a = abs(np.sin(np.pi * k * S["strike"])) / np.sin(np.pi * S["strike"]) / k ** S["fall"] * np.exp(-(fk - f) / top)
         r = ring * (1 + f / S["damp"]) / (1 + fk / S["damp"])
-        if fk < 12000 and a > 1e-3:
+        if a > SETTINGS["faintest"]:
             out.append((fk, a, max(.003, attack * k ** -.25), r, r * S["ring"][2], S["ring"][3]))
     return out
 
 
-def struck(S, rng, f, seconds, power, place, hand, release, hard):
-    """One note: the partials, the felt touch and the knock of the body."""
-    partials = (string_partials if "strings" in S else bar_partials)(S, f, power * hard)
-    n = round((seconds + 9 * release) * SR)
+def ringing(S, rng, f, seconds, power, place, hand, release, hard, least=0):
+    """The partials of one note, struck or held. least: the shortest attack."""
+    n = round((seconds + SETTINGS["tail"] * release) * SR)
     t = np.arange(n) / SR
     off = damper(t, seconds, release)
     y = np.zeros((n, 2))
-    for fk, a, attack, r1, r2, late in partials:
+    partials = (string_partials if "strings" in S else bar_partials)(S, f, power * hard)
+    for i, (fk, a, attack, r1, r2, late) in enumerate(partials):
         a /= 1 + (SETTINGS["board"] / fk) ** 2
-        side = ears(place + rng.uniform(-1, 1) * S["place"])       # drawn for all, so a cut one shifts nothing
-        if fk > 14000:
+        # drawn for all, so a cut one shifts nothing. The note itself stays where it was put, or it would pull to one ear.
+        side = ears(place + rng.uniform(-1, 1) * S["place"] * (i > 0))
+        if fk > SETTINGS["top"]:
             continue
-        env = rise_in(t, attack) * ((1 - late) * np.exp(-t / r1) + late * np.exp(-t / r2)) * np.exp(-t / hand) * off
+        still = np.exp(-t / hand * (fk / f) ** S["mute"])
+        env = rise_in(t, max(attack, least)) * ((1 - late) * np.exp(-t / r1) + late * np.exp(-t / r2)) * still * off
         if "strings" in S:
             wave_ = sum(w * np.sin(2 * np.pi * fk * 2 ** (c / 1200) * t) for c, w in zip(S["strings"], S["share"]))
         else:
             wave_ = np.sin(2 * np.pi * fk * t)
         y += (a * env * wave_)[:, None] * side
+    return y * power, t, off
+
+
+def struck(S, rng, f, seconds, power, place, hand, release, hard):
+    """One note: the partials, the felt touch and the knock of the body."""
+    y, t, off = ringing(S, rng, f, seconds, power, place, hand, release, hard)
     level, low, high, attack, r = S["touch"]
-    y += level * noise(rng, n, low, high) * (rise_in(t, attack) * np.exp(-t / r) * off)[:, None]
+    y += power * level * noise(rng, len(t), low, high) * (rise_in(t, attack) * np.exp(-t / r) * off)[:, None]
     for fk, a, r in S["knock"]:
-        y += (a * np.sin(2 * np.pi * fk * t) * rise_in(t, .004) * np.exp(-t / r) * off)[:, None]
-    return y * power
+        y += (power * a * np.sin(2 * np.pi * fk * t) * rise_in(t, SETTINGS["knock_attack"]) * np.exp(-t / r) * off)[:, None]
+    return y
 
 
 def sustained(f, seconds, power, release, grow):
-    """A soft held note, three voices side by side. grow: it swells until the end instead of dying away.
+    """A: a soft held note, three voices side by side. grow: it swells until the end instead of dying away.
     All voices start in step, so they carry the struck notes instead of cancelling them."""
     P = SETTINGS["pad"]
-    n = round((seconds + 9 * release) * SR)
+    n = round((seconds + SETTINGS["tail"] * release) * SR)
     t = np.arange(n) / SR
     env = np.clip(t / seconds, 0, 1) ** 2 if grow else rise_in(t, P["attack"]) * np.exp(-t / P["ring"])
     env = env * damper(t, seconds, P["stop"] if grow else release)
@@ -258,13 +283,23 @@ def sustained(f, seconds, power, release, grow):
     return y * power
 
 
-def drum(f, ring, power):
-    """A soft low thud on a note of the chord. No fall in pitch: that would pull the bass note out of tune."""
+def thud(f, ring, power):
+    """A: a soft low thud on a note of the chord. No fall in pitch: that would pull the bass note out of tune."""
     D = SETTINGS["drum"]
     t = np.arange(round(ring * 8 * SR)) / SR
     p = 2 * np.pi * f * t
     y = (np.sin(p) + D["second"] * np.sin(2 * p)) * rise_in(t, D["attack"]) * np.exp(-t / ring) * power
     return np.repeat(y[:, None], 2, 1)
+
+
+def body(S, rng, power):
+    """B: the wood of the piano moves when the keys go down. It has no note of its own."""
+    T = S["thump"]
+    level, low, high, r = T["noise"]
+    t = np.arange(round(max(m[2] for m in T["modes"]) * 8 * SR)) / SR
+    y = sum(a * np.sin(2 * np.pi * f * t) * np.exp(-t / ring) for f, a, ring in T["modes"])[:, None]
+    y = y + level * noise(rng, len(t), low, high) * np.exp(-t / r)[:, None]
+    return y * rise_in(t, T["attack"])[:, None] * power
 
 
 # ---------------------------------------------------------------- putting it together
@@ -294,34 +329,46 @@ def make(set_, name):
     step = int(name[-1]) if name.startswith("right") else 0
     hard = SETTINGS["hard"][step - 1] if step else 1
     x = np.zeros((P["frames"], 2))
-    for layer, events in score(name).items():
+    for layer, events in score(name, set_).items():
         y = np.zeros_like(x)
-        for kind, at, note, seconds, power, place in events:
+        for number, (kind, at, note, seconds, power, place) in enumerate(events):
             # Tuning and time belong to the bar or string, so they are the same wherever that note is used. A held note
             # then carries the struck one of the same pitch. With its own tuning it could cancel it.
             late, cents = np.random.default_rng([SETTINGS["seed"], which, midi(note)]).uniform(-1, 1, 2) * (H["time"], H["cents"])
             more, side = rng.uniform(-1, 1, 2) * (H["strength"], H["place"])
+            again = min((e[1] - at for e in events[number + 1:] if e[2] == note and e[1] > at), default=9)
             at = at if layer == "tune" else max(0, at + late)
-            f, power = hz(note) * 2 ** (cents / 1200), power * (1 + more)
+            f, power, place = hz(note) * 2 ** (cents / 1200), power * (1 + more), place + side
+            quick = release * max(SETTINGS["quick"][1], min(1, seconds / SETTINGS["quick"][0]))
+            seconds *= 1 if kind == "swell" else hold
             if kind == "note":
-                # small sounds are written softer (.26 to .55) than the Right notes (up to 1.15): same touch for both
-                quick = release * max(SETTINGS["quick"][1], min(1, seconds / SETTINGS["quick"][0]))
-                sound = struck(S, rng, f, seconds * hold, power if step else 2 * power, place + side, hand, quick, hard)
+                soft, longer = S["pedal"].get(layer, (1, 1)) if step else (SETTINGS["small"], 1)
+                seconds *= longer
+                stop, fast = SETTINGS["restrike"]
+                if again - stop < seconds:            # the same bar or string: the hammer stops the old note first
+                    seconds, quick = again - stop - fast, fast
+                sound = struck(S, rng, f, seconds, power * soft, place, 9 if layer in S["pedal"] else hand, quick, hard)
             elif kind == "drum":
-                sound = drum(f, seconds, power)
+                sound = body(S, rng, power) if "thump" in S else thud(f, seconds, power)
+            elif "held" in S:
+                h = S["held"]
+                sound = ringing(S, rng, f, seconds, power * h["power"], h["place"][number % len(h["place"])], 9,
+                                quick, 1, h["attack"])[0]
             else:
-                sound = sustained(f, seconds * (1 if kind == "swell" else hold), power, release, kind == "swell")
+                sound = sustained(f, seconds, power, release, kind == "swell")
             i = round(at * SR)
             n = min(len(sound), len(y) - i)
             y[i:i + n] += sound[:n]
         if step:
-            y *= 10 ** ((SETTINGS["mix"][layer][step - 1] - loudness(y)) / 20)
+            y *= 10 ** ((S["mix"][layer][step - 1] - loudness(y)) / 20)
         x += y
     x = room(rng, x, *P["room"])
     x = filtered(x, lambda f: ((1j * f / SETTINGS["rumble"]) / (1 + 1j * f / SETTINGS["rumble"])) ** 2)
     F, n = SETTINGS["fade"], np.arange(len(x))
-    end = F["end_long"] if len(x) > 1.5 * SR else F["end"]
+    end = F["end_long"] if len(x) > F["long"] * SR else F["end"]
     x *= (rise_in(n / SR, F["start"]) * rise_in(n[::-1] / SR, end))[:, None]
+    left, right = (x ** 2).sum(0)                     # turn the whole picture a little, so neither ear gets more
+    x *= np.array([(right / left) ** .25, (left / right) ** .25])
     x *= 10 ** ((P["lufs"] - loudness(x)) / 20)       # one gain, no limiter
     if abs(x).max() >= 1:
         raise SystemExit(f"new-{set_}/{name} is too loud for the file: change the mix")
@@ -348,9 +395,9 @@ def k_weight(x):
     return filtered(x, response)
 
 
-def loudness(x):
+def loudness(x, seconds=.4):
     """Loudest 0.4 seconds, in LUFS."""
-    w = round(.4 * SR)
+    w = round(seconds * SR)
     e = np.concatenate([[0.], np.cumsum(np.concatenate([(k_weight(x) ** 2).sum(1), np.zeros(w)]))])
     return -.691 + 10 * np.log10(((e[w:] - e[:-w]) / w).max() + 1e-12)
 
@@ -388,7 +435,7 @@ def read(path):
         return kind, np.frombuffer(w.readframes(w.getnframes()), "<i2").reshape(-1, w.getnchannels()).astype(int)
 
 
-def measure(name, kind, steps):
+def measure(name, set_, kind, steps):
     """Everything the task asks, from the samples of the written file. Returns (column, text, passed)."""
     P, M = SETTINGS["sounds"][name], SETTINGS["limits"]
     x = steps / 32768
@@ -399,10 +446,11 @@ def measure(name, kind, steps):
     high, low = (100 * energy[m].sum() / energy.sum() for m in (f > M["high"][0], f < M["low"][0]))
     small = loud - loudness(small_speaker(x))
     mono = loud - loudness(np.repeat(x.mean(1, keepdims=True), 2, 1))
+    balance = 10 * np.log10((x[:, 0] ** 2).sum() / (x[:, 1] ** 2).sum())
     peak, dc = true_peak(x), abs(x.mean(0)).max()
     edge = max(abs(x[:4]).max(), abs(x[-4:]).max())
     quiet = 20 * np.log10(np.sqrt((x[-SR // 50:] ** 2).mean()) / abs(x).max() + 1e-9)
-    main = [off_pitch(x, at, hz(note), seconds) for layer, events in score(name).items() if layer in ("notes", "tune", "chord", "low")
+    main = [off_pitch(x, at, hz(note), seconds) for layer, events in score(name, set_).items() if layer in ("notes", "tune", "chord", "low")
             for _, at, note, seconds, *_ in events]
     cents, weakest = max(abs(c) for c, _ in main), min(p for _, p in main)
     return [
@@ -410,6 +458,7 @@ def measure(name, kind, steps):
         ("length", f"{len(x) / SR:.3f}", len(x) == P["frames"]),
         ("-40dB s", f"{until:.3f}", "until" not in P or abs(until / P["until"] - 1) <= M["until"]),
         ("LUFS", f"{loud:.2f}", abs(loud - P["lufs"]) <= M["lu"]),
+        ("L-R dB", f"{balance:.2f}", abs(balance) <= M["ears"]),
         ("peak", f"{peak:.1f}", peak < M["peak"] and top < 32767),
         ("DC", f"{dc:.5f}", dc < M["dc"]),
         ("ends", f"{edge:.5f}", not steps[0].any() and not steps[-1].any() and edge < M["edge"]),
@@ -420,14 +469,14 @@ def measure(name, kind, steps):
         ("mono", f"{mono:.1f}", mono <= M["mono"]),
         ("cents", f"{cents:.1f}", cents <= M["cents"]),
         ("weakest", f"{weakest:.0f}", weakest >= M["present"]),
-    ], loud
+    ], loud, loudness(x, .1)
 
 
 def main():
     good = True
     for set_ in "ab":
         folder = HERE / f"new-{set_}"
-        louds = []
+        louds, shorts = [], {}
         print(f"\nnew-{set_}")
         for i, name in enumerate(SETTINGS["sounds"]):
             path = folder / f"{name}.wav"
@@ -442,8 +491,10 @@ def main():
                 good = False
                 continue
             kind, steps = read(path)
-            row, loud = measure(name, kind, steps)
+            row, loud, short = measure(name, set_, kind, steps)
             same = steps.shape == samples.shape and abs(steps - samples).max() <= 1
+            shorts[name] = short
+            row.insert(4, ("LUFS .1s", f"{short:.2f}", True))        # judged for the whole set, below
             row.append(("same", "yes" if same else "NO", same))      # 1 step: other machines round a little differently
             if i == 0:
                 print(f"{'':13}" + "".join(f"{c:>10}" for c, *_ in row) + "  result")
@@ -452,11 +503,18 @@ def main():
                   + ("  pass" if not failed else "  FAIL " + ", ".join(failed)))
             good &= not failed
             louds.append(loud)
-        if louds:
-            spread = max(louds) - min(louds)
-            ok = spread <= SETTINGS["limits"]["spread"]
-            print(f"loudest to softest: {spread:.1f} LU, {'pass' if ok else 'FAIL'}")
-            good &= ok
+        if len(louds) < len(SETTINGS["sounds"]):
+            continue
+        M = SETTINGS["limits"]
+        rights = [v for k, v in shorts.items() if k.startswith("right")]
+        others = [v for k, v in shorts.items() if not k.startswith("right")]
+        build = np.diff(rights)
+        for text, value, ok in (
+                ("loudest to softest, 0.4 s", np.ptp(louds), np.ptp(louds) <= M["spread"]),
+                ("smallest step up from right-1 to right-5, 0.1 s", build.min(), build.min() >= M["build"]),
+                ("loudest to softest of the other six, 0.1 s", np.ptp(others), np.ptp(others) <= M["small_apart"])):
+            print(f"{text}: {value:.2f} LU, {'pass' if ok else 'FAIL'}")
+            good &= bool(ok)
     print("\nALL PASS" if good else "\nNOT ALL PASS")
     return not good
 

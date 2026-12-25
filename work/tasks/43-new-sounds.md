@@ -33,7 +33,9 @@ Same notes, times, direction, chords and key as today, from the recipes. One ins
 ## Numbers it must meet, checked by the script itself
 - WAV, 44,100 Hz, 16 bit PCM, all stereo (the player takes mono and stereo). [P] for the small ones, which were mono.
 - File length exactly as today. For answer-now, got-it, pause and play-again also the -40 dB time above within 10%: the voice follows. So their room is very short.
-- Loudness, loudest 0.4 s: answer-now, pause, play-again, wrong -21; got-it -22.5; right-1 to 5 -21, -20.3, -19.6, -18.8, -17.5; set-finished -18.5. All within 0.3 LU. Total spread at most 5.5 LU instead of 15. [P]
+- Loudness, loudest 0.4 s: answer-now, pause, play-again, wrong -21; got-it -25; right-1 to 5 -22.5, -21.3, -20, -18.8, -17.5; set-finished -18.5. All within 0.3 LU. Total spread at most 7.7 LU instead of 15. [P] (round 2)
+- Loudest 0.1 s: grows by at least 0.5 LU at every step from right-1 to right-5. The other six sounds within 5 LU of each other. [P] (round 2)
+- Left and right ear within 1.5 dB of each other over the whole file. [P] (round 2)
 - True peak (8 times oversampled) under -1 dBTP; aim under -4. No clipped samples. DC under 0.0005. First and last sample 0, no step at the ends.
 - Small speaker: after a 500 Hz high-pass (24 dB an octave) and a 4 kHz low-pass, loudness falls at most 6 LU, 8 for wrong and the low-heavy Right steps.
 - Above 5 kHz at most 3% of the energy, below 150 Hz at most 10%.
