@@ -1,4 +1,36 @@
-# 27 check: matcher (SpeechMatcher.swift, SpokenNumbers.swift), commit db98404
+# Round 2: commit ed5328b
+
+**FAIL.** All findings of round 1 are fixed, but the fixes broke things that worked before. Linux with FakeWords only, so no screenshots. Rows are "card" / heard, called as `match(heard, with: card)`.
+
+**Round 1 findings:** ½ after a digit, ranks, nothing/nobody/unable, minus after a letter or with "=", "um" in numbers, fractions 5/6 to 7/16, point and oh, "nineteen twenties", "the eighties": fixed. "5 - 3" without "=" is now a disagreement (task 34). "∞" and < > unchanged (light).
+
+**What is left, by weight** (W = worked before this commit)
+
+| # | Card / heard | Expected | Actual |
+|---|---|---|---|
+| 1 W | "7/7" / "one"; "12/12" / "one" | wrong | **right** |
+| 1 W | "24/7" / "twenty four seven", "24 7"; "7/7" / "seven seven"; "6/6 vision" / "six six vision"; "9/12" / "nine twelve"; "20/20 vision" / "20 20 vision" | right | wrong |
+| 2 W | "World War I - 1914 to 1918" / without the dash; "Henry V - 1509" / "Henry V 1509"; "The 1920s-30s" or "1920's-30's" / "the 1920s and 30s"; "Plan A - 3 steps", "Newton's - 3 laws" | right | wrong (dash read as minus) |
+| 3 W | "Mitochondria" / "hang on a second, it's mitochondria"; "Osmosis" / "osmosis, give me a second"; "The capital of Brazil" / "give me a second, the capital of Brazil" | right | wrong ("second" counts as rank 2) |
+| 4 W | "10 degrees" / "at that point ten degrees", "point ten degrees"; "2 armies" / "at that point two armies"; "50 percent" / "at this point fifty percent"; "The freezing point, 32 degrees" / "freezing point thirty two degrees" | right | wrong (read as 0.10, 0.32) |
+| 5 | "x² - 4" (no "=") / "x squared plus four" | wrong | **right** |
+| 5 | "x² - 4" / "x squared minus four" | right | wrong |
+| 6 | "The symbol is V" / "the symbol V"; "The unit symbol V" / "it is V"; "20/20 vision" / "twenty twenty vision"; "Osmosis" / "wait a second, osmosis" | right | wrong |
+
+Causes: 1: `writtenParts` now has 6, 7, 9, 12, 16, 20 (task item C6). 2: one letter before " - " counts as a sum, also the I of World War I, and the s of "1920s". 4: "point" may now start a number and take "ten" or "thirty two".
+
+**Counts**
+- The 197 pairs: 28 mismatches (was 40). **None changed for the worse**; 12 got better. No mistakes left among them.
+- 75 new pairs: 54 as expected, 21 not (20 mistakes, 1 disagreement: "100 m" / "a hundred"). 15 of the 21 passed before this commit, the other 6 did not. Extra probes found the other rows marked W.
+- Properties: self match 540 sides, 0 failures; 2561 variant runs, 0 changes (was 33); no crash on odd input; speed at most 44 ms for 320 words (was 37).
+- Full suite: 457 pass, no warning besides the linker's. The unnoticed break is now noticed (`oneHeardWordCountsForOneKeyWord`).
+
+Probes: `ProbeFour`, `ProbeFive` in `<scratch>/matcher-r2`, run as below with that folder.
+
+---
+
+# Round 1
+## 27 check: matcher (SpeechMatcher.swift, SpokenNumbers.swift), commit db98404
 
 **FAIL.** Wrong numbers and wrong negations are accepted, and plainly right numbers are refused.
 

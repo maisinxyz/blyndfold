@@ -23,3 +23,11 @@
 **Not fixed, for Vince:** look-alikes and opposites (R4), "not" in a hesitation (R5), the size of the matcher (R8), "CO2" against "carbon dioxide".
 If a point costs more than about 10 lines, leave it, put the pairs in `disagreements` and say so.
 **Done:** full run green, no warnings.
+
+## Round 4, after the retest (`27-check-matcher.md`, Round 2). The last one
+Limit the new rules, do not add new ones. The aim is fewer lines, not more.
+1. Written parts: only when the top is smaller than the bottom, and take 12, 16 and 20 out again. So 7/7, 24/7, 20/20 and 9/12 are two numbers again.
+2. Minus after a letter: small letters only, and never the s of "1920s". "World War I - 1914", "Henry V - 1509" and "X - 5" keep a dash. It also counts after ² and ³: "x² - 4".
+3. "A second" is time, unless a thing follows. So "hang on a second" and "wait a second" are no number.
+4. "Point" without a number before it is a decimal only as the first word of the answer.
+5. "The symbol is V" / "the symbol V" goes to `disagreements`, with everything else that is left.
