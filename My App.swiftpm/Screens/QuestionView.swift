@@ -36,6 +36,7 @@ struct QuestionView: View {
             Button("Pause") { model.engine.pause(.button) }.accessibilityShowsLargeContentViewer()
             Spacer()
             Button("Skip", action: model.engine.skip).accessibilityShowsLargeContentViewer()
+                .accessibilityAddTraits(.startsMediaSession)  // VoiceOver is silent then, so the next question can be heard
         }
         .dynamicTypeSize(...DynamicTypeSize.xxxLarge)  // larger does not fit. Holding a button then shows its name large
         .buttonStyle(.bordered)

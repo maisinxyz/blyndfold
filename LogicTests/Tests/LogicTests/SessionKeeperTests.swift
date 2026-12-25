@@ -552,7 +552,7 @@ struct SessionKeeperTests {
         store.sets[0].cards.remove(at: 2)
         var request = try #require(keeper.continueRound(of: biology.id))
         var picker = CardPicker()
-        request.place = picker.repaired(try #require(request.place), cards: request.cards, optionCount: request.optionCount)
+        request.place = picker.repaired(try #require(request.place), cards: request.cards, difficulty: [:], optionCount: request.optionCount)
         let second = try start(request, keeper)
         #expect(second.round.queue[second.round.position].card == biology.cards[3].id)
         second.answer(.right)

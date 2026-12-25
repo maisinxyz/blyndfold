@@ -30,7 +30,8 @@ struct SessionGapWordsTests {
         let folder = try TestFolder()
         try folder.block("sets.json")
         #expect(Store(folder: folder.url, starterSets: []).problems.map(\.text)
-            == ["Your sets could not be opened. Changes to them are not saved now. Close the app and open it again."])
+            == ["Your sets could not be opened. Changes to them are not saved now. Close the app and open it again.",
+                "Your places and missed cards could not be opened. Changes to them are not saved now. Close the app and open it again."])
     }
 
     /// Engineering-spec 3.9: the week starts on the first day set on the phone, in some countries Saturday.

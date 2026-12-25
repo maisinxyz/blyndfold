@@ -24,7 +24,7 @@ struct SetStats: Equatable {
 
 /// The numbers of the Stats screen that belong to a period (engineering-spec 3.9, ui-spec 4.12).
 struct Stats {
-    var sessions: [SessionRecord]
+    var sessions: [SessionRecord]  // in the order they were played
     var setOfCard: [UUID: UUID]  // the set of every card that still exists
     var calendar: Calendar       // of the phone, for the first day of the week
 
@@ -53,7 +53,8 @@ struct Stats {
 
     /// Cards whose latest first try in the period was wrong or skipped, in the order they were asked. Without deleted cards.
     func missedCards(in period: StatsPeriod, today: LocalDay) -> [UUID] {
-        let answers = sessions(in: period, today: today).sorted { $0.start < $1.start }.flatMap(\.answers)
+        // Sessions are saved in the order they were played. Their times can be wrong, when someone set the clock back.
+        let answers = sessions(in: period, today: today).flatMap(\.answers)
         var seen = Set<UUID>()
         let latest = answers.reversed().filter { seen.insert($0.card).inserted }.reversed()
         return latest.filter { $0.result != .right && setOfCard[$0.card] != nil }.map(\.card)

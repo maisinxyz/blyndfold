@@ -1,6 +1,6 @@
 # Pick up here
 
-Updated 2026-12-24, late, by the cloud run of task 36. This replaces the older handoff.
+Updated 2026-12-25 by the cloud run of task 40. This replaces the older handoff.
 
 **Nothing runs on Vince's Mac for now** (his words, `work/decisions.md`): work goes to the cloud, up to 6 agents in parallel. The Mac steps below wait for his yes.
 
@@ -13,19 +13,24 @@ then say: **"Read CLAUDE.md and work/handoff.md. You are the lead. Continue."**
 | --- | --- |
 | 1 to 3 | Done |
 | 4. Voice, sounds, vibration | Built. Open: the Simulator recheck, a review of the new Right sounds, Vince's test |
-| 5 and 7. Study session, saving, stats | Built. Task 36 done on `last-fixes-5-7`, not built in Xcode. Open: the Mac check, then Vince's last test |
-| 6. Spoken flashcards | Only the rules are written, on branch `module-6-logic`. **Not read by the lead, not merged** |
-| 10 and 12. Sets, folders, notes to cards | Only the rules are written, on branch `sets-logic`. **Not read by the lead, not merged** |
+| 5 and 7. Study session, saving, stats | Built. **Waits for Vince's iPhone test on `brains-5-and-7`** |
+| 6, 9, 10 and 12. Flashcards, tabs, sets, notes to cards | Only the rules, no screens. All on `joined-logic` |
 
-The newest work is on the branch **`last-fixes-5-7`** (from `brains-5-and-7`), pushed, **not merged**. 417 logic tests pass on Linux. The last iPhone build was at bd9a9e1, before the streak rule and task 36: **build again before Vince tests**. Nothing of this is on `main`.
+| Branch | What it holds |
+| --- | --- |
+| `brains-5-and-7` | Modules 1 to 5 and 7, with task 36. This is what Vince tests |
+| `voiceover-fix` | `brains-5-and-7` and a small VoiceOver fix (task 40). **Not merged, not built in Xcode** |
+| `joined-logic` | `voiceover-fix`, `all-logic` (6, 10, 12) and `tabs-logic` (9). **Not built in Xcode.** Report: `work/reports/40-joined.md` |
+| `all-logic`, `tabs-logic`, `module-6-logic`, `sets-logic`, `last-fixes-5-7` | Older steps, all inside the ones above. Do not build on them |
+
+Nothing of this is on `main`.
 
 ## What to do next, in this order
-1. **Merge `last-fixes-5-7`** into `brains-5-and-7`, after reading `work/reports/36-last-fixes.md` and `36-review.md`.
-2. **On the Mac, when Vince allows it:** build for the iPhone. No warnings from our code, look first at `Output/PhononModel`, `PhononVoice`, `SessionVoice` and `SoundPlayer`: they were never built by Xcode. Then the logic tests with the real Accelerate, and the drag tests.
-3. **Finish the Mac check:** the list "What the Mac must still do" in `36-last-fixes.md`. The module report is written: `work/reports/module5-7-report.md`.
-4. **Vince tests** modules 5, 7 and the voice with `work/vince-checks.md`. Passed already: Zoey in airplane mode, both AirPods out pauses. One AirPod out does nothing yet: that is T-13, modules 13 and 15.
-5. **Swift Playground:** Vince opens the project there once. Then the page "Voice test" and `Logic/VoiceTestCard` go.
-6. After his OK, module 6: read `work/reports/27-flashcards.md` on `module-6-logic`, merge, then the microphone and the screen.
+1. **Merge `voiceover-fix`** into `brains-5-and-7`: four small edits in `Screens` and `Output`.
+2. **On the Mac, when Vince allows it:** build `brains-5-and-7` for the iPhone. No warnings from our code. Then the logic tests with the real Accelerate, the drag tests, and what is left of "What the Mac must still do" in `36-last-fixes.md` (see `34-mac-check.md` and `39-read-rest.md` for what is done).
+3. **Vince tests** modules 5, 7 and the voice with `work/vince-checks.md`. With VoiceOver on: is it silent after Skip and Keep going? Passed already: Zoey in airplane mode, both AirPods out pauses. One AirPod out does nothing yet: that is T-13, modules 13 and 15.
+4. **Swift Playground:** Vince opens the project there once. Then the page "Voice test" and `Logic/VoiceTestCard` go.
+5. **Only after his OK:** `joined-logic`. Read `work/reports/40-joined.md`, build it, then module 6. Ask Vince its questions, one at a time, when their module comes.
 
 ## Vince's rules for working
 - **Cloud runs are allowed again**, up to 6 agents in parallel, and nothing runs on his Mac for now.

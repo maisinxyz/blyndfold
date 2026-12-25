@@ -1,7 +1,7 @@
 import Testing
 @testable import Logic
 
-/// Engineering-spec 4.4, the table "What counts in each state", row by row. Listening is module 6.
+/// Engineering-spec 4.4, the table "What counts in each state", row by row. Listening is in SessionEngineFlashcardTests.
 @MainActor
 struct SessionEngineStateTests {
     private static let all: [Gesture] = [.nod, .shake, .leanLeft, .leanRight, .turnRight, .turnLeft, .headDown]

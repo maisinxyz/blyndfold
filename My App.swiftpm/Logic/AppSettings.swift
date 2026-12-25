@@ -28,7 +28,7 @@ struct AppSettings: Codable {
     var answerWith: AnswerMode?  // nil: best available
     var strictness = Strictness.normal
     var optionCount = 3          // answers of a multiple choice card: 3 or 4
-    var voice: String?           // the name of a voice. nil: Zoey
+    var voice: String?           // one of ours by name, or the id of one of Apple's. nil: Zoey
     var voiceSpeed = VoiceSpeed.normal
     var vibration = true
 
@@ -41,7 +41,8 @@ struct AppSettings: Codable {
 struct AppState: Codable {
     var warmUpDone = false, walkthroughDone = false, bannerShown = false
     var currentSet: UUID?
-    var breakEnds: Date?          // a break that runs
-    var breakLeft: TimeInterval?  // a break that is paused
+    var breakEnds: Date?           // a break that runs
+    var breakLeft: TimeInterval?   // a break that is paused
+    var breakTotal: TimeInterval?  // how long either of them is in all. Not in files of older apps
     var bestGameScore = 0
 }

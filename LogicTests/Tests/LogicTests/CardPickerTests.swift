@@ -345,7 +345,7 @@ struct CardPickerTests {
         var edited = cards
         edited[0].prompt = "Better words"
         // The option setting changed too. That counts from the next round on.
-        let repaired = picker.repaired(place(queue, at: 2, answers: [answer(cards[0].id, .wrong)]), cards: edited, optionCount: 4)
+        let repaired = picker.repaired(place(queue, at: 2, answers: [answer(cards[0].id, .wrong)]), cards: edited, difficulty: [:], optionCount: 4)
         #expect(repaired.queue.map(\.shownAnswers) == queue.map(\.shownAnswers))
         #expect(repaired.queue.map(\.card) == queue.map(\.card))
         #expect(repaired.position == 2 && repaired.answers.count == 1 && repaired.activeSeconds == 60)
@@ -357,11 +357,11 @@ struct CardPickerTests {
         let queue = picker.afterAnswer(.wrong, at: 0, in: queue(cards), difficulty: [:])
         let saved = place(queue, at: 3, answers: cards.prefix(3).map { answer($0.id) })
         // Card 0 was played and has practice waiting. Card 3 is the next one.
-        let repaired = picker.repaired(saved, cards: cards.filter { $0.id != cards[0].id && $0.id != cards[3].id }, optionCount: 3)
+        let repaired = picker.repaired(saved, cards: cards.filter { $0.id != cards[0].id && $0.id != cards[3].id }, difficulty: [:], optionCount: 3)
         #expect(repaired.queue.count == 10)
         #expect(repaired.answers.map(\.card) == [cards[1].id, cards[2].id])
         #expect(repaired.queue[repaired.position].card == cards[4].id)
-        let empty = picker.repaired(saved, cards: [], optionCount: 3)
+        let empty = picker.repaired(saved, cards: [], difficulty: [:], optionCount: 3)
         #expect(empty.queue.isEmpty && empty.answers.isEmpty && empty.position == 0)
     }
 
@@ -369,7 +369,7 @@ struct CardPickerTests {
         let cards = cards(5)
         var picker = picker(1)
         let queue = picker.afterAnswer(.wrong, at: 0, in: queue(cards), difficulty: [:])  // practice waits at 4, the last new card at 5
-        let repaired = picker.repaired(place(queue, at: 4), cards: Array(cards.prefix(4)), optionCount: 3)
+        let repaired = picker.repaired(place(queue, at: 4), cards: Array(cards.prefix(4)), difficulty: [:], optionCount: 3)
         #expect(repaired.position == 4 && repaired.queue.count == 4)
     }
 
@@ -381,7 +381,7 @@ struct CardPickerTests {
         edited[2].wrong = ["New"]
         edited[3] = Card(id: cards[3].id, kind: .trueFalse, prompt: "?", answer: "true", wrong: [])
         var picker = picker(1)
-        let shown = picker.repaired(place(queue(cards), at: 0), cards: edited, optionCount: 4).queue.map(\.shownAnswers)
+        let shown = picker.repaired(place(queue(cards), at: 0), cards: edited, difficulty: [:], optionCount: 4).queue.map(\.shownAnswers)
         #expect(shown[0].sorted() == ["B", "C", "D", "New"])
         #expect(shown[1].sorted() == ["A", "X", "Y", "Z"])
         #expect(shown[2].sorted() == ["A", "New"])
@@ -392,19 +392,19 @@ struct CardPickerTests {
         let cards = cards(5), queue = queue(cards)
         var picker = picker(1)
         for (position, expected) in [(-4, 0), (99, 5), (5, 5), (3, 3)] {
-            #expect(picker.repaired(place(queue, at: position), cards: cards, optionCount: 3).position == expected)
+            #expect(picker.repaired(place(queue, at: position), cards: cards, difficulty: [:], optionCount: 3).position == expected)
         }
         var broken = place(queue + queue, at: 6, answers: [answer(cards[0].id, .wrong), answer(cards[0].id)])
         broken.activeSeconds = -5
         broken.queue[1].shownAnswers = ["A", "A", "B"]
-        let repaired = picker.repaired(broken, cards: cards + cards, optionCount: 3)
+        let repaired = picker.repaired(broken, cards: cards + cards, difficulty: [:], optionCount: 3)
         #expect(repaired.queue.map(\.card) == cards.map(\.id))
         #expect(repaired.position == 5 && repaired.answers.map(\.result) == [.wrong] && repaired.activeSeconds == 0)
         #expect(Set(repaired.queue[1].shownAnswers).count == 3)
         broken.activeSeconds = 1e300
-        #expect(picker.repaired(broken, cards: cards, optionCount: 3).activeSeconds == 86_400)
+        #expect(picker.repaired(broken, cards: cards, difficulty: [:], optionCount: 3).activeSeconds == 86_400)
         for position in [Int.min, Int.max] {
-            #expect((0...5).contains(picker.repaired(place(queue, at: position), cards: cards, optionCount: 3).position))
+            #expect((0...5).contains(picker.repaired(place(queue, at: position), cards: cards, difficulty: [:], optionCount: 3).position))
             #expect(picker.afterAnswer(.wrong, at: position, in: queue, difficulty: [:]).count == 5)
         }
     }

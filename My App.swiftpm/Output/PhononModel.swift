@@ -15,6 +15,7 @@ final class PhononModel: SpeechMaking {
     init(voice: String) { self.voice = voice }
 
     func load() {
+        guard !isBusy, !isLoaded else { return }  // a second load would work on the same files
         status = "Loading. The first time takes longer."
         work { [self] in
             let start = ContinuousClock.now

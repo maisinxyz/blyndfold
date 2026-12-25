@@ -11,7 +11,7 @@ final class SessionKeeper: SessionKeeping {
         var day: String
         var earlier: Int  // how many answers of the round were given in sittings before this one
         var cardsBefore: [UUID: CardProgress]  // difficulty and missed cards when it started
-        var wasPlayed = false  // anything was answered, also practice
+        var wasPlayed = false  // anything was answered, also practice, or a card on Study was swiped
         var isOver = false
     }
 
@@ -27,18 +27,23 @@ final class SessionKeeper: SessionKeeping {
     }
 
     func keep(_ round: RoundSnapshot, because event: SessionEvent) {
-        var sitting = sitting ?? newSitting(round)
-        if sitting.id != round.session { sitting = newSitting(round) }
-        guard !sitting.isOver else { return }  // the end counts once
+        // Only `started` begins a sitting. The cards on Study can say `left` after the questions have started, and that must not
+        // push out the sitting that runs: its next save would take its new answers for old ones.
+        if case .started = event, sitting?.id != round.session { sitting = newSitting(round) }
+        guard var sitting, sitting.id == round.session, !sitting.isOver else { return }  // the end counts once
 
         // With no new card left this is the end. So the last answer and `finished` are one write, and a kill cannot come between them.
-        var isFinished = !round.queue.dropFirst(round.position).contains { !$0.isPractice }, answer: AnswerRecord?
+        var isFinished = !round.queue.dropFirst(round.position).contains { !$0.isPractice }, isStart = false, answer: AnswerRecord?
         switch event {
-        case .started: noteStart(of: round, at: sitting.start)
+        case .started:
+            isStart = true
+            noteStart(of: round, at: sitting.start)
         case .answered(let new):
             answer = new
             sitting.wasPlayed = true
-        case .moved: sitting.wasPlayed = true  // practice, or a card that keeps its old answer
+        case .moved:  // practice, a card that keeps its old answer, or a swipe on Study
+            if round.kind == .flipping, !sitting.wasPlayed { isStart = true }  // only the first swipe opens the round, not turning a card
+            sitting.wasPlayed = true
         case .paused: break
         case .left: sitting.isOver = true
         case .finished: isFinished = true
@@ -49,7 +54,7 @@ final class SessionKeeper: SessionKeeping {
         // answer: that card is asked again, and Stats counts it twice. If it was the last card, the round is there as finished twice
         // too, but the streak counts days, not rounds. Very rare, and the score and difficulty stay right.
         saveRecord(of: round, sitting, isFinished: isFinished)
-        saveProgress(of: round, sitting, answer: answer, isFinished: isFinished)
+        saveProgress(of: round, sitting, isStart: isStart, answer: answer, isFinished: isFinished)
         self.sitting = sitting
     }
 
@@ -68,7 +73,8 @@ final class SessionKeeper: SessionKeeping {
             sets[index].lastStudied = now
         }
         store.sets = sets
-        if let set = round.set, sets.contains(where: { $0.id == set }) { store.appState.currentSet = set }
+        // While the real sets could not be opened, this can be a starter set the user deleted.
+        if store.setsWereOpened, let set = round.set, sets.contains(where: { $0.id == set }) { store.appState.currentSet = set }
     }
 
     // MARK: Records
@@ -79,10 +85,13 @@ final class SessionKeeper: SessionKeeping {
         // Only what was answered now. It can be empty: then the record is there for its time.
         let answers = Array(round.answers.dropFirst(sitting.earlier))
         let now = date(), today = LocalDay(now, calendar: calendar()).name
-        let record = SessionRecord(id: sitting.id, set: round.set, kind: round.kind, start: sitting.start, end: max(sitting.start, now),
+        var record = SessionRecord(id: sitting.id, set: round.set, kind: round.kind, start: sitting.start, end: max(sitting.start, now),
                                    day: sitting.day, activeSeconds: round.sessionSeconds, answers: answers, finished: isFinished,
                                    finishedDay: isFinished && today != sitting.day ? today : nil)
         if let index = store.sessions.lastIndex(where: { $0.id == sitting.id }) {
+            // The tape can come off in the meantime, and the round does not know that.
+            let peeled = Set(store.sessions[index].answers.filter(\.peeled).map(\.card))
+            for place in record.answers.indices where peeled.contains(record.answers[place].card) { record.answers[place].peeled = true }
             store.sessions[index] = record
         } else {
             store.sessions.append(record)

@@ -1,7 +1,7 @@
 import Testing
 @testable import Logic
 
-/// Engineering-spec 4.4, the table "Events for each card type", row by row. Flashcards are module 6.
+/// Engineering-spec 4.4, the table "Events for each card type", row by row. Flashcards are in SessionEngineFlashcardTests.
 /// The card under test is number 2 of 3, so there is a card before and after it. Those are true or false.
 @MainActor
 struct SessionEngineEventTests {
