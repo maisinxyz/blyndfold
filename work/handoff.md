@@ -1,46 +1,56 @@
 # Pick up here
 
-Updated 2026-12-23, 17:30. Open Claude Code in `~/Desktop/blyndfold` and paste one prompt at a time, in order. Each one stands alone, also in a new chat.
+Updated 2026-12-24, 18:00. This replaces the older handoff.
+
+**Vince, to start:** open a terminal and paste
+`cd "/Users/vincee_ong/Desktop/blyndfold/.claude/worktrees/brains" && claude`
+then say: **"Read CLAUDE.md and work/handoff.md. You are the lead. Continue."**
 
 ## Where things stand
 | Module | State |
 | --- | --- |
-| 1. The head | Done. You passed it, and it is on `main` |
-| 2. Reading movements | Code finished and reviewed twice. 64 of 64 logic tests pass. A few Simulator checks are left, then your iPhone test |
-| 3. Cards and starter sets | Finished in the cloud, on the branch `module-3-cards`. The list screen has never been built. You have not read the 75 questions yet |
+| 1 to 3 | Done |
+| 4. Voice, sounds, vibration | Built. Open: the Simulator recheck, a review of the new Right sounds, Vince's test |
+| 5 and 7. Study session, saving, stats | Built and checked. Open: task 36, then Vince's last test |
+| 6. Spoken flashcards | Only the rules are written, on branch `module-6-logic`. **Not read by the lead, not merged** |
+| 10 and 12. Sets, folders, notes to cards | Only the rules are written, on branch `sets-logic`. **Not read by the lead, not merged** |
 
-- The newest module 2 code is on GitHub in the branch `review/module-2`, and on this Mac in `.claude/worktrees/agent-a0459dbe24f4c218f`.
-- **Pressing Run in Xcode now still gives you module 1.** Step 1 changes that.
+All work is on the branch **`brains-5-and-7`**, pushed. 409 logic tests pass. The last iPhone build was at bd9a9e1, before the streak rule: **build again before Vince tests**. Nothing of this is on `main`.
 
-## Step 1: finish the checks of module 2 (Mac, about half an hour if nothing fails)
-Plug the laptop in and leave it open. Paste:
+## What to do next, in this order
+1. **The Mac check.** A checker was stopped early to save usage. Its report is `work/reports/34-mac-check.md` on the branch `check-5-7-mac` (worktree `agent-ae9de6d3c85d62cab`), if it could still save it. Merge the report. Run only the parts it lists as not run.
+2. **Task 36** (`work/tasks/36-last-fixes-5-7.md`): one coder, then the lead reads it, runs the tests and builds.
+3. **Module report** for 5 and 7: every [P] and default built, a plain walkthrough of the code.
+4. **Vince tests** modules 5, 7 and the voice with `work/vince-checks.md`. Passed already: Zoey in airplane mode, both AirPods out pauses. One AirPod out does nothing yet: that is T-13, modules 13 and 15.
+5. **Swift Playground:** Vince opens the project there once. Then the page "Voice test" and `Logic/VoiceTestCard` go.
+6. After his OK, module 6: read `work/reports/27-flashcards.md` on `module-6-logic`, merge, then the microphone and the screen.
 
-> Read CLAUDE.md and work/handoff.md. You are the lead. Finish module 2: send one checker (Sonnet) to do only the checks listed under "Not finished on version 2" in work/reports/module2-round1.md, on the code of the branch review/module-2. One Simulator at a time. If something fails, send it to a coder and check that part again. When all pass, copy the module 2 code (My App.swiftpm, LogicTests, work/ui-tests) from that branch into this folder without committing, build it once, and tell me to press Run in Xcode.
+## Vince's rules for working
+- **Save usage:** one agent at a time. No cloud session without his yes.
+- **No sound on his Mac, ever.** Simulator only with a temporary copy where all three outputs have volume 0: `Speaker` (`utterance.volume`), `SoundPlayer` and `PiecePlayer` (`mainMixerNode.outputVolume`). Never the Mac's volume.
+- Short, plain words. One question at a time. Say whether he has to do something.
+- Remind him to go through the edge cases when the app is almost done.
+- He does not want to email Apple about the voice or AI help.
 
-## Step 2: you, on your iPhone 13 (about 10 minutes)
-1. Connect the iPhone, open `My App.swiftpm` in Xcode, choose your iPhone and press Run. If Xcode says a file changed on disk, take the version on disk.
-2. Go through "Module 2, on the iPhone 13" in `work/vince-checks.md`.
-3. Think about these most:
-   - Do your normal, slightly crooked nods always say Yes?
-   - Does a slow, careful nod turn into Repeat too easily?
-   - True or false: a nod that starts sideways says nothing. Is that annoying?
-4. Want to understand the code first? Read `work/reports/module2-report.md`.
+## The voice (decided)
+- Phonon 31M, Zoey by default, Toby and Easton later in Settings. Apple's voice reads while it loads and when it fails. Options at normal speed: slowing made them fuzzy.
+- Everything is inside `My App.swiftpm`: Apple wants every resource in the ZIP. ZIP about 132 MB, the limit is 500 MB.
+- The model and Phonon's compiled core are **not in git**. They are in place in this folder. In a new copy run `work/voice-test/get-model.sh` (184 MB), or copy `Output/VoiceModel` and `Phonon/PhononCore.xcframework` from here. Without the core the app does not build.
 
-## Step 3: close module 2
-If something felt wrong, say it in your own words, and it gets fixed first. If it is good, paste:
+## Decided on 2026-12-24 (all in `work/decisions.md`)
+- No way back to an answered question. Multiple choice stays at its first and last option. Practice plays in both ears.
+- Streak: only a finished set counts, on the day it is finished, whatever the score. Minutes alone do not count.
+- Questions of the cloud check that wait for their module are in `work/ai-log.md` and `work/reports/26-cloud-check.md`.
 
-> Module 2 is passed from me on the iPhone. Record it in work/decisions.md, tick my checks, commit module 2 on main with the D numbers, and push. My answer on the spec change at the end of work/reports/module2-report.md (0.17 and no waiting time for the finger) is: yes / no.
+## Traps
+- Vince's Xcode has **this** folder open. Merge only when `pgrep -x xcodebuild` is empty and he is not building.
+- Never `git checkout .`, `stash` or `clean` in `~/Desktop/blyndfold`: it holds old files of module 4 that are not committed.
+- Every `xcodebuild`: prefix `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer`, add `-packageAuthorizationProvider netrc`. Simulator builds need `ARCHS=arm64` or a named Simulator.
+- 8 GB of memory and about 16 GB of free disk: one build and one Simulator at a time, delete build output afterwards.
+- Coders work in their own worktree (`isolation: "worktree"`) on a branch from `origin/brains-5-and-7`. The lead merges here.
 
-## Step 4: module 3
-1. Read the 75 questions and the fact check. On GitHub: branch `module-3-cards`, file `work/reports/module3-cloud.md`. No marked answer is wrong. Three questions have a second answer that can be defended, three are unclear, and eleven could be a little better.
-2. After module 2 is on `main`, paste:
-
-> Read CLAUDE.md and work/handoff.md. You are the lead. Bring the branch module-3-cards into main without committing yet. Connect the card list so I can open it on my iPhone, then do the Mac checks listed in work/reports/module3-cloud.md. About the fact check: use all suggested wordings / use only these: ... / keep mine.
-
-## Do not
-- Run `git checkout .`, `git stash` or `git clean`, or delete `.claude/worktrees`, before module 2 is on `main`.
-- Start module 4 before you have passed module 3.
-
-## Still open for you, any time
-- Turn the iPhone sideways: the app must stay upright.
-- The Swift Playground test in `work/vince-checks.md`.
+## Small things still open
+- Copy the Phonon samples from `~/Library/Caches/blyndfold-voice/phonon-samples` to the branch `worktree-voice-samples`, and add Phonon's downloads to its `work/storage.md`.
+- Delete the old Qwen voice (3.4 GB: `qwen-design`, `qwen-venv`, `qwen-takes` in `~/Library/Caches/blyndfold-voice`), now that Phonon is chosen. Tell Vince first.
+- Measure on the iPhone 13: saving with a long history, and the slowest start of the voice (the limit is 4 s).
+- Rotate check, T-07 in Swift Playground, ui-spec 4.6 with a finger yes or no, the recorder's "Check first" (module 13).
