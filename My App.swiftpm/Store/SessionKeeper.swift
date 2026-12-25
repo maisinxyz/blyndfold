@@ -79,10 +79,13 @@ final class SessionKeeper: SessionKeeping {
         // Only what was answered now. It can be empty: then the record is there for its time.
         let answers = Array(round.answers.dropFirst(sitting.earlier))
         let now = date(), today = LocalDay(now, calendar: calendar()).name
-        let record = SessionRecord(id: sitting.id, set: round.set, kind: round.kind, start: sitting.start, end: max(sitting.start, now),
+        var record = SessionRecord(id: sitting.id, set: round.set, kind: round.kind, start: sitting.start, end: max(sitting.start, now),
                                    day: sitting.day, activeSeconds: round.sessionSeconds, answers: answers, finished: isFinished,
                                    finishedDay: isFinished && today != sitting.day ? today : nil)
         if let index = store.sessions.lastIndex(where: { $0.id == sitting.id }) {
+            // The tape can come off in the meantime, and the round does not know that.
+            let peeled = Set(store.sessions[index].answers.filter(\.peeled).map(\.card))
+            for place in record.answers.indices where peeled.contains(record.answers[place].card) { record.answers[place].peeled = true }
             store.sessions[index] = record
         } else {
             store.sessions.append(record)

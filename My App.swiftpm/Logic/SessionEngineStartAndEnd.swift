@@ -68,6 +68,9 @@ extension SessionEngine {
     }
     var isSavedAsFinished: Bool { round?.isOver == true }
 
+    /// For See answers: every answer of the round, also from earlier sittings. Only while Set finished shows, so keep the value.
+    var finishedRound: RoundSnapshot? { state.phase == .finished ? round?.snapshot(at: clock.now) : nil }
+
     func showFinished() {
         hush()
         let score = Score(round?.answers ?? [])
