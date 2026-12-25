@@ -205,8 +205,9 @@ struct SpeechMatcher: SpeechMatching {
             let isLooseOne = text == "one" && settings.afterLooseOne.contains(next)
             let isAfterNumber = words.last?.isNumber == true
             let second = text == "second" ? meaningOfSecond(after: place > 0 ? plain[place - 1] : "", isAfterNumber, isBeforeThing: isThing(place + 1)) : nil
-            // "Point five" is a number only at the start. "At that point ten" is not.
-            if !isLooseOne, second == nil || second == .number, text != "point" || place == 0, let number = SpokenNumber(startOf: plain[place...]) {
+            // "Point five" is a number only at the start of the answer, as in "I think it's point five". "At that point ten" is not.
+            let isStart = words.allSatisfy { settings.fillers.contains($0.text) || settings.leadIns.contains($0.text) }
+            if !isLooseOne, second == nil || second == .number, text != "point" || isStart, let number = SpokenNumber(startOf: plain[place...]) {
                 words.append(Word(shown: known[place..<place + number.count].map(\.text), text: number.text, stem: number.text, kind: .number, isNumber: true,
                                   rank: number.text == "2" && !number.isOrdinal ? nil : number.text))
                 place += number.count
