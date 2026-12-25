@@ -8,6 +8,7 @@ struct QuestionMakerSettings: Sendable {
     var titleWords = 6          // a longer line above others is no title
     var columnSpaces = 3        // spaces in a row that split a line into two columns
     var wrappedLetters = 50     // text whose longest line is shorter was not broken by a page
+    var years = 1000...2100     // "- 1914" is a bullet and a year, "- 273" can be a minus
     var fullLine = 0.9          // of the longest line: letters differ in width, so full lines differ in length
 
     // Making the cards

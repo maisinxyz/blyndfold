@@ -5,7 +5,7 @@ import Foundation
 struct MadeCardCheck {
     private let notes: String
 
-    init(notes: String) { self.notes = Self.plain(notes) }
+    init(notes: String) { self.notes = Self.plain(NoteSigns.sameWay(notes, bulletsAtStart: true)) }
 
     /// The good cards in the same order, with new ids: a model may repeat an id, or use one of another set.
     func passed(_ cards: [DraftCard]) -> [DraftCard] {
@@ -56,9 +56,23 @@ struct MadeCardCheck {
         let letters = notes.unicodeScalars
         let before = letters[..<place.lowerBound].suffix(2), after = letters[place.upperBound...].prefix(2)
         guard let first = letters[place].first, let last = letters[place].last else { return false }
-        // "-5" is another number than "5". In "1914-1918" the line is no minus.
-        if first.isDigit, before.last == "-", before.count < 2 || before.first?.isPartOfWord == false { return false }
+        // "-5", "-$5" and "<5" are other numbers than "5". In "1914-1918" the line is no minus.
+        var front = letters[..<place.lowerBound].suffix(3)
+        if front.last?.isCurrency == true { front.removeLast() }
+        if first.isDigit || first.isCurrency, let sign = front.popLast() {
+            if "±<>≤≥".unicodeScalars.contains(sign) || (sign == "-" && front.last?.isPartOfWord != true) { return false }
+        }
+        if hasCharge(place, after) { return false }
         return !Self.goesOn(last, Array(after)) && !Self.goesOn(first, before.reversed())
+    }
+
+    /// "Na" in "Na+", "Cl" in "Cl-", "SO4 2" in "SO4 2-". Not "Osmosis" in "Osmosis- movement". Capitals are gone here, so a short word can be an ion.
+    private func hasCharge(_ place: Range<String.Index>, _ after: String.UnicodeScalarView.SubSequence) -> Bool {
+        guard let sign = after.first, after.dropFirst().first?.isPartOfWord != true, notes[place].last?.isLetter == true || notes[place].last?.isNumber == true
+        else { return false }
+        if sign == "+" { return true }
+        let word = notes[..<place.upperBound].split(separator: " ").last ?? ""
+        return sign == "-" && (word.count <= 2 || word.last?.isNumber == true)
     }
 
     /// Whether the word at this edge goes on. `outside` is what stands next to it, the nearest first.
@@ -87,7 +101,7 @@ struct MadeCardCheck {
     private static func key(_ text: String) -> String {
         let quotes: Set<Character> = ["\"", "'", " ", "«", "»", "¿", "¡"]
         let ends = quotes.union([".", ",", ";", ":", "!", "?", "…", "。", "，", "；", "：", "！", "？", "؟", "،", "؛", "۔", "।", "॥"])
-        let rest = plain(text).drop(while: quotes.contains)
+        let rest = plain(NoteSigns.sameWay(text)).drop(while: quotes.contains)
         guard let last = rest.lastIndex(where: { !ends.contains($0) }) else { return "" }
         return String(rest[...last])
     }
@@ -95,4 +109,5 @@ struct MadeCardCheck {
 
 private extension Unicode.Scalar {
     var isDigit: Bool { properties.numericType == .decimal }
+    var isCurrency: Bool { properties.generalCategory == .currencySymbol }
 }

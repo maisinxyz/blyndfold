@@ -58,7 +58,7 @@ struct LineShapes {
 
     /// No question, no table row, no "term:" and no "term: meaning". A sentence with "is" can be an answer.
     func isPlain(_ line: NoteLine) -> Bool {
-        guard line.cells.isEmpty, !line.text.contains(where: { "?？؟".contains($0) }), openLabel(line.text) == nil, markedQuestion(line.text) == nil,
+        guard !line.isUnclear, line.cells.isEmpty, !line.text.contains(where: { "?？؟".contains($0) }), openLabel(line.text) == nil, markedQuestion(line.text) == nil,
               !isChapter(line.text) else { return false }
         return reader.fact(in: line.text, line: "")?.link != .label
     }

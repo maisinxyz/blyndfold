@@ -122,14 +122,15 @@ private struct Traits {
     var letters: [UInt64]  // groups of three, with the start and end of a word as a letter
 
     init(_ original: String, smallWords: Set<String>) {
-        text = original.lowercased().precomposedStringWithCanonicalMapping
+        text = NoteSigns.sameWay(original).lowercased().precomposedStringWithCanonicalMapping
         var all: [[Unicode.Scalar]] = [], word: [Unicode.Scalar] = []
         func close() { if !word.isEmpty { all.append(word) }; word = [] }
-        for letter in text.unicodeScalars {
+        let signs = Array(text.unicodeScalars)
+        for (place, letter) in signs.enumerated() {
             if letter.properties.isIdeographic {  // Chinese has no spaces, and each sign has a meaning
                 close()
                 all.append([letter])
-            } else if letter.isPartOfWord { word.append(letter) } else { close() }
+            } else if letter.isPartOfWord || Self.isSign(signs, place) { word.append(letter) } else { close() }
         }
         close()
         let big = all.filter { !smallWords.contains(String(String.UnicodeScalarView($0))) }
@@ -142,6 +143,15 @@ private struct Traits {
             let padded = [0] + word.map { UInt64($0.value) } + [0]
             return (0..<(padded.count - 2)).map { padded[$0] << 42 | padded[$0 + 1] << 21 | padded[$0 + 2] }  // a letter fits in 21 bits
         }).sorted()
+    }
+
+    /// The sign in front of a number ("-5", "<7") or behind a word ("Na+") makes it another one. The dash inside "well-known" does not.
+    private static func isSign(_ letters: [Unicode.Scalar], _ place: Int) -> Bool {
+        guard "-+<>±≤≥".unicodeScalars.contains(letters[place]) else { return false }
+        let followsWord = place > 0 && letters[place - 1].isPartOfWord
+        let next = place + 1 < letters.count ? letters[place + 1] : " "
+        if followsWord { return "-+".unicodeScalars.contains(letters[place]) && !next.isPartOfWord }
+        return next.properties.numericType != nil || next == "." || next.properties.generalCategory == .currencySymbol
     }
 }
 

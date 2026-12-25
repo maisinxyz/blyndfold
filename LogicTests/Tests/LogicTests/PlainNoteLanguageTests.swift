@@ -93,6 +93,16 @@ struct PlainNoteLanguageTests {
         }
     }
 
+    @Test func aSignMakesAnotherNumber() {
+        for (a, b) in [("-1", "1"), ("−1", "+1"), ("a temperature of -5 °C", "a temperature of 5 °C"), ("x > 5", "x < 5"), ("Ca2+", "Ca2-"), ("Na+", "Na"), ("±5", "5")] {
+            #expect(language.distance(a, b) > 0, "\(a) and \(b)")
+        }
+        for (a, b) in [("-1", "−1"), ("- 1", "–1"), ("+1", "1"), ("1914-1918", "1914 – 1918"), ("about -5 °C", "about − 5 °C")] {
+            #expect(language.distance(a, b) == 0, "\(a) and \(b)")
+        }
+        #expect(language.distance("a well-known man", "a well known man") == 0)
+    }
+
     /// The cache starts again when it is full. That must not change any answer.
     @Test func aFullCacheChangesNothing() {
         var settings = PlainNoteLanguageSettings()

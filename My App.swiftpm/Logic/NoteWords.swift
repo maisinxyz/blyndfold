@@ -37,9 +37,9 @@ enum NoteWords {
             .map { $0.trimmingCharacters(in: marks) }.filter { !$0.isEmpty }
     }
 
-    /// The words for comparing: no article in front, no plural s.
+    /// The words for comparing: no article in front, no plural s, one way to write a sign.
     static func compared(_ text: String) -> [String] {
-        let words = plain(text)
+        let words = plain(NoteSigns.sameWay(text))
         let bare = words.first.map(articles.contains) == true && words.count > 1 ? Array(words.dropFirst()) : words
         return bare.map { $0.count > 3 && $0.hasSuffix("s") ? String($0.dropLast()) : $0 }
     }
@@ -68,18 +68,25 @@ extension String {
     var endsWithQuestionMark: Bool { last.map("?？؟".contains) == true }
 
     /// Without the marks at the end of a sentence, and without loose separators at both ends. The last point of "U.S." belongs
-    /// to it, and so does a dash that touches the text: "-5", "-ase", "Cl-".
+    /// to it, and so does a dash that touches the text ("-5", "-ase", "Cl-") or stands beside a number or an ion: "- 273", "2 -".
     var withoutEndMarks: String {
         func isLooseDash(_ sign: Character?, beside: Character?) -> Bool { sign.map("-–—".contains) == true && beside?.isWhitespace != false }
+        func endsWithValue(_ text: Substring) -> Bool { text.last?.isNumber == true || NoteSigns.looksLikeIon(text) }
         var text = Substring(trimmed)
         while let first = text.first, first.isWhitespace || ",;:：".contains(first) || isLooseDash(first, beside: text.dropFirst().first) {
+            if isLooseDash(first, beside: text.dropFirst().first), NoteSigns.startsWithAmount(text.dropFirst()) || NoteSigns.startsWithVariable(text.dropFirst()) { break }
             text = text.dropFirst()
         }
         while let last = text.last, last.isWhitespace || ".!;,:：。！；，।".contains(last) || isLooseDash(last, beside: text.dropLast().last) {
+            if isLooseDash(last, beside: text.dropLast().last), endsWithValue(text.dropLast().trimmedEnd) { break }
             let word = text.dropLast().split(separator: " ").last ?? ""
             if last == ".", word.contains("."), word.last != "." { break }
             text = text.dropLast()
         }
         return String(text).trimmed
     }
+}
+
+private extension Substring {
+    var trimmedEnd: Substring { self[..<(lastIndex { !$0.isWhitespace }.map(index(after:)) ?? startIndex)] }
 }

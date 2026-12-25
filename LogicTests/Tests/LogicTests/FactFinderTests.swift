@@ -252,6 +252,70 @@ struct FactFinderTests {
         #expect(try open("Osmosis:\n\nOsmosis: movement of water").isEmpty)
     }
 
+    // MARK: Signs in front of numbers
+
+    /// A lost sign teaches a wrong answer. A sign with a space behind it stays as it is typed.
+    @Test(arguments: [
+        ("Absolute zero: -273 °C", "Absolute zero | : | -273 °C"), ("Absolute zero:−273 °C", "Absolute zero | : | −273 °C"),
+        ("Absolute zero: –273 °C", "Absolute zero | : | –273 °C"), ("Absolute zero: —273 °C", "Absolute zero | : | —273 °C"),
+        ("Absolute zero: - 273 °C", "Absolute zero | : | - 273 °C"), ("Absolute zero: − 273 °C", "Absolute zero | : | − 273 °C"),
+        ("Absolute zero is - 273 °C", "Absolute zero | is | - 273 °C"), ("Absolute zero is – 273 °C", "Absolute zero | is | – 273 °C"),
+        ("Loss: - €5 million", "Loss | : | - €5 million"), ("Loss:-$5", "Loss | : | -$5"), ("Slope: -.5", "Slope | : | -.5"),
+        ("Charge of an electron - -1", "Charge of an electron | : | -1"), ("Charge of an electron- -1", "Charge of an electron | : | -1"),
+        ("Charge of an electron - - 1", "Charge of an electron | : | - 1"), ("X – −5", "X | : | −5"),
+        ("Charge of a proton: +1", "Charge of a proton | : | +1"), ("Error: ± 5 mm", "Error | : | ± 5 mm"),
+        ("pH of an acid is < 7", "pH of an acid | is | < 7"), ("Pi: ≈3.14", "Pi | : | ≈3.14"), ("Earth's age: ~4.5 billion", "Earth's age | : | ~4.5 billion"),
+        ("| Electron | - 1 |", "Electron | : | - 1"), ("Electron\t- 1", "Electron | : | - 1"), ("| Oxide | 2 - |", "Oxide | : | 2 -"),
+        ("What is its charge? - -1", "What is its charge? | ? | -1"), ("Q: What is its charge?\nA: - 1", "What is its charge? | ? | - 1"),
+        ("What is its charge?\n-1", "What is its charge? | ? | -1"), ("What is its charge?\n- -1", "What is its charge? | ? | -1"),
+        ("What is its charge?\n+1", "What is its charge? | ? | +1"), ("pH of a base:\n>7", "pH of a base | : | >7"),
+        ("- -5 is the coldest temperature", "-5 | is | the coldest temperature"), ("-5 is the coldest temperature", "-5 | is | the coldest temperature"),
+        ("- - 5 is the coldest temperature", "- 5 | is | the coldest temperature"), ("-$5: a small loss", "-$5 | : | a small loss"),
+        ("-.5: a slope", "-.5 | : | a slope"), ("+1 is the charge of a proton", "+1 | is | the charge of a proton"), ("* -5: freezer", "-5 | : | freezer"),
+        ("Temperature range: -10 to 5", "Temperature range | : | -10 to 5"), ("Temperature range: - 10 to 5", "Temperature range | : | - 10 to 5"),
+        ("-10 - 5: temperature range", "-10 - 5 | : | temperature range"), ("World War I: 1914 - 1918", "World War I | : | 1914 - 1918"),
+        ("-10 - -5: temperature range", "-10 - -5 | : | temperature range"), ("The slope is - x", "The slope | is | - x"),
+        ("The solution is x = - 5", "The solution | is | x = - 5"),
+        // The charge of an ion stands behind it.
+        ("Cl- is the chloride ion", "Cl- | is | the chloride ion"), ("Cl- - chloride ion", "Cl- | : | chloride ion"),
+        ("SO4 2- is the sulfate ion", "SO4 2- | is | the sulfate ion"), ("Na+: sodium ion", "Na+ | : | sodium ion"),
+        ("Ca2+ is the calcium ion", "Ca2+ | is | the calcium ion"), ("Chloride: Cl-", "Chloride | : | Cl-"), ("| Chloride | Cl - |", "Chloride | : | Cl -"),
+        ("The ending of an enzyme is called -ase", "The ending of an enzyme | is called | -ase"), ("- -ase: ending of an enzyme", "-ase | : | ending of an enzyme"),
+    ])
+    func signsStay(_ note: String, _ fact: String) throws {
+        #expect(try facts(note) == [fact])
+    }
+
+    /// Is it a bullet or a minus, a link or the charge of an ion? No card can say, so none is made.
+    @Test(arguments: ["- 5 is the coldest temperature", "– 5 °C: temperature of the freezer", "+ 1 is the charge of a proton", "> 7: pH of a base",
+                      "Absolute zero :- 273 °C", "Cl- chloride ion", "OH- hydroxide"])
+    func unclearSignsAreListed(_ note: String) throws {
+        #expect(try facts(note) == [])
+        #expect(try skipped(note) == [note])
+    }
+
+    @Test(arguments: ["What is the charge of an electron?", "Charge of an electron:"])
+    func anUnclearAnswerNeedsHelp(_ line: String) throws {
+        let found = try find(line + "\n- 1")
+        #expect(found.facts.isEmpty)
+        #expect(found.open.map(\.line) == [line])
+        #expect(found.skipped == ["- 1"])
+    }
+
+    /// Other lines with the same bullet, a year or a list number show that the dash is no minus.
+    @Test(arguments: [("- Osmosis moves water\n- 5 is the number of oceans", "5 | is | the number of oceans"), ("- 1914: start of the war", "1914 | : | start of the war"),
+                      ("When did the war end?\n- 1945", "When did the war end? | ? | 1945"), ("- 1. Osmosis: movement of water", "Osmosis | : | movement of water")])
+    func aBulletBeforeANumber(_ note: String, _ fact: String) throws {
+        #expect(try facts(note) == [fact])
+    }
+
+    @Test func oneNumberWithOtherSignsIsOneFact() throws {
+        #expect(try facts("Absolute zero: -273 °C\nAbsolute zero: −273 °C\nAbsolute zero: - 273 °C").count == 1)
+        #expect(try facts("Charge of a proton: +1\nCharge of a proton: 1").count == 1)
+        #expect(try facts("World War I: 1914-1918\nWorld War I: 1914 – 1918").count == 1)
+        #expect(try facts("Change: 5\nChange: -5").count == 2)
+    }
+
     @Test func cancellingStopsIt() async {
         let task = Task { () throws -> Int in
             withUnsafeCurrentTask { $0?.cancel() }

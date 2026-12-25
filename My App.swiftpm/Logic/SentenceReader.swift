@@ -4,7 +4,8 @@ import Foundation
 struct SentenceReader {
     let settings: QuestionMakerSettings
     // Patterns are kept: building one takes longer than using it.
-    private let links = #/\s+(?:is|are|was|were)\s+(?:also\s+|often\s+|sometimes\s+|usually\s+)?called\s+|\s+(?:is|are|was|were|means)(?:\s+that)?\s+|\s*[:：]+(?:[-–—](?!\d))?\s*|\s*[-–—]{1,2}\s+/#
+    // A dash that touches the word before it is no link in front of "is" or another dash: "Cl- is", "Cl- - chloride".
+    private let links = #/\s+(?:is|are|was|were)\s+(?:also\s+|often\s+|sometimes\s+|usually\s+)?called\s+|\s+(?:is|are|was|were|means)(?:\s+that)?\s+|\s*[:：]+(?:[-–—](?!\p{Sc}?\.?\d))?\s*|\s+[-–—]{1,2}\s+|[-–—]{1,2}\s+(?!(?:is|are|was|were|means)\s|[-–—]\s)/#
         .ignoresCase()
     private let commaInside = #/,(?!\s*\d)/#
 
@@ -68,12 +69,16 @@ struct SentenceReader {
     }
 
     /// Not the colon of 10:30 or of a web address, not the dash of 1914 - 1918 or of "pre- and post-war".
+    /// Nor a dash that can be a sign: "Absolute zero :- 273 °C", "Cl- chloride ion".
     private func isLabelMark(_ mark: String, before: String, after: String) -> Bool {
         guard before.hasWholeBrackets, let left = before.last, let right = after.first else { return false }
         let isColon = mark.contains { ":：".contains($0) }
+        if isColon, mark.contains(where: NoteSigns.dashes.contains), NoteSigns.startsWithAmount(after) { return false }
         if isColon { return !(mark.count == 1 && (left.isNumber && right.isNumber || "/)(".contains(right))) }
         let wordBefore = before.split(separator: " ").last ?? "", wordAfter = NoteWords.plain(after).first ?? ""
-        if wordBefore.allSatisfy(\.isNumber), right.isNumber { return false }
+        let number = wordBefore.drop(while: NoteSigns.isSign), isSigned = number.count < wordBefore.count
+        if number.allSatisfy(\.isNumber), right.isNumber || isSigned && after.drop(while: NoteSigns.isSign).first?.isNumber == true { return false }
+        if mark.first?.isWhitespace == false, NoteSigns.looksLikeIon(before) { return false }
         return mark.first?.isWhitespace == true || !NoteWords.joining.contains(wordAfter)
     }
 

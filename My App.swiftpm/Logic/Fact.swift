@@ -39,7 +39,7 @@ struct Fact: Sendable {
 
     let questionWord: String?                // of a question, such as "who"
 
-    var startsWithNumber: Bool { term.first?.isNumber == true }
+    var startsWithNumber: Bool { term.first { !NoteSigns.isSign($0) && !$0.isWhitespace }?.isNumber == true }
 
     /// The fact as a sentence, in the words of the notes. With another meaning in it, the sentence is false.
     func statement(with meaning: String) -> String {

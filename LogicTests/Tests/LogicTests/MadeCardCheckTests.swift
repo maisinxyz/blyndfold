@@ -51,6 +51,29 @@ struct MadeCardCheckTests {
         #expect(!finds(answer, in: notes))
     }
 
+    @Test(arguments: [
+        ("−273", "Zero: -273 °C"), ("-273", "Zero: - 273 °C"), ("- 273", "Zero is −273 °C"), ("-273", "Zero is – 273 °C"), ("1", "Charge: +1"), ("+1", "Charge: + 1"),
+        ("5 mg", "Vitamin A - 5 mg"), ("Vitamin A - 5 mg", "Vitamin A - 5 mg"), ("1945", "The end:\n- 1945"), ("1914 – 1918", "War: 1914-1918"),
+        ("< 7", "Acid: pH <7"), ("Cl-", "Chloride: Cl-"), ("Osmosis", "Osmosis- movement of water"), ("5", "Age: ~5"),
+    ])
+    func findsAnswersWithSigns(answer: String, notes: String) {
+        #expect(finds(answer, in: notes))
+    }
+
+    @Test(arguments: [
+        ("273", "Zero: −273 °C"), ("273", "Zero: - 273 °C"), ("273 °C", "Zero is - 273 °C"), ("-5 mg", "Vitamin A: 5 mg"), ("5", "Loss: -$5"), ("$5", "Loss: -$5"),
+        ("-1", "Charge: +1"), ("7", "Acid: pH < 7"), ("5 mm", "Error: ±5 mm"), ("Cl", "Chloride: Cl-"), ("Na", "Sodium: Na+"), ("SO4 2", "Sulfate: SO4 2-"),
+    ])
+    func rejectsAnswersThatLostTheirSign(answer: String, notes: String) {
+        #expect(!finds(answer, in: notes))
+    }
+
+    @Test func oneNumberWithOtherSignsIsOneAnswer() {
+        #expect(!passes(made(.thisOrThat, "Q", "-1", ["− 1"]), notes: "Charge: -1"))
+        #expect(!passes(made(.thisOrThat, "Q", "+1", ["1"]), notes: "Charge: +1"))
+        #expect(passes(made(.thisOrThat, "Q", "-1", ["1"]), notes: "Charge: -1"))
+    }
+
     @Test func looksFurtherWhenTheFirstPlaceIsPartOfAWord() {
         #expect(finds("cell", in: "Cells, unicell and one cell"))
     }

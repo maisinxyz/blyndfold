@@ -19,6 +19,7 @@ struct FactFinder {
         var rest = WrappedLines(reader: reader, settings: settings).joined(NoteLines(settings: settings).lines(of: notes))[...]
         while let line = rest.popFirst() {
             try Task.checkCancellation()
+            if line.isUnclear { found.skipped.append(line.original); continue }
             if shapes.isChapter(line.text) { continue }
             if !line.cells.isEmpty { readRow(line, into: &found) }
             else if let label = shapes.openLabel(line.text) { readLabel(label, line, &rest, into: &found) }
@@ -116,7 +117,7 @@ struct FactFinder {
     }
 
     private func isAboveList(_ line: NoteLine, _ rest: ArraySlice<NoteLine>) -> Bool {
-        guard let next = rest.first else { return false }
+        guard let next = rest.first, !next.isUnclear else { return false }
         if isUnder(next, line) { return true }
         // Without bullets "Key words:" looks like a term. At the start of a block, with a fact right below, it is a heading.
         return line.startsBlock && !next.startsBlock && !line.isBulleted && !shapes.isPlain(next)

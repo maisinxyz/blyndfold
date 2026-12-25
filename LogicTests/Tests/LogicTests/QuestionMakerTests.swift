@@ -218,6 +218,35 @@ struct QuestionMakerTests {
 
     // MARK: Needs your help, skipped lines
 
+    /// -1 and 1 are two answers. "−1" and "-1", and "+1" and "1", are one.
+    @Test func signsMakeAnotherNumber() {
+        func wrong(_ terms: [String]) -> [String] {
+            let facts = zip(terms, ["charge of the small electron", "electric load inside protons", "value for ordinary neutrons"])
+                .map { Fact(term: $0, link: .label, meaning: $1, line: "") }
+            return WrongAnswers(facts: facts, language: PlainNoteLanguage(), settings: QuestionMakerSettings()).terms(for: 0).map(\.term)
+        }
+        #expect(wrong(["-1", "1", "−1"]) == ["1"])
+        #expect(wrong(["+1", "1", "- 1"]) == ["- 1"])
+        #expect(wrong(["-5 °C", "5 °C", "– 5 °C"]) == ["5 °C"])
+        #expect(wrong(["< 7", "> 7", "<7"]) == ["> 7"])
+        #expect(wrong(["Na+", "Na", "Na+"]) == ["Na"])
+    }
+
+    @Test func signsStayInEveryCard() async throws {
+        let notes = "Absolute zero is - 273 °C\nCharge of an electron: -1\nFreezer at home: −18 °C\nOxide ion: 2-\nCharge of a proton: +1\nCl- is the chloride ion"
+        let values = ["- 273 °C", "-1", "−18 °C", "2-", "+1", "Cl-"]
+        for seed in seeds {
+            for card in try await cards(notes, seed: seed) {
+                switch card.kind {
+                case .trueFalse:
+                    #expect(values.contains { card.prompt.hasSuffix(" \($0).") } || card.prompt.hasPrefix("Cl- is ") || card.prompt.hasSuffix("the chloride ion."))
+                case .flashcard: #expect(values.contains(card.answer) || values.contains(card.prompt))
+                default: #expect(values.contains(card.prompt) || values.contains(card.answer))
+                }
+            }
+        }
+    }
+
     @Test func cardsThatNeedHelpComeFirstAndAreNeverFull() async throws {
         let made = try await make(cell + "\n- What is **osmosis**?\nSome loose words here that say nothing at all")
         let first = try #require(made.cards.first)
