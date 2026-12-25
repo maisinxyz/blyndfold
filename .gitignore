@@ -2,6 +2,7 @@
 .build/
 .claude/worktrees/
 xcuserdata/
-# The voice model is 107 MB: work/voice-test/get-model.sh puts it in place.
+# The voice model (107 MB) and the compiled core of Phonon (115 MB): work/voice-test/get-model.sh puts them in place.
 My App.swiftpm/Output/VoiceModel/*
 !My App.swiftpm/Output/VoiceModel/.gitkeep
+My App.swiftpm/Phonon/PhononCore.xcframework/

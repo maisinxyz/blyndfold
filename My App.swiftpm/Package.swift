@@ -37,15 +37,16 @@ let package = Package(
         )
     ],
     dependencies: [
-        .package(url: "https://github.com/gradium-ai/xn-ptts.git", exact: "0.10.1")
+        .package(path: "Phonon")
     ],
     targets: [
         .executableTarget(
             name: "AppModule",
             dependencies: [
-                .product(name: "ptts", package: "xn-ptts")
+                .product(name: "ptts", package: "Phonon")
             ],
             path: ".",
+            exclude: ["Phonon"],
             resources: [
                 .process("Resources"),
                 .copy("Output/VoiceModel")
