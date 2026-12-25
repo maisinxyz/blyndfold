@@ -98,3 +98,20 @@ Voice test > scroll to the bottom > Tricky words. 45 buttons, about 5 minutes. C
 7. Type these in "Any text": `DNA's shape`, `DNA-based`, `DNA/RNA`, `LEDCs`, `IT`, `IV drip`. Note what sounds wrong.
 8. Tap "Same text, Apple voice" after DNA: Apple's voice still says it in its own way.
 9. In a real session, Biology 12: DNA is said as letters, as loud as the answer "fat", and starts about as quickly.
+
+## One word (task 44)
+Voice test > One word. About 10 minutes, with the headphones or speaker you study with. Zoey, normal speed. Wait until the voice is loaded, then tap "Load the calm voice for B, C and E" and wait for "The calm copy is ready." at the top.
+
+The letters: A is today. B is calmer. C is as calm as it can be. D is cut out of a sentence. E is D and B together.
+
+1. For Iron, tap A to E, each three times: the voice varies, so one good take says little. Then do the same for Sulfur, Fat and Mitochondria.
+2. Write down for each word: the letter that sounds smoothest, and every letter that sounded wrong in any take. "Iron: D best, B once dull" is enough.
+3. **D and E:** listen to the start and the end. Is a bit of "is" before the word? Is the first sound missing, above all the S of Sulfur and the F of Fat? Write down the word and the letter.
+4. **Cell wall and DNA** in D and E, five times each: is "cell" or the "D" ever gone? One time is enough to write it down.
+5. The line above the words says "No safe cut" when D or E did not work. Count how often you see it. If it is almost always there, stop and tell us: then the numbers are wrong and D and E cannot be judged yet.
+6. The same line shows the seconds from tap to sound. Write down a usual one for A, B and D.
+7. Take your best two letters and try Osmosis, Paris, True and two answers of your own.
+8. Numbers on the same page: write down "Memory in use" before and after you load the calm voice.
+9. Close the app fully before you study again. That frees the memory of the calm voice.
+
+**Tell us:** the letter you choose, and a second one in case the first is too slow. Until then a session sounds as before.
