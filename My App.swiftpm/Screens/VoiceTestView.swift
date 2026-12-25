@@ -26,7 +26,7 @@ struct VoiceTestView: View {
     @State private var next = 0  // the piece of the card that Next reads
     @State private var last: VoiceTestCard.Turn?
     @State private var reading = "Nothing read yet"
-    @State private var readings = 0  // the number of the text that is read. The same text can be read twice in a row
+    @State private var run = 0  // every stop() begins a new one, so late reports of an old one are ignored
     @State private var typed = "You missed 3 last time. Nod for only those. Shake for the whole set."
     @State private var firstSound: Double?
     @State private var slowest: Double?
@@ -246,11 +246,13 @@ struct VoiceTestView: View {
 
     private func read(_ turn: VoiceTestCard.Turn, with speaker: any Speaking, way: ShortWay = PhononSettings().shortWay) {
         begin(way)
+        last = turn
         speaker.speed = speed
-        let number = show(turn)
+        reading = "Reading: \(turn.text)"
+        let thisRun = run
         speaker.speak(turn.text, in: turn.ear ?? ear) { wasStopped in
-            // The report of a text that was stopped by the next one comes when that one is being read.
-            if number == readings { showEnd(of: turn, wasStopped) }
+            guard run == thisRun else { return }
+            reading = "\(wasStopped ? "Stopped" : "Finished"): \(turn.text)"
         }
     }
 
@@ -265,28 +267,20 @@ struct VoiceTestView: View {
     /// Not read(): that calls stop(), which throws the prepared text away.
     private func readOn(_ turns: ArraySlice<VoiceTestCard.Turn>, pause: Double) {
         guard let turn = turns.first else { return }
-        let rest = turns.dropFirst(), number = show(turn)
+        let rest = turns.dropFirst(), thisRun = run
+        last = turn
+        reading = "Reading: \(turn.text)"
         phonon.speak(turn.text, in: turn.ear ?? ear) { wasStopped in
-            guard number == readings else { return }  // something else is read by now
-            showEnd(of: turn, wasStopped)
+            guard run == thisRun else { return }  // also ends the row
+            reading = "\(wasStopped ? "Stopped" : "Finished"): \(turn.text)"
             if !wasStopped { readOn(rest, pause: SessionSettings().betweenOptions) }
         }
         if let next = rest.first { phonon.prepare(next.text, pause: pause) }
     }
 
-    /// Gives back the number of this reading.
-    private func show(_ turn: VoiceTestCard.Turn) -> Int {
-        last = turn
-        reading = "Reading: \(turn.text)"
-        readings += 1
-        return readings
-    }
-
-    private func showEnd(of turn: VoiceTestCard.Turn, _ wasStopped: Bool) {
-        reading = "\(wasStopped ? "Stopped" : "Finished"): \(turn.text)"
-    }
-
     private func stop() {
+        run += 1
+        if reading.hasPrefix("Reading") { reading = "Stopped" + reading.dropFirst("Reading".count) }  // its own report comes too late
         phonon.stop()
         apple.stop()
     }

@@ -94,7 +94,7 @@ final class PhononVoice: Speaking {
     var speed = VoiceSpeed.normal { didSet { if speed != oldValue { next = nil } } }
     /// How a text of a few words is said.
     var shortWay = PhononSettings().shortWay { didSet { if shortWay != oldValue { next = nil } } }
-    var onFirstSound: (_ seconds: Double) -> Void = { _ in }  // from speak() until it was heard
+    var onFirstSound: (_ seconds: Double) -> Void = { _ in }  // from speak() until it was heard. Not of a text that follows another
     /// The seconds between the speech of two texts in a row, when both were heard.
     /// shortcut: only for the voice test page, remove with it.
     var onWait: (_ seconds: Double) -> Void = { _ in }
@@ -200,14 +200,18 @@ final class PhononVoice: Speaking {
             // The marker is the end of the pause, so it is heard when the text begins.
             queue(quiet(pause(before: reading, quietBefore) + settings.marker), of: reading) { [self] in
                 guard now.isReading(reading) else { return }
-                onFirstSound((ContinuousClock.now - reading.asked) / .seconds(1))
-                if let gap = reading.gap { onWait(clock.now + seconds(quietBefore, of: reading) - gap.speechEnded) }
+                if let gap = reading.gap {
+                    onWait(clock.now + seconds(quietBefore, of: reading) - gap.speechEnded)
+                } else {
+                    onFirstSound((ContinuousClock.now - reading.asked) / .seconds(1))
+                }
             }
         }
         queue(piece, of: reading)
     }
 
     /// The samples of quiet that are still missing between the speech of the last text and of this one.
+    /// last speech | kept quiet, marker, time gone | MISSING | marker, kept quiet | first speech. All between the two is gap.pause.
     private func pause(before reading: Reading, _ quietBefore: Int) -> Int {
         guard let gap = reading.gap else { return 0 }
         let missing = gap.pause - (clock.now - gap.speechEnded) - seconds(settings.marker + quietBefore, of: reading)
