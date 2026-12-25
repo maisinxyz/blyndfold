@@ -1,6 +1,8 @@
 # Pick up here
 
-Updated 2026-12-24, 18:00. This replaces the older handoff.
+Updated 2026-12-24, late, by the cloud run of task 36. This replaces the older handoff.
+
+**Nothing runs on Vince's Mac for now** (his words, `work/decisions.md`): work goes to the cloud, up to 6 agents in parallel. The Mac steps below wait for his yes.
 
 **Vince, to start:** open a terminal and paste
 `cd "/Users/vincee_ong/Desktop/blyndfold/.claude/worktrees/brains" && claude`
@@ -11,22 +13,22 @@ then say: **"Read CLAUDE.md and work/handoff.md. You are the lead. Continue."**
 | --- | --- |
 | 1 to 3 | Done |
 | 4. Voice, sounds, vibration | Built. Open: the Simulator recheck, a review of the new Right sounds, Vince's test |
-| 5 and 7. Study session, saving, stats | Built and checked. Open: task 36, then Vince's last test |
+| 5 and 7. Study session, saving, stats | Built. Task 36 done on `last-fixes-5-7`, not built in Xcode. Open: the Mac check, then Vince's last test |
 | 6. Spoken flashcards | Only the rules are written, on branch `module-6-logic`. **Not read by the lead, not merged** |
 | 10 and 12. Sets, folders, notes to cards | Only the rules are written, on branch `sets-logic`. **Not read by the lead, not merged** |
 
-All work is on the branch **`brains-5-and-7`**, pushed. 409 logic tests pass. The last iPhone build was at bd9a9e1, before the streak rule: **build again before Vince tests**. Nothing of this is on `main`.
+The newest work is on the branch **`last-fixes-5-7`** (from `brains-5-and-7`), pushed, **not merged**. 417 logic tests pass on Linux. The last iPhone build was at bd9a9e1, before the streak rule and task 36: **build again before Vince tests**. Nothing of this is on `main`.
 
 ## What to do next, in this order
-1. **The Mac check** (`work/reports/34-mac-check.md`, merged) was cut short. What ran passed, except three open points, now in task 36: a build warning, 15 fast taps on Skip counted as 9, and VoiceOver may reach buttons behind the pause page. **Not run:** Reset stats, "The whole set" on the missed sheet, the voice test page, whether Phonon really loaded, largest text, Reduce Motion, labels, iPad. Run only those, after task 36.
-2. **Task 36** (`work/tasks/36-last-fixes-5-7.md`): one coder, then the lead reads it, runs the tests and builds.
-3. **Module report** for 5 and 7: every [P] and default built, a plain walkthrough of the code.
+1. **Merge `last-fixes-5-7`** into `brains-5-and-7`, after reading `work/reports/36-last-fixes.md` and `36-review.md`.
+2. **On the Mac, when Vince allows it:** build for the iPhone. No warnings from our code, look first at `Output/PhononModel`, `PhononVoice`, `SessionVoice` and `SoundPlayer`: they were never built by Xcode. Then the logic tests with the real Accelerate, and the drag tests.
+3. **Finish the Mac check:** the list "What the Mac must still do" in `36-last-fixes.md`. The module report is written: `work/reports/module5-7-report.md`.
 4. **Vince tests** modules 5, 7 and the voice with `work/vince-checks.md`. Passed already: Zoey in airplane mode, both AirPods out pauses. One AirPod out does nothing yet: that is T-13, modules 13 and 15.
 5. **Swift Playground:** Vince opens the project there once. Then the page "Voice test" and `Logic/VoiceTestCard` go.
 6. After his OK, module 6: read `work/reports/27-flashcards.md` on `module-6-logic`, merge, then the microphone and the screen.
 
 ## Vince's rules for working
-- **Save usage:** one agent at a time. No cloud session without his yes.
+- **Cloud runs are allowed again**, up to 6 agents in parallel, and nothing runs on his Mac for now.
 - **No sound on his Mac, ever.** Simulator only with a temporary copy where all three outputs have volume 0: `Speaker` (`utterance.volume`), `SoundPlayer` and `PiecePlayer` (`mainMixerNode.outputVolume`). Never the Mac's volume.
 - Short, plain words. One question at a time. Say whether he has to do something.
 - Remind him to go through the edge cases when the app is almost done.

@@ -46,6 +46,7 @@ First delete the old app from the iPhone, then press Run. The app keeps its own 
 - [ ] **With AirPods:** miss a question. When it comes back a few questions later, you hear it in both ears. The two answers of This or that still each have their own ear.
 - [ ] **Skip in the finale:** get five right in a row and press Skip at once. Sound and vibration both stop right there, and the next question starts on a calm phone.
 - [ ] Five right without Skip: the finale plays to its end before the next question.
+- [ ] **Skip many times, fast:** each tap goes on one card. Skipped cards come back as practice and do not count twice, so a set of 15 takes 26 to 29 taps.
 - [ ] Answer the last card and press Back at once: the card says "Your answers are saved."
 - [ ] Finish with a few wrong and start the set again: the voice says only "You missed 3 last time." Leave that page open for a few minutes: the screen stays on.
 - [ ] Drag down and let go while a multiple choice question is still being read: no "Yes" shows. Once the first answer is read, it does.
@@ -80,3 +81,7 @@ First delete the old app from the iPhone, then press Run. The app keeps its own 
 3. Skip and Pause stop the voice at once. **Both** AirPods out: it pauses, nothing from the speaker. One AirPod out does nothing yet (module 15).
 4. Pause for more than 30 seconds and go on. The voice comes back whole.
 5. Open the project in Swift Playground on the Mac: it opens, runs and speaks.
+6. Start a long question on the speaker and connect your AirPods halfway. Zoey begins that question again. If Apple's voice does it, tell us.
+7. Delete the app, install it, open it and close it at once. Open it again, wait a minute and start a set: Zoey reads.
+8. Pause, wait 40 seconds, then Keep going: the Play again sound still comes. Do the same on Set finished with Study again.
+9. VoiceOver on, start Biology, wait for the head, then Pause. Swipe right to the end and back: you hear only "Paused", the question number, Keep going and Exit. Do the same after Back.
