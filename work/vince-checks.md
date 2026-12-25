@@ -98,3 +98,15 @@ Voice test > scroll to the bottom > Tricky words. 45 buttons, about 5 minutes. C
 7. Type these in "Any text": `DNA's shape`, `DNA-based`, `DNA/RNA`, `LEDCs`, `IT`, `IV drip`. Note what sounds wrong.
 8. Tap "Same text, Apple voice" after DNA: Apple's voice still says it in its own way.
 9. In a real session, Biology 12: DNA is said as letters, as loud as the answer "fat", and starts about as quickly.
+
+## Shorter waits (task 42)
+Choose Zoey and normal speed, and wait until the voice is loaded. Do 1 to 4 on the phone speaker and again with AirPods.
+
+1. **Biology, Multiple choice:** does the first option start after about half of the wait before? Too quick is also a mistake.
+2. **This or that:** are the two answers about 0.3 seconds apart, clearly two answers and not one sentence?
+3. **Voice test > One card > "Read it as in a session"**, once for Multiple choice and once for This or that. Write down "Waits between the texts" under Numbers. Aim: about 0.50, and for This or that 0.50 and 0.30. AirPods may add a little.
+4. **Trust your ear over the number.** If the wait sounds clearly longer than the page says, tell us: then the quiet around the words is not cut.
+5. **First and last sounds:** listen to words that begin or end softly, such as "fat", "half", "helium", "the nucleus". Is a sound missing or cut short?
+6. While the question is read: Skip, Pause, Repeat, and turn to the next option. It is silent at once, and you never hear an option you did not ask for. After Pause and Keep going the question begins again.
+7. Change the speed to Slow and to Fast: the waits feel the same.
+8. The Answer now sound can come a little sooner after the last word than before. Is that all right?
