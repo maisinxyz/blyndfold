@@ -1,9 +1,11 @@
 import Foundation
 
-/// A number at the start of a list of words, in digits or in words: "46", "forty six", "2.3 million", "nineteen forty five", "21st".
+/// A number at the start of a list of words, in digits or in words: "46", "forty six", "2.3 million", "nineteen forty five", "21st", "two thirds".
 struct SpokenNumber {
     var text: String  // always in digits, so the same number always gives the same text
     var count: Int    // how many words it takes
+    var isOrdinal = false  // "2nd" or "second", not "2"
+    var isPart = false     // "one half", less than a whole or counted in parts
 
     // The position in a list is the number.
     private static let small = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve",
@@ -12,7 +14,6 @@ struct SpokenNumber {
                                         "twelfth", "thirteenth", "fourteenth", "fifteenth", "sixteenth", "seventeenth", "eighteenth", "nineteenth"]
     private static let tens = ["", "", "twenty", "thirty", "forty", "fifty", "sixty", "seventy", "eighty", "ninety"]
     private static let tenOrdinals = ["", "", "twentieth", "thirtieth", "fortieth", "fiftieth", "sixtieth", "seventieth", "eightieth", "ninetieth"]
-    // Not "thousandth": that is nearly always a small part, not 1000.
     private static let scales = ["thousand": 1e3, "million": 1e6, "billion": 1e9, "trillion": 1e12]
 
     /// `words` are lower case. nil when the first one does not start a number.
@@ -35,13 +36,14 @@ struct SpokenNumber {
                 while let next = rest.first, next.count == 3, next.allSatisfy({ $0.isASCII && $0.isNumber }) { digits += rest.removeFirst() }
             }
             group = Double(digits) ?? 0
+            isOrdinal = first.hasSuffix("st") || first.hasSuffix("nd") || first.hasSuffix("rd") || first.hasSuffix("th")
             room = 0
             canBeYear = false
         }
 
         reading: while let word = rest.first {
             let isFirst = rest.count == start, next = rest.dropFirst().first
-            if let (value, isOrdinal) = Self.value(word) {
+            if let (value, isRank) = Self.value(word) {
                 if value < room, value > 0 || isFirst {
                     group += value
                 } else if canBeYear, total == 0, 10..<100 ~= group, value >= 10 {
@@ -49,7 +51,7 @@ struct SpokenNumber {
                     canBeYear = false
                 } else { break }
                 room = value >= 20 ? 10 : 0
-                if isOrdinal { rest.removeFirst(); break }
+                if isRank { isOrdinal = true; rest.removeFirst(); break }
             } else if word == "hundred", group < 100 {
                 group = max(group, 1) * 100
                 room = 100
@@ -79,10 +81,30 @@ struct SpokenNumber {
             rest.removeFirst()
         }
 
+        var number = total + group
+        if !isOrdinal, let part = rest.first.flatMap(Self.part) {
+            number = (rest.count < start ? number : 1) * part  // "thousandth" alone is one thousandth
+            isPart = true
+            rest.removeFirst()
+        } else if !isOrdinal, rest.count < start, rest.first == "and", let more = SpokenNumber(startOf: rest.dropFirst()), more.isPart {
+            number += Double(more.text) ?? 0  // "two and one half"
+            rest.removeFirst(1 + more.count)
+        }
+
         guard rest.count < start else { return nil }
         count = words.count - rest.count
         // Rounded, because 8.2 times a million is not exactly 8200000 for a computer.
-        text = String(format: "%.12g", (total + group) * (isNegative ? -1 : 1))
+        text = String(format: "%.12g", number * (isNegative ? -1 : 1))
+    }
+
+    /// What one part is of the whole: "half", "third" or "thousandths". Not "second", which is the unit of time.
+    /// "Third" is also number 3, so it is a part only after another number.
+    static func part(_ word: String) -> Double? {
+        let one = word.hasSuffix("s") ? String(word.dropLast()) : word
+        if let whole = ["half": 2.0, "halve": 2, "quarter": 4, "hundredth": 100][one] { return 1 / whole }
+        if one.hasSuffix("th"), let scale = scales[String(one.dropLast(2))] { return 1 / scale }
+        guard let (value, isOrdinal) = value(one), isOrdinal, value > 2 else { return nil }
+        return 1 / value
     }
 
     /// One word up to ninety, and if it is an ordinal such as "third".

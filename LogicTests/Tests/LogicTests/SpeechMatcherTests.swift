@@ -143,6 +143,74 @@ struct SpeechMatcherTests {
         .term("Elizabeth II", "Elizabeth the second", true),
         .term("Elizabeth the Second", "Elizabeth II", true),
         .term("Elizabeth the Second", "Elizabeth the third", false),
+        // The unit of time is never a plain 2, in both directions and at every place
+        .meaning("Distance in 2 seconds", "distance in one second", false),
+        .meaning("Distance in 2 seconds", "distance in 2 seconds", true),
+        .meaning("Distance in one second", "distance in 2 seconds", false),
+        .meaning("Distance per second", "distance per 2", false),
+        .meaning("Distance per 2", "distance per second", false),
+        .meaning("Distance light travels in 2 seconds", "in one second light travels a distance", false),
+        .meaning("Distance light travels in one second", "in one second light travels a distance", true),
+        .meaning("Distance per 2", "per second distance", false),
+        .meaning("2", "second", false),
+        .term("Second", "2", false),
+        .term("Second", "two", false),
+        // The rank is both
+        .term("Elizabeth II", "Elizabeth the 2nd", true),
+        .term("Elizabeth the 2nd", "Elizabeth the second", true),
+        .meaning("2nd", "second", true),
+        .meaning("The second law", "the 2nd law", true),
+    ]
+
+    /// A part of a whole is one number, with or without "one" or "a" before it.
+    static let parts: [SpokenPair] = [
+        .meaning("One thousandth", "one", false),
+        .meaning("One", "one thousandth", false),
+        .meaning("One thousandth", "a thousandth", true),
+        .meaning("A thousandth", "one thousandth", true),
+        .meaning("Thousandth", "one thousandth", true),
+        .term("One thousandth", "one", false),
+        .meaning("One thousandth of a meter", "one meter", false),
+        .meaning("One meter", "one thousandth of a meter", false),
+        .meaning("A meter", "a thousandth of a meter", false),
+        .meaning("A part of a meter: one thousandth", "one part of a meter", false),
+        .meaning("One hundredth", "one", false),
+        .meaning("One hundredth", "one thousandth", false),
+        .meaning("A millionth of a meter", "one meter", false),
+        .meaning("A millionth of a meter", "one millionth of a meter", true),
+        .meaning("Half of the water", "the water", false),
+        .meaning("The water", "half of the water", false),
+        .meaning("One half", "one", false),
+        .meaning("One half", "a half", true),
+        .meaning("One half", "one and a half", false),
+        .meaning("One and a half", "one half", false),
+        .meaning("Two and a half years", "2.5 years", true),
+        .meaning("One third", "one", false),
+        .meaning("One third", "three", false),
+        .meaning("One third of the water", "a third of the water", true),
+        .meaning("A third of the water", "one third of the water", true),
+        .meaning("A third of the water", "three water", false),
+        .meaning("Two thirds", "two", false),
+        .meaning("Two thirds", "two thirds", true),
+        .meaning("Two", "two thirds", false),
+        .meaning("Two thirds", "one third", false),
+        .meaning("Three quarters", "three", false),
+        .meaning("Three", "three quarters", false),
+        .meaning("Three quarters", "three fourths", true),
+        .meaning("One quarter", "one", false),
+        .meaning("1/2", "one half", true),
+        .meaning("One half", "1/2", true),
+        .meaning("½", "a half", true),
+        .meaning("3/4 of the water", "three quarters of the water", true),
+        .meaning("9/11", "nine eleven", true),
+        .term("One sixth", "one fifth", false),
+        // Still ranks, or only a word
+        .meaning("The third planet", "the 3rd planet", true),
+        .meaning("A third planet", "the third planet", true),
+        .meaning("The third of May", "May 3rd", true),
+        .term("Half-life", "half life", true),
+        .term("Half-life", "halflife", true),
+        .term("Halflife", "half-life", true),
     ]
 
     static let digitsInWords: [SpokenPair] = [
@@ -155,6 +223,8 @@ struct SpeechMatcherTests {
         .meaning("H2O", "H 3 O", false),
         .meaning("Plants release CO2", "plants release C O 2", true),
         .meaning("Plants release CO2", "plants release CO", false),
+        .meaning("Plants release CO", "plants release CO2", false),
+        .meaning("CO2 is released by plants", "C O 2 is released by plants", true),
     ]
 
     static let raisedDigits: [SpokenPair] = [
@@ -170,6 +240,9 @@ struct SpeechMatcherTests {
         .term("Ca²⁺", "Ca2+", true),
         .term("Ca²⁺", "Ca 2 plus", true),
         .term("Ca²⁺", "Ca3+", false),
+        .term("1023 atoms", "10²³ atoms", false),
+        .term("10⁻⁵ meters", "10⁵ meters", false),
+        .term("10⁵ meters", "10⁻⁵ meters", false),
     ]
 
     static let nots: [SpokenPair] = [
@@ -188,6 +261,30 @@ struct SpeechMatcherTests {
         .term("Non-metal", "nonmetal", true),
         .term("Nonmetal", "non-metal", true),
         .term("Non-metal", "metal", false),
+        .term("Non-metal", "it's a nonmetal", true),
+        .term("Nonmetal", "it's a non-metal", true),
+        .meaning("Non-metal", "nonmetal", true),
+        .meaning("A non-living thing", "a nonliving thing", true),
+        .meaning("A nonliving thing", "a thing that is non-living", true),
+        .meaning("It wasnt living", "it was living", false),
+    ]
+
+    /// The rules for numbers and for split words hold for a term as for a meaning.
+    static let bothWays: [SpokenPair] = [
+        .term("3.5", "35", false),
+        .term("35", "3.5", false),
+        .term("-273 degrees", "273 degrees", false),
+        .term("273 degrees", "-273 degrees", false),
+        .term("Osmosis", "one hundred ozmosis", false),
+        .meaning("DNA", "D N A", true),
+        .meaning("Made by photosynthesis", "photo synthesis makes it", true),
+        .meaning("Photo synthesis", "photosynthesis", true),
+        .term("World War 1", "World War I", true),
+        .term("The First World War", "World War I", true),
+        .term("World War 1", "I think it's a world war", false),
+        .term("World War 2", "World War I", false),
+        .term("Henry V", "Henry the fifth", true),
+        .term("Henry the fifth", "Henry V", true),
     ]
 
     static let blanksAndScripts: [SpokenPair] = [
@@ -207,7 +304,7 @@ struct SpeechMatcherTests {
         .meaning("й", "и", false),
     ]
 
-    @Test(arguments: terms + numbers + meanings + seconds + digitsInWords + raisedDigits + nots + blanksAndScripts)
+    @Test(arguments: terms + numbers + meanings + seconds + parts + digitsInWords + raisedDigits + nots + bothWays + blanksAndScripts)
     func aPersonWouldSayTheSame(_ pair: SpokenPair) {
         #expect(matcher.match(pair.said, with: pair.side, isTerm: pair.isTerm).isRight == pair.isRight)
     }
@@ -241,13 +338,27 @@ struct SpeechMatcherTests {
         .meaning("Plants release CO2", "plants release carbon dioxide", true),
         .meaning("The strands of DNA", "the two strands of DNA", true),
         // Numbers that are not read yet
-        .meaning("1/2", "one half", true),
         .meaning("500,000 people", "half a million people", true),
         .meaning("The 60s", "the sixties", true),
+        .meaning("1.5 million people", "one and a half million people", true),
+        .meaning("2 1/2 hours", "two and a half hours", true),
+        .meaning("The 100th day", "the hundredth day", true),  // alone, "hundredth" is a part
+        .meaning("20 second delay", "a twenty second delay", true),  // "twenty second" is also 22nd
+        .term("C6H12O6", "c six h twelve o six", true),  // "twelve o six" is 1206, as in "nineteen o five"
+        // "One" on the card must be heard, and "second" may be the unit of time
+        .meaning("One cell", "a cell", true),
+        .meaning("Distance in one second", "distance per second", true),
+        .term("World War 2", "world war second", true),
+        .term("World War I", "world war", false),
+        // A formula counts as a number, and plus and minus are no key words
+        .meaning("Water", "water, H2O", true),
+        .meaning("O²⁻", "O 2 plus", false),
         // Any "not" counts, also in a hesitation
         .term("Osmosis", "It's osmosis, isn't it?", true),
         .term("Osmosis", "no wait, osmosis", true),
         .meaning("Water moving through a membrane", "I'm not sure, water moving through a membrane", true),
+        // Together "nonmetals" is not the word on the card
+        .term("Nonmetal", "non-metals", true),
         // One letter is allowed in the shortest terms too
         .term("Au", "Ag", false),
         .term("Na", "N", false),
@@ -380,14 +491,18 @@ struct SpokenNumberTests {
         ("minus five", "-5", 2), ("negative 5", "-5", 2),
         // Where a number ends
         ("one two three", "1", 1), ("ten and five", "10", 1), ("one hundred and water", "100", 2), ("three point nothing", "3", 1),
-        ("1945 200", "1945", 1), ("first one", "1", 1), ("one thousandth", "1", 1), ("two hundredth", "2", 1),
+        ("1945 200", "1945", 1), ("first one", "1", 1),
+        // Parts of a whole
+        ("one thousandth", "0.001", 2), ("millionth", "1e-06", 1), ("two hundredth", "0.02", 2), ("half", "0.5", 1), ("three quarters", "0.75", 2),
+        ("two thirds", "0.666666666667", 2), ("minus one half", "-0.5", 3), ("twenty third", "23", 2), ("first third", "1", 1), ("one second", "1", 1),
+        ("two and a half", "2", 1), ("two and one half", "2.5", 4), ("two and three", "2", 1),
     ])
     func reads(words: String, text: String, count: Int) {
         let number = SpokenNumber(startOf: words.split(separator: " ").map(String.init)[...])
         #expect(number?.text == text && number?.count == count)
     }
 
-    @Test(arguments: ["water", "", "minus", "point five", "oh", "and", "h2o", "1.2.3", "1,,", "second-hand", "hundredth", "millionth"])
+    @Test(arguments: ["water", "", "minus", "point five", "oh", "and", "h2o", "1.2.3", "1,,", "second-hand", "seconds", "firsts"])
     func isNoNumber(words: String) {
         #expect(SpokenNumber(startOf: words.split(separator: " ").map(String.init)[...]) == nil)
     }

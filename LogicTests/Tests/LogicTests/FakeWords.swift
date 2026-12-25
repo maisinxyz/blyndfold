@@ -45,7 +45,8 @@ struct FakeWords: WordKnowledge {
         point points, law laws, newton, osmosis, photosynthesis, mitochondria mitochondrion, ion ions, iron, person people, year years,
         rock rocks, wind winds, planet planets, sun, dog dogs, animal animals, vitamin vitamins, dna, rna, mitosis, meiosis, meter meters metre metres,
         heat, side sides, triangle triangles, time, number numbers, movement movements, instruction instructions, history, president presidents,
-        moon moons, meaning, answer answers, word words, idea ideas, battle battles, state states, matter, room rooms, gas gases, strand strands, blood, proton protons, neutron neutrons, second seconds, unit units, distance distances, thing things, metal metals
+        moon moons, meaning, answer answers, word words, idea ideas, battle battles, state states, matter, room rooms, gas gases, strand strands, blood, proton protons, neutron neutrons, second seconds, unit units, distance distances, thing things, metal metals,
+        half halves, quarter quarters, delay delays, elizabeth, henry, louis
         """
     private static let verbs = """
         be is are was were been being, have has had having, do does did doing, move moves moved moving, go goes went going gone,
