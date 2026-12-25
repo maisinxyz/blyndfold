@@ -137,6 +137,22 @@ struct SavingUnderStressTests {
         #expect(finishedTwice <= 1)
     }
 
+    /// With the numbers at zero a reset looks done, so then nothing old may be left.
+    @Test func aResetThatIsCutOffNeverLooksDone() throws {
+        let app = open()
+        try app.start(app.keeper.newRound(of: set.id))
+        app.give(.wrong)
+        app.engine.exit()
+        let kills = try Kills(app.store, from: folder.url)
+        app.store.resetStats()
+        #expect(kills.copies.count == 2)
+        for copy in kills.copies + [folder.url] {
+            let store = App(copy, [set, other], clock).store
+            #expect(!store.sessions.isEmpty || (store.progress.places.isEmpty && store.progress.cards.isEmpty))
+        }
+        #expect(open().store.sessions.isEmpty)
+    }
+
     // MARK: A full disk
 
     /// Nothing can be saved during a round. The user is told, the old files stay, and the next change after that saves everything.
