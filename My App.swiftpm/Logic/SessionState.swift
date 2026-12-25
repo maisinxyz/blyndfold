@@ -43,6 +43,7 @@ struct SessionState {
     var number = 0                 // question `number` of `total`. Practice does not count. 0 while no card was asked
     var total = 0
     var bar: [Result?] = []        // a piece for each question, nil while it has no answer
+    var roundIsOver = false        // the last new card has its answer, so the round is saved as finished
     var missedCount = 0            // "You missed 3 last time"
     var score: Score?              // only when finished
 

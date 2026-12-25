@@ -80,14 +80,22 @@ struct StatsTests {
     }
 
     @Test func theLatestFirstTryDecidesWhatIsMissed() {
-        // Given in the wrong order on purpose.
         let stats = stats([
-            session("2026-12-24", set: biology, start: 300, [answer(gene, .right), answer(cell, .skipped)]),
-            session("2026-12-21", set: biology, start: 100, [answer(cell, .right), answer(gene, .wrong), answer(deleted, .wrong)]),
             session("2026-12-02", set: history, start: 50, [answer(rome, .wrong)]),
+            session("2026-12-21", set: biology, start: 100, [answer(cell, .right), answer(gene, .wrong), answer(deleted, .wrong)]),
+            session("2026-12-24", set: biology, start: 300, [answer(gene, .right), answer(cell, .skipped)]),
         ])
         #expect(stats.missedCards(in: .week, today: today) == [cell])
         #expect(stats.missedCards(in: .month, today: today) == [rome, cell])
+    }
+
+    /// Someone set the clock of the phone back between two sessions. The list is in the order played, so the last one is the newest.
+    @Test func aClockSetBackDoesNotBringAMissBack() {
+        let stats = stats([
+            session("2026-12-24", set: biology, start: 300, [answer(cell, .wrong), answer(gene, .right)]),
+            session("2026-12-23", set: biology, start: 100, [answer(cell, .right), answer(gene, .wrong)]),
+        ])
+        #expect(stats.missedCards(in: .week, today: today) == [gene])
     }
 
     @Test func aBrokenDayIsLeftOut() {

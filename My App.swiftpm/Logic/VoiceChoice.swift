@@ -6,12 +6,15 @@ nonisolated struct VoiceChoice {
     var quality: Int               // 1 default, 2 enhanced, 3 premium
     var isUsual: Bool              // the one iOS itself takes for its language
     var isNoveltyOrPersonal: Bool
+    var name = ""                  // such as Samantha. Only Settings needs it
+
+    /// Other apps can add voices too, and those may need the internet (D-43, D-44).
+    var isAppleEnglish: Bool { id.hasPrefix("com.apple.") && (language == "en" || language.hasPrefix("en-")) && !isNoveltyOrPersonal }
 
     /// The best English voice made by Apple, or nil if there is none. `region` is the language of the device, such as en-GB.
     static func best(of voices: [VoiceChoice], region: String) -> VoiceChoice? {
         voices
-            // Other apps can add voices too, and those may need the internet (D-43, D-44).
-            .filter { $0.id.hasPrefix("com.apple.") && ($0.language == "en" || $0.language.hasPrefix("en-")) && !$0.isNoveltyOrPersonal }
+            .filter(\.isAppleEnglish)
             .max { $0.rank(region) < $1.rank(region) }
     }
 

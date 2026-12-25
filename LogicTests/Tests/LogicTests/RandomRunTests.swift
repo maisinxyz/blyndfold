@@ -9,10 +9,10 @@ import Testing
 /// The suite plays a few seeds. The long run is the same test with other seeds, in several short processes (work/reports/26-random.md):
 /// `BLYND_RANDOM_FROM=100 BLYND_RANDOM_COUNT=100 swift test --skip-build --filter RandomRunTests`
 ///
-/// Not here: a kill between two file writes (SavingUnderStressTests), and flipping on Study, which nothing saves before module 9.
+/// Not here: a kill between two file writes (SavingUnderStressTests), and flipping on Study (CardStackTests).
 @MainActor
 struct RandomRunTests {
-    private let shortRun: UInt64 = 10  // seeds in the suite, 2 to 3 seconds
+    private let shortRun: UInt64 = 14  // seeds in the suite, 2 to 3 seconds. Enough for every number below
 
     @Test func theAppAgreesWithASimpleModel() throws {
         let environment = ProcessInfo.processInfo.environment
@@ -56,7 +56,6 @@ private final class RandomUser {
         var isInSetOrder = false
         var changed: Set<UUID> = []                         // cards edited since it was left
         var top: UUID?                                      // where Continue must start, until it did
-        var isUnspaced = false                              // see hardCards()
         var left: [UUID] { cards.filter { card in !tries.contains { $0.card == card } } }
         var missed: [UUID] { tries.filter { $0.result != .right }.map(\.card) }
         init(_ kind: RoundKind, set: UUID?, cards: [UUID]) { (self.kind, self.set, self.cards) = (kind, set, cards) }
@@ -263,11 +262,9 @@ private final class RandomUser {
 
     /// 3.4: no third hard card in a row while an easier one is left. Practice may be a third one.
     /// Continue starts with the card where the user stopped, also when that one became hard since. The cards behind it are checked.
-    /// Known mistake, left out here:
-    /// - only the missed of a set that was never finished (finding 1 in work/reports/26-random.md). Fixed: remove `isUnspaced`.
     private func hardCards(_ round: Round, _ card: UUID) {
         func isHard(_ card: UUID) -> Bool { round.difficulty[card, default: 0.5] > 0.6 }
-        guard !round.isInSetOrder, !round.isUnspaced, round.played.count >= 2, round.played.suffix(2).allSatisfy(isHard) else { return }
+        guard !round.isInSetOrder, round.played.count >= 2, round.played.suffix(2).allSatisfy(isHard) else { return }
         count("third after two hard")
         must(!isHard(card) || round.left.allSatisfy(isHard), "a third hard card in a row")
     }
@@ -292,7 +289,7 @@ private final class RandomUser {
                 round.asked?.answers = state.answers
                 round.asked?.termFirst = state.flashcard.map { asked.termFirst ?? $0.termFirst }
             }
-            (round.changed, round.isUnspaced) = ([], false)
+            round.changed = []
             now = round
             count("continued")
         } else {
@@ -305,7 +302,6 @@ private final class RandomUser {
             now = Round(kind, set: wanted.set, cards: cards)
             let isFirstTime = wanted.kind == .wholeSet && !setsDone.contains(wanted.set!)
             now?.isInSetOrder = isFirstTime && kind == .wholeSet
-            now?.isUnspaced = isFirstTime && kind == .missedOnly
         }
         now?.difficulty = difficulty
         open.removeAll { $0.set == now?.set && $0.kind == kind }
@@ -697,6 +693,11 @@ private final class RandomUser {
     /// Study again of a picked round is the same cards, of any other round the whole set.
     private func wantAgain() {
         guard let last else { return }
+        // After only the missed, an open round of the whole set goes on.
+        if last.kind == .missedOnly, let old = open.last(where: { $0.set == last.set && $0.kind == .wholeSet && !canBeAsked($0.left).isEmpty }) {
+            wanted = (.wholeSet, last.set, old.cards, old)
+            return
+        }
         wanted = last.kind == .picked ? (.picked, onlySet(of: last.cards), last.cards, nil)
             : (.wholeSet, last.set, store.sets.first { $0.id == last.set }?.cards.map(\.id) ?? [], nil)
     }

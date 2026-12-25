@@ -59,8 +59,9 @@ extension SessionState {
         }
     }
 
-    /// Not for picked cards, and not after the last answer: the round is saved as finished then. An empty bar is before the start.
-    private var hasPlace: Bool { roundKind != .picked && (bar.isEmpty || bar.contains { $0 == nil }) }
+    /// Not for picked cards, and not after the last answer: the round is saved as finished then. The bar cannot tell:
+    /// after flipping on Study a card that was passed has no answer, and a card that comes again has one already.
+    private var hasPlace: Bool { roundKind != .picked && !roundIsOver }
 
     private var answerToConfirm: String {
         guard let toConfirm else { return "" }

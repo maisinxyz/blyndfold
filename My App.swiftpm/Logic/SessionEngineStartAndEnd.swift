@@ -39,24 +39,15 @@ extension SessionEngine {
         if onlyMissed {
             request.kind = .missedOnly
             request.cards.removeAll { !request.missed.contains($0.id) }
+            request.inSetOrder = false  // it is not the first time through these, so hard ones are spread
         }
         play(request)
     }
 
     private func play(_ request: RoundRequest) {
         self.request = nil
-        // The first time through, no card may move to make room for practice.
-        let difficulty = request.inSetOrder ? [:] : request.difficulty
         state.roundKind = request.kind
-        if let old = request.place {
-            let place = picker.repaired(old, cards: request.cards, difficulty: difficulty, optionCount: request.optionCount)
-            round = SessionRound(set: request.set, kind: request.kind, cards: request.cards, difficulty: difficulty,
-                                 queue: place.queue, position: place.position, answers: place.answers, seconds: place.activeSeconds)
-        } else {
-            let queue = picker.queue(for: request.cards, inSetOrder: request.inSetOrder, difficulty: difficulty,
-                                     optionCount: request.optionCount)
-            round = SessionRound(set: request.set, kind: request.kind, cards: request.cards, difficulty: difficulty, queue: queue)
-        }
+        round = SessionRound(of: request, picker: &picker)
         if let round, round.isOver, round.answers.isEmpty {  // a place whose cards are gone or cannot be asked
             self.round = nil
             state = SessionState()
@@ -76,6 +67,9 @@ extension SessionEngine {
         save(.finished)
     }
     var isSavedAsFinished: Bool { round?.isOver == true }
+
+    /// For See answers: every answer of the round, also from earlier sittings. Only while Set finished shows, so keep the value.
+    var finishedRound: RoundSnapshot? { state.phase == .finished ? round?.snapshot(at: clock.now) : nil }
 
     func showFinished() {
         hush()
