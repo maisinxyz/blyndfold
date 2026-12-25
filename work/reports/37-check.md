@@ -38,3 +38,26 @@ One cause for 1 to 3: a short first word is kept only when it is the whole text 
 
 ## Not run or not testable
 Xcode build, Simulator, iPhone, screens and ui-spec, VoiceOver, Reduce Motion, large text, permissions, airplane mode, NaturalLanguage, on-device model, real microphone and speech: not run. AirPods motion, camera, vibration, stem presses: not testable here. Reset stats in the middle of a round and flipping were not probed by me (suite only).
+
+## Retest (`cd03581`)
+Fresh copy, old Part C probes and finding 7 again, new probes. Whole suite once: **757 pass, 0 warnings**, `printCards` skipped.
+
+| # | Result |
+| - | ------ |
+| 1 "bb x Bb" | pass |
+| 2 "kg (kilogram)", "m (metre)", "s (second)" | pass |
+| 3 all the notes listed there | pass. Same kind of error remains in R1 |
+| 4 "bb:", "tt:" next to "Bb:", "TT:" | pass: a card to fill. Side effect in R2 |
+| 7 `currentSet` after a run without `sets.json` | pass. A normal run and one after starting over still set it |
+| 5, 6 | left on purpose, unchanged |
+| Rest of Part C; "a + b", "a (acceleration)", "in (inch)", "as", "no", "is"; ordinary sentences in term, meaning, question, true/false | pass |
+
+**Retest: 1, 2, 3, 4 and 7 pass. Three new or remaining points (R1 to R3): FAIL on these.**
+
+| # | Note | Expected | Actual | Where | Matters | New / known |
+| - | ---- | -------- | ------ | ----- | ------- | ----------- |
+| R1 | `current: i r`; `Voltage: i x R`; `Product: a x b` | "i r", "i x R", "a x b" | "I r", "I x R", "A x b": "i" and "a" are taken for words | `Logic/Fact.swift:84`, `NoteWords.swift:31` | medium (physics, maths) | not new; "a x b" is near the known limit "a and b" |
+| R2 | `Ox: a castrated bull`, blank line, `ox:`. Same with `Go:`/`go:`, `pH:`/`ph:`, `Pi is ... diameter.`/`pi:`, `Ox:`/`an ox:` | no blank card, the term is explained | a second, blank card to fill ("ox", "go", "ph", "pi", "An ox") | `Logic/FactFinder.swift:183` | low (the user can delete it) | new since `4c39d75` |
+| R3 | `ox bow lake: a curved lake`; also `Peak: mt Everest`, `Person: dr Smith`, `Church: st Paul's`, `Art style: op art`, `Phrase: oh my` | capital, as for other words | stays small: "ox", "mt", "dr", "st", "op", "oh" are not in the list | `Logic/NoteWords.swift:31` | low (only when typed small) | new since `4c39d75` |
+
+Not failures, for the lead: "x-axis" and "p-value" become "X-axis", "P-value" (as before). The [P] "short foreign words stay small" reaches further than "la casa": "im Kern der Zelle" and "в ядре клетки" now start small, so notes in such a language lose many capitals. `he (helium): a noble gas` gives no card and is listed.
