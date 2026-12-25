@@ -18,7 +18,7 @@ then say: **"Read CLAUDE.md and work/handoff.md. You are the lead. Continue."**
 All work is on the branch **`brains-5-and-7`**, pushed. 409 logic tests pass. The last iPhone build was at bd9a9e1, before the streak rule: **build again before Vince tests**. Nothing of this is on `main`.
 
 ## What to do next, in this order
-1. **The Mac check.** A checker was stopped early to save usage. Its report is `work/reports/34-mac-check.md` on the branch `check-5-7-mac` (worktree `agent-ae9de6d3c85d62cab`), if it could still save it. Merge the report. Run only the parts it lists as not run.
+1. **The Mac check** (`work/reports/34-mac-check.md`, merged) was cut short. What ran passed, except three open points, now in task 36: a build warning, 15 fast taps on Skip counted as 9, and VoiceOver may reach buttons behind the pause page. **Not run:** Reset stats, "The whole set" on the missed sheet, the voice test page, whether Phonon really loaded, largest text, Reduce Motion, labels, iPad. Run only those, after task 36. The worktree `agent-ae9de6d3c85d62cab` can go once its agent has stopped.
 2. **Task 36** (`work/tasks/36-last-fixes-5-7.md`): one coder, then the lead reads it, runs the tests and builds.
 3. **Module report** for 5 and 7: every [P] and default built, a plain walkthrough of the code.
 4. **Vince tests** modules 5, 7 and the voice with `work/vince-checks.md`. Passed already: Zoey in airplane mode, both AirPods out pauses. One AirPod out does nothing yet: that is T-13, modules 13 and 15.
