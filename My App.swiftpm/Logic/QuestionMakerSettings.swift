@@ -10,6 +10,7 @@ struct QuestionMakerSettings: Sendable {
     var wrappedLetters = 50     // text whose longest line is shorter was not broken by a page
     var pageShare = 0.5         // a page if at least this share of its lines is full, and more than this share of those stops inside a sentence
     var tabSpaces = 4           // how far a tab moves a line in
+    var endingLetters = 4       // "-ase", "-itis": a dash that touches a word this short is part of an ending
     var years = 1000...2100     // "- 1914" is a bullet and a year, "- 273" can be a minus
     var fullLine = 0.9          // of the longest line: letters differ in width, so full lines differ in length
 

@@ -2,6 +2,7 @@
 /// This puts those lines together again, and leaves lists alone.
 struct WrappedLines {
     let reader: SentenceReader
+    let language: any NoteLanguage
     let settings: QuestionMakerSettings
 
     func joined(_ lines: [NoteLine]) throws -> [NoteLine] {
@@ -47,23 +48,29 @@ struct WrappedLines {
         var lines: [NoteLine] = []
         for next in block {
             guard let line = lines.last, line.cells.isEmpty, next.cells.isEmpty, !line.isUnclear, !next.isUnclear,
-                  line.text.last.map(".!?:。？：".contains) == false, next.text.first?.isLowercase == true,
-                  !next.text.contains(where: { ":：?？".contains($0) }), reader.fact(in: next.text, line: "") == nil else { lines.append(next); continue }
-            if isUnfinished(line.text) {
+                  line.text.last.map(".!?:。？：".contains) == false else { lines.append(next); continue }
+            let isUnfinished = line.text.last == "," || reader.isUnfinished(line.text)
+            // Cheap questions first: most lines are whole.
+            guard isUnfinished || next.text.contains("."), isRestOfASentence(next.text, mustEnd: !isUnfinished) else { lines.append(next); continue }
+            if isUnfinished {
                 lines[lines.count - 1].text += " " + next.text
                 lines[lines.count - 1].original += " " + next.original
             } else {
                 // The writer ends his sentences with a point, but not the first line.
-                if next.text.last == ".", let fact = reader.fact(in: line.text, line: ""), fact.link != .label { lines[lines.count - 1].isUnclear = true }
+                if let last = language.sentences(in: line.text).last, let fact = reader.fact(in: last, line: ""), fact.link != .label {
+                    lines[lines.count - 1].isUnclear = true
+                }
                 lines.append(next)
             }
         }
         return lines
     }
 
-    private func isUnfinished(_ text: String) -> Bool {
-        guard text.last != ",", let last = NoteWords.plain(text).last else { return text.last == "," }
-        return NoteWords.goingOn.contains(last)
+    /// The first sentence of the line is no fact, label or question: "Bell. The radio was ...". A new sentence can start with "It".
+    private func isRestOfASentence(_ text: String, mustEnd: Bool) -> Bool {
+        guard let first = language.sentences(in: text).first, !first.contains(where: { ":：?？".contains($0) }), !mustEnd || first.last == "." else { return false }
+        let isNew = first.first?.isUppercase == true && NoteWords.plain(first).first.map(NoteWords.pointing.contains) == true
+        return !isNew && reader.fact(in: first, line: "") == nil
     }
 
     /// No end mark, a small letter behind it, and not two facts below each other.

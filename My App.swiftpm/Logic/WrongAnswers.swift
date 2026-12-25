@@ -27,7 +27,8 @@ struct WrongAnswers {
     func meaning(for index: Int) -> Fact? {
         guard facts[index].link != .question, hasFewMeanings(facts[index]) else { return nil }
         return candidates(for: index, alike: \.meaningSide).first { wrong in
-            isSpecific(wrong) && meanings(of: facts[index]).allSatisfy { !saysTheSame($0.meaningSide, wrong.meaningSide) }
+            // "Lipids are contains the DNA": behind "is" only what stood behind "is".
+            (wrong.link == .label) == (facts[index].link == .label) && isSpecific(wrong) && meanings(of: facts[index]).allSatisfy { !saysTheSame($0.meaningSide, wrong.meaningSide) }
         }
     }
 

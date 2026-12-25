@@ -234,7 +234,7 @@ struct QuestionMakerTests {
 
     /// One value in two writings is never a wrong answer, and two negatives are never against each other.
     @Test(arguments: [("100 °C", "100°C"), ("two lungs", "2 lungs"), ("1914-1918", "1914 – 1918"), ("3.14", "3,14"), ("1,000 m", "1000 m"), ("1.000 m", "1000 m"),
-                      ("1,000 m", "1 m"), ("-5", "-5.0"), (".5", "0.5"), ("not alive", "never seen"), ("Never", "Absolutely not"), ("No", "Never"), ("have no brain", "lack a brain")])
+                      ("1,000 m", "1 m"), ("-5", "-5.0"), ("100 °C", "100 degrees Celsius"), ("50 °F", "50 degrees Fahrenheit"), ("1+", "+1"), ("1+", "1"), ("2-", "-2"), (".5", "0.5"), ("not alive", "never seen"), ("Never", "Absolutely not"), ("No", "Never"), ("have no brain", "lack a brain")])
     func theSameValueIsNoWrongAnswer(_ one: String, _ other: String) {
         let facts = [Fact(term: "Alpha", link: .label, meaning: one, line: ""), Fact(term: "Gamma", link: .label, meaning: other, line: "")]
         let wrong = WrongAnswers(facts: facts, language: PlainNoteLanguage(), settings: QuestionMakerSettings())
@@ -255,8 +255,21 @@ struct QuestionMakerTests {
         }
     }
 
+    /// "Lipids are contains the DNA" gives itself away.
+    @Test func aFalseStatementReadsAsASentence() {
+        let lipids = Fact(term: "Lipids", link: .verb("are"), meaning: "stores of much energy", line: "")
+        let nucleus = Fact(term: "Nucleus", link: .label, meaning: "contains the DNA", line: "")
+        let enzymes = Fact(term: "Enzymes", link: .verb("are"), meaning: "biological catalysts of reactions", line: "")
+        func wrong(_ facts: [Fact]) -> String? {
+            WrongAnswers(facts: facts, language: PlainNoteLanguage(), settings: QuestionMakerSettings()).meaning(for: 0)?.term
+        }
+        #expect(wrong([lipids, nucleus]) == nil)
+        #expect(wrong([nucleus, lipids]) == nil)
+        #expect(wrong([lipids, nucleus, enzymes]) == "Enzymes")
+    }
+
     @Test func symbolsKeepTheirLetters() async throws {
-        for (note, prompt, answer) in [("bb: blue eyes", "bb", "Blue eyes"), ("speed: m/s", "Speed", "m/s"), ("mass: kg", "Mass", "kg"), ("force: m * a", "Force", "m * a"),
+        for (note, prompt, answer) in [("bb: blue eyes", "bb", "Blue eyes"), ("green: go", "Green", "Go"), ("speed: m/s", "Speed", "m/s"), ("mass: kg", "Mass", "kg"), ("force: m * a", "Force", "m * a"),
                                        ("osmosis: water moving", "Osmosis", "Water moving"), ("well-known man: a star", "Well-known man", "A star")] {
             let card = try await cards(note).first
             #expect(card?.prompt == prompt && card?.answer == answer)

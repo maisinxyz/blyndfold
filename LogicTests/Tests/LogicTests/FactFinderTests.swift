@@ -346,6 +346,16 @@ struct FactFinderTests {
         // A sentence over two lines.
         ("Napoleon was a French general who\ncrowned himself emperor.", ["Napoleon | was | a French general who crowned himself emperor"]),
         ("Light is\nnot heavy at all.", ["Light | is | not heavy at all"]),
+        ("The Battle of Hastings was fought in the year\n1066 between two armies.", ["The Battle of Hastings | was | fought in the year 1066 between two armies"]),
+        ("The computer was designed by\nCharles Babbage.", ["The computer | was | designed by Charles Babbage"]),
+        // From the retest.
+        ("| Organ | Function | Location |\n|---|---|---|\n| Heart | pumps blood | chest |", ["Heart | : | pumps blood"]),
+        ("In   en\nThe   el", ["In | : | en", "The | : | el"]), ("O2- = oxide ion", ["O2- | : | oxide ion"]), ("meiosis=4 different cells", ["meiosis | : | 4 different cells"]),
+        ("Enzyme: a catalyst\n====\nLipid: fat", ["Enzyme | : | a catalyst", "Lipid | : | fat"]),
+        ("- 1. What is H2O?\n- Water\n- 2. What is NaCl?\n- Salt", ["What is H2O? | ? | Water", "What is NaCl? | ? | Salt"]),
+        ("-ase: ending of enzymes\n-ose: ending of sugars", ["-ase | : | ending of enzymes", "-ose | : | ending of sugars"]),
+        ("-osmosis: water moving\n-diffusion: spreading\n-cell: unit of life", ["osmosis | : | water moving", "diffusion | : | spreading", "cell | : | unit of life"]),
+        ("aus: out of\nmit: with", ["aus | : | out of", "mit | : | with"]),
         // The end of a text.
         ("Pi is about 3.14.", ["Pi | is | about 3.14"]), ("[1] Ribosome: makes protein [2]", ["Ribosome | : | makes protein"]), ("Element: a[1]", ["Element | : | a[1]"]),
     ])
@@ -361,12 +371,17 @@ struct FactFinderTests {
         "Osmosis\nmovement of water through a membrane", "Osmosis\nThe movement of water through a membrane.", "Mitochondria\n- powerhouse of the cell\n- two membranes",
         "Freezer: -18 °C, fridge: 4 °C", "Cathode - negative, Anode - positive", "Paris is the capital of France, Rome is the capital of Italy.",
         "The function of the mitochondria is to make\nenergy for the cell.", "The shell command ls | wc counts files.", "Don't forget: the test is on Monday!",
-        "Biology notes: cells",
+        "Biology notes: cells", "Never mix acid with   water",
+        "The telephone was invented by Alexander Graham\nBell. It rang.", "The engine was improved by James\nWatt in 1769.", "The computer was designed by", "Rome is in",
     ])
     func whatIsNotSureIsListed(_ note: String) throws {
         let found = try find(note)
         #expect(found.facts.isEmpty && found.open.isEmpty)
         #expect(found.skipped == note.split(separator: "\n").map(String.init))
+    }
+
+    @Test func aWholeLineAboveANewSentenceStaysACard() throws {
+        #expect(try facts("Napoleon was a king\nIt was cold.") == ["Napoleon | was | a king"])
     }
 
     @Test func labelsWithoutMeaningsAreAllAsked() throws {

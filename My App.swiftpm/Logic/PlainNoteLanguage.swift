@@ -59,6 +59,7 @@ struct PlainNoteLanguage: NoteLanguage {
             if text[next].isLowercase, place > plain || marks.last == "…" || (marks.count > 1 && marks.allSatisfy { $0 == "." }) {
                 continue  // "Why?" she asked. Wait... then go.
             }
+            if marks.count == 1, marks.first == "!", !text[next].isUppercase, isFactorial(before: mark, in: text) { continue }
             if marks.count == 1, marks.first == ".", place == plain, isShortForm(before: mark, from: start, next: next, in: text) { continue }
             found.append(String(text[start..<place]))
             start = next
@@ -66,6 +67,12 @@ struct PlainNoteLanguage: NoteLanguage {
         }
         found.append(String(text[start...]))
         return found.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty }
+    }
+
+    /// "5! = 120", "n! is"
+    private func isFactorial(before mark: Int, in text: [Character]) -> Bool {
+        guard mark > 0 else { return false }
+        return text[mark - 1].isNumber || (text[mark - 1].isLetter && (mark == 1 || text[mark - 2].isWhitespace))
     }
 
     /// Whether the dot belongs to the word before it. When in doubt it does: a sentence that is too long

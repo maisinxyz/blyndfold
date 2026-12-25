@@ -1,3 +1,5 @@
+import Foundation
+
 /// A term and what the notes say about it.
 struct Fact: Sendable {
     /// How the notes link the two.
@@ -18,7 +20,7 @@ struct Fact: Sendable {
 
     /// A term or a meaning, ready for comparing. Kept, because every fact is compared with many others.
     struct Side: Sendable {
-        let text: String
+        let text, key: String
         let words, numbers: Set<String>
         let otherWords: Set<String>          // the other reading of "1,000". Mostly the same as `words`
         let isNegative: Bool
@@ -26,9 +28,11 @@ struct Fact: Sendable {
 
         init(_ text: String) {
             self.text = text
-            words = Set(NoteWords.compared(text, keepsSymbols: true))
+            let compared = NoteWords.compared(text, keepsSymbols: true)
+            key = compared.joined(separator: " ")
+            words = Set(compared)
             otherWords = text.hasNumber && text.contains(where: ".,".contains) ? Set(NoteWords.compared(text, swapsSeparators: true)) : words
-            isNegative = NoteWords.isNegative(NoteWords.plain(text))
+            isNegative = NoteWords.isNegative(compared.map { $0.lowercased() })
             numbers = words.filter(\.hasNumber)
             length = Double(text.count)
         }
@@ -38,7 +42,7 @@ struct Fact: Sendable {
         (self.term, self.link, self.meaning, self.line) = (term, link, meaning, line)
         (termSide, meaningSide) = (Side(term), Side(meaning))
         questionWord = link == .question ? NoteWords.questionWord(in: meaning) : nil
-        key = [term, meaning].map { NoteWords.compared($0, keepsSymbols: true).joined(separator: " ") }.joined(separator: "|")
+        key = termSide.key + "|" + meaningSide.key
     }
 
     let questionWord: String?                // of a question, such as "who"
@@ -76,7 +80,12 @@ extension String {
         let words = split(separator: " ", maxSplits: 2)
         guard let word = words.first else { return false }
         if word.contains(where: { $0.isNumber || "/*^+=<>±°%·×÷_!".contains($0) }) || word.dropFirst().contains("(") { return true }
-        return String(word).isShortSymbol && (words.count == 1 || !String(words[1]).saysSomething)
+        return String(word).isShortSymbol && !String(word).isShortWord && (words.count == 1 || !String(words[1]).saysSomething)
+    }
+
+    /// "go", "up". Not "kg", "x" or "aa".
+    private var isShortWord: Bool {
+        count > 1 && Set(self).count > 1 && folding(options: .diacriticInsensitive, locale: nil).contains { "aeiouy".contains($0) }
     }
 
     /// "The" becomes "the", for the middle of a sentence.

@@ -16,7 +16,7 @@ struct FactFinder {
 
     func find(in notes: String) throws -> FoundFacts {
         var found = FoundFacts()
-        var rest = try WrappedLines(reader: reader, settings: settings).joined(NoteLines(reader: reader, settings: settings).lines(of: notes))[...]
+        var rest = try WrappedLines(reader: reader, language: language, settings: settings).joined(NoteLines(reader: reader, settings: settings).lines(of: notes))[...]
         if let first = rest.first, first.cells.isEmpty, shapes.isNameOfNotes(first.text) { found.skipped.append(first.original); rest.removeFirst() }
         while let line = rest.popFirst() {
             try Task.checkCancellation()

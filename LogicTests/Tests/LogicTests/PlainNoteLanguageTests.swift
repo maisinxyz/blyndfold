@@ -31,6 +31,7 @@ struct PlainNoteLanguageTests {
         ["\"Why?\" she asked.", "No answer."],
         ["It is 5 °C.", "Then it rains."],
         ["The top speed is max. 100 km/h.", "It is slow."],
+        ["0! = 1"], ["5! is 120.", "It is even."],
         ["Visit www.example.com for more."],
     ])
     func splitsLikeAReader(sentences: [String]) {

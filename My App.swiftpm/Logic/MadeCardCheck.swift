@@ -75,12 +75,14 @@ struct MadeCardCheck {
         return sign == "-" && (word.count <= 2 || word.last?.isNumber == true)
     }
 
-    /// "10" in "10^3", "10 m" in "10 m/s", "5" in ".5", "000" in "1 000".
+    /// "10" in "10^3", "10 m" in "10 m/s", "5" in ".5", "5%" and "$5", "000" in "1 000".
     private func isPieceOfNumber(_ place: Range<String.Index>, _ after: String.UnicodeScalarView.SubSequence) -> Bool {
         let answer = notes[place], before = notes[..<place.lowerBound].suffix(2)
         guard answer.hasNumber else { return false }
         if let sign = after.first, "^/".unicodeScalars.contains(sign), after.dropFirst().first.map({ $0.isPartOfWord || $0 == "-" }) == true { return true }
+        if answer.last?.isNumber == true, after.first.map("%°".unicodeScalars.contains) == true { return true }
         guard answer.first?.isNumber == true else { return false }
+        if before.last?.isCurrencySymbol == true { return true }
         if before.last == ".", before.count < 2 || before.first?.isWhitespace == true || before.first?.isPunctuation == true || before.first == "-" { return true }
         return before.last == " " && before.first?.isNumber == true && answer.prefix(while: \.isNumber).count == 3
     }
@@ -91,6 +93,7 @@ struct MadeCardCheck {
         if near.isPartOfWord { return !edge.isWrittenWithoutSpaces && !near.isWrittenWithoutSpaces }
         guard outside.count > 1, outside[1].isPartOfWord else { return false }
         let areDigits = edge.isDigit && outside[1].isDigit
+        if near == "'", edge == "n", outside[1] == "t" { return true }  // "isn't". "Newton's" is still Newton
         switch near {
         case "-": return !areDigits      // "non-metal" is one word, "1914-1918" is two years
         case ".", ",": return areDigits  // "3.5", "1,000"

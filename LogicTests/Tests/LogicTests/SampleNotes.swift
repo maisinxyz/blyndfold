@@ -874,10 +874,10 @@ extension SampleNote {
 
     static let multiplying = SampleNote(
         name: "Signs in formulas",
-        text: "Factorial of 4: 4*3*2*1\nArea of a box: l*w*h\nFactorial of five: 5!\nMethane is CH4\nCH3: methyl group\nx - 5 = 0",
+        text: "Factorial of 4: 4*3*2*1\nArea of a box: l*w*h\nFactorial of five: 5!\nMethane is CH4\nCH3: methyl group\nx - 5 = 0\n0! = 1\nNo. 5 is the atomic number of boron.",
         facts: [fact("Factorial of 4", "4*3*2*1"), fact("Area of a box", "l*w*h"), fact("Factorial of five", "5!"), fact("Methane", "CH4"),
-                fact("CH3", "methyl group"), fact("x - 5", "0")],
-        neverInCard: ["432"], neverASide: ["5 = 0"], cards: 6, skippedCount: 0)
+                fact("CH3", "methyl group"), fact("x - 5", "0"), fact("0!", "1"), fact("No. 5", "the atomic number of boron")],
+        neverInCard: ["432"], neverASide: ["5 = 0"], cards: 8, skippedCount: 0)
 
     static let genotypes = SampleNote(
         name: "Genotypes and units",

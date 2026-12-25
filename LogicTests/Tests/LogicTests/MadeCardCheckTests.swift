@@ -63,7 +63,7 @@ struct MadeCardCheckTests {
     @Test(arguments: [
         ("273", "Zero: −273 °C"), ("273", "Zero: - 273 °C"), ("273 °C", "Zero is - 273 °C"), ("-5 mg", "Vitamin A: 5 mg"), ("5", "Loss: -$5"), ("$5", "Loss: -$5"),
         ("-1", "Charge: +1"), ("7", "Acid: pH < 7"), ("5 mm", "Error: ±5 mm"), ("Cl", "Chloride: Cl-"), ("Na", "Sodium: Na+"), ("Ca2", "Calcium: Ca2+"), ("10", "Thousand: 10^3"), ("10 m", "Speed: 10 m/s"),
-        ("5", "Half: -.5"), ("5", "Solution: x = − 5"), ("000", "Many: 1 000"), ("SO4 2", "Sulfate: SO4 2-"),
+        ("5", "Half: -.5"), ("5", "Tax: 5%"), ("5", "Price: $5"), ("isn", "It isn't alive"), ("5", "Solution: x = − 5"), ("000", "Many: 1 000"), ("SO4 2", "Sulfate: SO4 2-"),
     ])
     func rejectsAnswersThatLostTheirSign(answer: String, notes: String) {
         #expect(!finds(answer, in: notes))

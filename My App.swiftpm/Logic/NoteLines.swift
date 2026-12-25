@@ -25,7 +25,8 @@ struct NoteLines {
     /// Which signs are surely bullets in these notes.
     private struct Bullets {
         var beforeWords: Set<Character> = []    // somewhere "- word": then "- 5" is a bullet too
-        var touching: [Character: Int] = [:]    // how often "-word". Once it can be "-ase"
+        var touching: [Character: Int] = [:]    // how often "-word". Once it can be "-ation"
+        var endings: [Character: Int] = [:]     // how often the word is as short as in "-ase"
         var asked: Set<Int> = []                // lines below a question or a label, where "- 1" can be the answer
         var alone: Set<Int> = []                // lines with no "|" in the lines around them
         var inList: Set<Int> = []               // lines with a mark and a space, with such a line right above or below
@@ -49,7 +50,7 @@ struct NoteLines {
                     let isTable = !last.cells.isEmpty && raw.contains(where: "|+".contains)
                     if isTable {
                         if names == nil { names = last.cells; lines.removeLast() }
-                    } else if last.cells.isEmpty, raw.contains("="), !reader.isHeadingWithFact(last.text) {
+                    } else if last.cells.isEmpty, raw.contains("="), reader.fact(in: last.text, line: "") == nil {
                         lines.removeLast()
                     }
                 }
@@ -57,7 +58,7 @@ struct NoteLines {
                 continue
             }
             var raw = raw.trimmed[...], isHeading = false
-            if let mark = raw.firstMatch(of: #/^#{1,6}\s+/#) { (raw, isHeading) = (raw[mark.range.upperBound...], true) }
+            if raw.first == "#", let mark = raw.firstMatch(of: #/^#{1,6}\s+/#) { (raw, isHeading) = (raw[mark.range.upperBound...], true) }
             var line = clean(isHeading ? String(raw) : raws[index], bullets, index)
             line.original = raws[index].trimmed
             if isHeading, !line.cells.isEmpty || !reader.isHeadingWithFact(line.text) { startsBlock = true; continue }
@@ -83,9 +84,9 @@ struct NoteLines {
     private func clean(_ raw: String, _ bullets: Bullets, _ index: Int) -> NoteLine {
         let indent = raw.prefix(while: \.isWhitespace).reduce(0) { $0 + ($1 == "\t" ? settings.tabSpaces : 1) }
         let unmarked = raw.trimmed.withoutMarkdown
-        let (text, isUnclear) = withoutBullets(unmarked, bullets, index)
+        let (text, isNumbered, isUnclear) = withoutBullets(unmarked, bullets, index)
         var line = NoteLine(original: raw.trimmed, text: text, indent: indent, isBulleted: text != unmarked, isUnclear: isUnclear)
-        line.isNumbered = line.isBulleted && unmarked.first.map { $0.isNumber || $0.isLetter || "([".contains($0) } == true
+        line.isNumbered = isNumbered
         line.cells = columns.cells(of: text, isAlone: bullets.alone.contains(index))
         line.text = text.split(whereSeparator: \.isWhitespace).joined(separator: " ")
         return line
@@ -95,8 +96,8 @@ struct NoteLines {
 
     /// Bullets can stand behind each other: "> - 1. [x] ".
     /// In front of a number, a dash that touches it is a minus, and so is a second mark: "- -5", "- - 5".
-    private func withoutBullets(_ text: String, _ bullets: Bullets, _ index: Int) -> (text: String, isUnclear: Bool) {
-        var rest = text
+    private func withoutBullets(_ text: String, _ bullets: Bullets, _ index: Int) -> (text: String, isNumbered: Bool, isUnclear: Bool) {
+        var rest = text, isNumbered = false
         while let mark = rest.firstMatch(of: bullet) {
             let next = String(rest[mark.range.upperBound...])
             guard next.saysSomething else { break }
@@ -106,17 +107,20 @@ struct NoteLines {
                     if isSecond || isTight { break }
                     let isAnswer = bullets.asked.contains(index) && next.split(separator: " ").count <= 2  // "- 273 °C" below "Absolute zero:"
                     let isInList = bullets.inList.contains(index) || (bullets.beforeWords.contains(sign) && !isAnswer)
-                    if !isInList, !startsWithYear(next) { return (rest, true) }
+                    if !isInList, !startsWithYear(next) { return (rest, isNumbered, true) }
                 } else if isTight, sign != ">" {
                     // "- -ase", and "-ase", "+ve" or "-OH" without other lines like "-osmosis". An ending has no capital.
                     if isSecond, text.first.map(NoteSigns.dashes.contains) == true { break }
                     let touching = bullets.touching[sign, default: 0]
-                    if isSymbol(next) ? touching == 0 : next.first?.isLowercase == true && touching < 2 { break }
+                    let isEnding = isShort(next) ? touching <= bullets.endings[sign, default: 0] : touching < 2
+                    if isSymbol(next) ? touching == 0 : next.first?.isLowercase == true && isEnding { break }
                 }
             }
+            // "1. ", "(b) ", not "[x] "
+            isNumbered = isNumbered || rest[mark.range].contains { $0.isNumber || ($0.isLetter && !rest.hasPrefix("[")) }
             rest = next
         }
-        return (rest, false)
+        return (rest, isNumbered, false)
     }
 
     private func bullets(in raws: [String]) -> Bullets {
@@ -128,12 +132,16 @@ struct NoteLines {
             if ![index - 1, index + 1].contains(where: { raws.indices.contains($0) && raws[$0].contains("|") }) { bullets.alone.insert(index) }
             guard let mark = line.first, Self.signs.contains(mark), line.saysSomething, let next = line.dropFirst().first else { above = nil; continue }
             if !NoteSigns.startsWithAmount(line.dropFirst()) { bullets.beforeWords.insert(mark) }
-            if next.isLetter, !isSymbol(line.dropFirst()) { bullets.touching[mark, default: 0] += 1 }
+            if next.isLetter, !isSymbol(line.dropFirst()) {
+                if next.isLowercase, isShort(line.dropFirst()) { bullets.endings[mark, default: 0] += 1 } else { bullets.touching[mark, default: 0] += 1 }
+            }
             if next.isWhitespace, above == mark { bullets.inList.formUnion([index - 1, index]) }
             above = next.isWhitespace ? mark : nil
         }
         return bullets
     }
+
+    private func isShort(_ text: some StringProtocol) -> Bool { text.prefix(while: \.isLetter).count <= settings.endingLetters }
 
     /// "OH", "COOH", "NH2", "x": with a dash in front it is a group of atoms or a negative.
     private func isSymbol(_ text: some StringProtocol) -> Bool {

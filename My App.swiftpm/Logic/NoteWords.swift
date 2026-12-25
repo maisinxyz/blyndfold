@@ -17,7 +17,7 @@ enum NoteWords {
     static let verbs: Set = ["is", "are", "was", "were", "means"]
     /// No sentence ends with one of these.
     static let goingOn = verbs.union(articles).union(["which", "that", "who", "whose", "and", "or", "but", "of", "because", "to", "into", "from", "with",
-                                                      "by", "for", "than", "between", "through", "their", "its", "called"])
+                                                      "by", "for", "in", "on", "at", "as", "during", "than", "between", "through", "their", "its", "called"])
     static let joining: Set = ["and", "or", "to"]
     static let negative: Set = ["not", "no", "never", "cannot", "none", "nothing", "nobody", "nowhere", "lack", "lacks"]
     static func isNegative(_ words: some Sequence<String>) -> Bool { words.contains { negative.contains($0) || $0.hasSuffix("n't") || $0.hasSuffix("n’t") } }
@@ -45,8 +45,10 @@ enum NoteWords {
     static func plain(_ text: String) -> [String] {
         text.lowercased().split(whereSeparator: \.isWhitespace)
             .map { word in
-                let bare = word.trimmingCharacters(in: marks)
-                return word.first == "." && bare.first?.isNumber == true ? "." + bare : bare  // ".5"
+                guard let first = word.first, let last = word.last, marks.contains(first) || marks.contains(last) else { return String(word) }
+                let front = word.drop(while: marks.contains)
+                guard let end = front.lastIndex(where: { !marks.contains($0) }) else { return "" }
+                return (first == "." && front.first?.isNumber == true ? "." : "") + front[...end]  // ".5"
             }.filter { !$0.isEmpty }
     }
 
@@ -55,18 +57,30 @@ enum NoteWords {
     /// `swapsSeparators` gives the other reading of "1,000" and "1.000".
     static func compared(_ text: String, keepsSymbols: Bool = false, swapsSeparators: Bool = false) -> [String] {
         if keepsSymbols, text.isShortSymbol, text.allSatisfy(\.isLetter) { return [text] }
-        let words = plain(NoteSigns.sameWay(text)).flatMap { sameNumber($0, swapsSeparators: swapsSeparators) }
+        let words = withOneDegree(plain(NoteSigns.sameWay(text)).flatMap { sameNumber($0, swapsSeparators: swapsSeparators) })
         let bare = words.first.map(articles.contains) == true && words.count > 1 ? Array(words.dropFirst()) : words
         return bare.map { $0.count > settings.pluralLetters && $0.hasSuffix("s") ? String($0.dropLast()) : $0 }
     }
 
-    /// "two" is "2", "1,000" is "1000", "3,14" is "3.14", "5.0" is "5", and "100°c" is "100" and "°c".
+    /// "100 degrees Celsius" and "100 ° C" as "100 °C".
+    private static func withOneDegree(_ words: [String]) -> [String] {
+        guard words.contains(where: ["degrees", "degree", "°"].contains) else { return words }
+        var same: [String] = []
+        for word in words {
+            if let last = same.last, ["degrees", "degree", "°"].contains(last), let scale = scales[word] { same[same.count - 1] = scale } else { same.append(word) }
+        }
+        return same
+    }
+    private static let scales = ["celsius": "°c", "c": "°c", "fahrenheit": "°f", "f": "°f"]
+
+    /// "1+" is "1", "2-" is "-2", "two" is "2", "1,000" is "1000", "3,14" is "3.14", "5.0" is "5", and "100°c" is "100" and "°c".
     static func sameNumber(_ word: String, swapsSeparators: Bool = false) -> [String] {
         if let number = numbers[word] { return [number] }
         guard word.hasNumber else { return [word] }
         let sign = String(word.prefix { NoteSigns.isSign($0) }), digits = word.dropFirst(sign.count).prefix { $0.isNumber || ".,".contains($0) }
         guard digits.first?.isNumber == true || (digits.first == "." && digits.dropFirst().first?.isNumber == true) else { return [word] }
         let number = sign + plainNumber(digits, swapsSeparators: swapsSeparators), unit = String(word.dropFirst(sign.count + digits.count))
+        if sign.isEmpty, unit == "+" || unit == "-" { return [unit == "-" ? "-" + number : number] }
         return unit.first.map { $0.isLetter || "°%".contains($0) } == true ? [number, unit] : [number + unit]
     }
 
@@ -101,7 +115,7 @@ enum NoteWords {
     private static func keys(_ texts: String...) -> Set<String> { Set(texts.map(key)) }
 
     /// Not "+" and "-": Na+ is not Na.
-    private static let marks = CharacterSet(charactersIn: ".,;:!?()[]{}\"'“”‘’«»。，；：！？؟،")
+    private static let marks = Set(".,;:!?()[]{}\"'“”‘’«»。，；：！？؟،")
 }
 
 extension String {
@@ -121,7 +135,8 @@ extension String {
         func endsWithValue(_ text: Substring) -> Bool { text.last?.isNumber == true || NoteSigns.looksLikeIon(text) }
         var text = Substring(trimmed)
         // The [2] of a source, not the index of "a[1]".
-        while let source = text.firstMatch(of: #/\[\d+\][.\s]*$/#), text[..<source.range.lowerBound].saysSomething,
+        // Building the pattern takes longer than all the rest, so only for a text that can have one.
+        while text.contains("["), let source = text.firstMatch(of: #/\[\d+\][.\s]*$/#), text[..<source.range.lowerBound].saysSomething,
               !String(text[..<source.range.lowerBound].split(separator: " ").last ?? "").isShortSymbol { text = text[..<source.range.lowerBound].trimmedEnd }
         while let first = text.first, first.isWhitespace || ",;:：".contains(first) || isLooseDash(first, beside: text.dropFirst().first) {
             if isLooseDash(first, beside: text.dropFirst().first), NoteSigns.startsWithAmount(text.dropFirst()) || NoteSigns.startsWithVariable(text.dropFirst()) { break }

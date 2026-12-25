@@ -5,7 +5,7 @@ struct SentenceReader {
     let settings: QuestionMakerSettings
     // Patterns are kept: building one takes longer than using it.
     // A dash that touches the word before it is no link in front of "is" or another dash: "Cl- is", "Cl- - chloride".
-    private let links = #/\s+(?:is|are|was|were)\s+(?:also\s+|often\s+|sometimes\s+|usually\s+)?called\s+|\s+(?:is|are|was|were|means)(?:\s+that)?\s+|\s*[:：]+(?:[-–—](?!\p{Sc}?\.?\d))?\s*|\s+[-–—]{1,2}\s+|[-–—]{1,2}\s+(?!(?:is|are|was|were|means)\s|[-–—]\s)|\s+=\s+|=(?=\p{L})/#
+    private let links = #/\s+(?:is|are|was|were)\s+(?:also\s+|often\s+|sometimes\s+|usually\s+)?called\s+|\s+(?:is|are|was|were|means)(?:\s+that)?\s+|\s*[:：]+(?:[-–—](?!\p{Sc}?\.?\d))?\s*|\s+[-–—]{1,2}\s+|[-–—]{1,2}\s+(?!(?:is|are|was|were|means)\s|[-–—=]\s)|\s+=\s+|=(?=\p{L}|\d+\s\p{L})/#
         .ignoresCase()
     private let commaInside = #/,(?!\s*\d)/#
     private let secondLabel = #/[,;，；][^,;:：]+(?:[:：]|[^\d\s]\s[-–—=])\s/#  // "Freezer: -18 °C, fridge: 4 °C", "Cathode - negative, anode - positive"
@@ -78,15 +78,16 @@ struct SentenceReader {
     /// Osmosis is the movement of water. The movement of water is called osmosis.
     private func sentenceFact(_ before: String, _ link: Fact.Link, _ after: String, line: String) -> Fact? {
         let words = NoteWords.plain(before)
-        guard let first = words.first, let last = words.last, !NoteWords.pointing.contains(first), !NoteWords.opening.contains(first),
+        guard let first = words.first, let last = words.last, !NoteWords.pointing.contains(first), !NoteWords.opening.contains(first) || before.trimmed.lowercased().hasPrefix("no. "),
               !NoteWords.unfinished.contains(last), !NoteWords.asides.contains(NoteWords.key(before)) else { return nil }
+        let isCutOff = after.trimmed.last.map(".!".contains) == false && isUnfinished(before + " " + after)  // "openings that let air in." is whole
         let before = before.withoutEndMarks, after = after.withoutEndMarks
         if case .called = link {
             return isTerm(after) && isMeaning(before) ? Fact(term: after, link: link, meaning: before, line: line) : nil
         }
         // A second verb in the term: "The dog that is big is ...". Half a thought: "Newton said that gravity is ...".
         guard NoteWords.verbs.isDisjoint(with: words), !words.contains("that") else { return nil }
-        return isTerm(before) && isMeaning(after) ? Fact(term: before, link: link, meaning: after, line: line) : nil
+        return isTerm(before) && isMeaning(after) && !isCutOff ? Fact(term: before, link: link, meaning: after, line: line) : nil
     }
 
     /// Short, whole, and not a word that points at something else. "IT" in capitals is a term, and so is the whole
@@ -102,6 +103,13 @@ struct SentenceReader {
 
     func isMeaning(_ text: String) -> Bool {
         text.saysSomething && NoteWords.plain(text).count <= settings.meaningWords && text.count <= settings.meaningLetters && !isAddress(text)
+    }
+
+    /// "Designed by", "fought in the year": the rest stood on another line. "On" alone can be a meaning.
+    func isUnfinished(_ text: String) -> Bool {
+        let words = text.split(separator: " ")
+        guard words.count > 1, let last = NoteWords.plain(String(words[words.count - 1])).last else { return false }
+        return NoteWords.goingOn.contains(last) || NoteWords.plain(words.suffix(3).joined(separator: " ")) == ["in", "the", "year"]
     }
 
     /// Not the colon of 10:30 or of a web address, not the dash of 1914 - 1918 or of "pre- and post-war".
