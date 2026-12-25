@@ -77,3 +77,9 @@ Cause: `position > 0` is taken as "what is left is through", without looking whe
 
 Not counted: a screen that keeps a stack through a session without `left()` now saves nothing from it (by reading; against the comment at `CardStack.swift:17`). A late `left()` loses the flipping time since the last touch, as meant.
 Not run: merge with `sets-logic` (review 2 says an edit there brings mistake 1 back), Xcode, Simulator, iPhone, screens, VoiceOver, Reduce Motion, large text, airplane mode. AirPods motion, camera, vibration, stem presses: not testable here. No screenshots: there are no screens.
+
+## Retest 2 (of fec5bc1, Linux): PASS
+- My mistake is fixed: 4 cards, 1 answered, 3 replaced gives "1 of 4 done"; that one deleted too, or one swipe then all replaced: "0 of 3 done". Finished before: "1 of 4", "0 of 3". Practice in the queue: "6 of 9". Never answered: "0 of 3". Missed round: unchanged, right.
+- Check mistake 1 stays fixed ("3 of 3 done").
+- Random mix against my own count, 600 runs of answers, swipes and edits: 96000 rows (3551 where the round cannot go on), no difference.
+- Full suite 533 tests, fresh build, 0 warnings. Earlier probes on SetProgress and the late `left()`: no difference. Scope unchanged. Not run: as under Retest.
