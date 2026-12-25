@@ -144,6 +144,14 @@ struct SetsNotOpenedTests {
         #expect(open().store.appState.currentSet == biology.id)
     }
 
+    /// The same when the user picks a set there with an arrow or a tile (work/reports/40-review.md, 1).
+    @Test func choosingASetDoesNotReplaceTheRealChoice() throws {
+        try prepare()
+        open().store.choose(history.id)
+        try badRun { $0.store.choose(biology.id) }
+        #expect(open().store.appState.currentSet == history.id)
+    }
+
     /// A new set is typed with nothing underneath, so it is kept, and saved in the next run.
     @Test func aNewSetIsStillKept() throws {
         try prepare()

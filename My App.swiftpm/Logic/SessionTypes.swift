@@ -39,7 +39,7 @@ struct QueuedCard: Codable {
     var termFirst: Bool         // flashcard: the side that shows first
 }
 
-/// Where the user is in a round that is not finished.
+/// Where the user is in a round that is not finished. It can also be a round that an edit of the set ended: then it has no answers.
 struct Place: Codable {
     var set: UUID
     var kind: RoundKind
