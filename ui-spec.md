@@ -1390,7 +1390,7 @@ This is test-only data. It lives with the tests, loads only when a check asks fo
 | Chair | Sheen Chair, Khronos sample models | CC0 |
 | Dog | DeepMind dm_control | Apache 2.0 |
 | Font on the flashcards | Patrick Hand, by Patrick Wagesreiter | SIL Open Font License. The font file is bundled with the app, with its licence text next to it |
-| The voice | Phonon 31M and its voices Zoey, Toby and Easton, by Gradium | Apache 2.0, the code MIT or Apache 2.0. The licence texts are in the app's project. An AI voice: say so, and why it was used |
+| The voice | Phonon 31M and its voices Zoey, Toby and Easton, by Gradium. It builds on Pocket TTS and Mimi by Kyutai | Apache 2.0, the code MIT or Apache 2.0. The licence texts are in the app's project. An AI voice: say so, and why it was used |
 | Other scene objects | Built in Blender with Claude's help | Say that AI helped |
 
 Check the 2027 rules on AI-made art before using any of it. The logo, icon, covers, icons and drawings were made with Claude's help. Say so too.

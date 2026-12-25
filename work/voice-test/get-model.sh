@@ -3,9 +3,8 @@
 # usage: get-model.sh [folder that already has both zips of the release]
 set -euo pipefail
 release=https://github.com/gradium-ai/xn-ptts/releases/download/v0.10.1
-# The builds of the core that stay: for the iPhone and iPad, and for the Simulator.
-# shortcut: a Mac Catalyst build cannot link without "ios-arm64-maccatalyst". Add it if Swift Playground on the Mac must build the app.
-builds='["ios-arm64", "ios-arm64-simulator"]'
+# The builds of the core that stay: for the iPhone and iPad, the Simulator, and Swift Playground on the Mac, which builds for Mac Catalyst.
+builds='["ios-arm64", "ios-arm64-simulator", "ios-arm64-maccatalyst"]'
 app="$(cd "$(dirname "$0")/../../My App.swiftpm" && pwd)"
 
 tmp=$(mktemp -d)
