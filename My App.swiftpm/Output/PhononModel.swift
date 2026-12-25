@@ -53,14 +53,25 @@ final class PhononModel: SpeechMaking {
         }
         // Away from the main thread: it copies 100 MB, because the phone writes the prepared model beside the copy.
         let (loaded, isFirst) = try await Task.detached {
-            let folder = try PhononModels.install(bundled: shipped)
-            let isFirst = Phonon.needsCompiling(folder)
-            return (try await Phonon.load(models: folder, language: .english), isFirst)
+            do { return try await Self.prepareAndLoad(shipped) } catch {
+                // If the app was closed while it prepared the model, half of it can be left, and Phonon never makes that again.
+                // So once more with a new copy. Only Phonon's own files are in that folder.
+                let log = await AudioSession.log  // it belongs to the main thread
+                log.error("Phonon did not load, trying once more with a new copy: \(String(describing: error))")
+                try? FileManager.default.removeItem(at: PhononModels.defaultDirectory)
+                return try await Self.prepareAndLoad(shipped)
+            }
         }.value
         try await loaded.setVoice(voice)
         phonon = loaded
         isLoaded = true
         return isFirst
+    }
+
+    private nonisolated static func prepareAndLoad(_ shipped: URL) async throws -> (phonon: Phonon, isFirst: Bool) {
+        let folder = try PhononModels.install(bundled: shipped)
+        let isFirst = Phonon.needsCompiling(folder)  // also true when it is prepared again
+        return (try await Phonon.load(models: folder, language: .english), isFirst)
     }
 
     func pieces(of text: String) -> AsyncThrowingStream<[Float], any Error>? {
