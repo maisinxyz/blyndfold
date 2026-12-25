@@ -6,12 +6,19 @@
 @MainActor
 final class FakeMaker: SpeechMaking {
     var isLoaded = true
+    var voice = "Zoey"
     var texts: [String] = []
-    var making: AsyncThrowingStream<[Float], any Error>.Continuation?
+    var dropped: [String] = []  // their making ended before all was made. Known after settle()
+    var making: AsyncThrowingStream<[Float], any Error>.Continuation?  // of the last text
     func pieces(of text: String) -> AsyncThrowingStream<[Float], any Error>? {
         guard isLoaded else { return nil }
         texts.append(text)
-        return AsyncThrowingStream { making = $0 }
+        return AsyncThrowingStream {
+            making = $0
+            $0.onTermination = { [weak self] in
+                if case .cancelled = $0 { Task { @MainActor in self?.dropped.append(text) } }
+            }
+        }
     }
 }
 

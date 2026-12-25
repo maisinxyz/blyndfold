@@ -40,15 +40,21 @@ final class FakeVoice: Speaking {
     var speed = VoiceSpeed.normal
     private var reading: ((Bool) -> Void)?
     private var late: [(Bool) -> Void] = []
+    private var next: (text: String, pause: Double)?
+    var inARow: [String] = []  // the texts that were still prepared when they were read, and the pause before them
     init(log: OutputLog) { self.log = log }
     var isReading: Bool { reading != nil }
 
     func speak(_ text: String, in ear: Ear, whenDone: @escaping (Bool) -> Void) {
-        stop()
+        if isReading { stop() }
+        if let next, next.text == text { inARow.append("\(next.pause) \(text)") }
+        next = nil
         reading = whenDone
         log.lines.append("say \(text)" + (ear == .both ? "" : " (\(ear))"))
     }
+    func prepare(_ text: String, pause: Double) { if isReading { next = (text, pause) } }
     func stop() {
+        next = nil
         if let reading { late.append(reading) }
         reading = nil
     }

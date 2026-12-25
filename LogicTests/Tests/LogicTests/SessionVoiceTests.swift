@@ -224,4 +224,67 @@ struct SessionVoiceTests {
         await speak("A")
         #expect(player.starts.map(\.rate) == [PhononSettings().slow])
     }
+
+    // MARK: The next text
+
+    @Test func thePreparedTextIsMadeWhileTheOneBeforePlays() async {
+        voice.speak("A", in: .both) { _ in }
+        voice.prepare("B", pause: 0.5)
+        await settle()
+        #expect(maker.texts == ["A"])
+        await finishPhonon()
+        #expect(maker.texts == ["A", "B"])
+        await speak("B")
+        await finishPhonon()
+        #expect(maker.texts == ["A", "B"] && maker.dropped == [])
+        #expect(heard.reports == ["B finished"])
+    }
+
+    @Test(arguments: [true, false]) func aStopThrowsThePreparedTextAwayAlsoBetweenTwoTexts(isBetween: Bool) async {
+        voice.speak("A", in: .both) { _ in }
+        voice.prepare("B", pause: 0.5)
+        await settle()
+        maker.making?.yield([1])
+        maker.making?.finish()
+        await settle()
+        if isBetween { player.hear() }
+        await settle()
+        #expect(maker.dropped == [])
+        voice.stop()
+        await settle()
+        #expect(maker.dropped == ["B"])
+        #expect(player.stops == (isBetween ? 0 : 1))
+    }
+
+    @Test(arguments: [true, false]) func nothingStaysPreparedWhenAppleReads(isLoaded: Bool) async {
+        maker.isLoaded = isLoaded
+        voice.speak("A", in: .both) { _ in }
+        voice.prepare("B", pause: 0.5)
+        await settle()
+        maker.making?.finish(throwing: Broken())
+        await settle()
+        #expect(log.lines == ["say A"])
+        voice.prepare("B", pause: 0.5)  // too late, and Apple's voice needs no hint
+        maker.isLoaded = true
+        apple.finish()
+        await settle()
+        await speak("B")
+        #expect(maker.texts == (isLoaded ? ["A", "B"] : ["B"]))
+        await finishPhonon()
+        #expect(player.added.first?.count == PhononSettings().marker)  // no pause
+        #expect(heard.reports == ["B finished"])
+    }
+
+    @Test func aPreparedTextThatFailedIsReadByApple() async {
+        voice.speak("A", in: .both) { _ in }
+        voice.prepare("B", pause: 0.5)
+        await settle()
+        await finishPhonon()
+        maker.making?.finish(throwing: Broken())
+        await speak("B", in: .left)
+        #expect(log.lines == ["say B (left)"])
+        apple.finish()
+        await settle()
+        #expect(heard.reports == ["B finished"])
+    }
 }

@@ -25,6 +25,7 @@ extension SessionEngine {
         case .turnRight, .turnLeft:  // at either end it stays there and reads that option again. Before the first one, both start it
             sounds.play(.gotIt)
             let option = state.litOption.map { $0 + (event.gesture == .turnRight ? 1 : -1) } ?? 0
+            hush()
             readOption(min(max(option, 0), state.answers.count - 1))
         }
     }

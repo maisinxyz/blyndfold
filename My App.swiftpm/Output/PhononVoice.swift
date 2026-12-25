@@ -12,6 +12,10 @@ struct PhononSettings {
                               // Apple's voice reads. A short text is heard only when all of it is made, so all of that must fit in it
     var restAfter = 30.0      // seconds without a text until the player rests, and without a sound for SoundPlayer. Longer than the 8 s of silence in a session
 
+    // The model leaves quiet around the words. More than this is cut off, so the pause between two texts is the one that was asked for.
+    var quietBelow: Float = 0.002 // the height of a sample. A guess, not measured. Lower: soft sounds such as s, f and h are safer. Higher: more is cut
+    var keptQuiet = 0.05          // seconds that always stay next to the speech, for the end of a soft sound
+
     // Short texts are made equally loud. For that all of it must be made first, about 0.1 s for each second of speech.
     var shortText = 30        // letters. Every answer of the starter sets is shorter, also with "Right: " before it
     var level: Float = 0.095  // the usual level of a question, measured: the same for Zoey, Toby and Easton within 0.6 dB
@@ -24,7 +28,10 @@ struct PhononSettings {
 /// Turns text into sound, piece by piece. A protocol, so a fake can stand in during tests.
 @MainActor
 protocol SpeechMaking: AnyObject {
-    /// Nil if there is no voice to say it with. Making starts at once and ends when the reading task is cancelled.
+    /// The name of the voice that new texts are made with.
+    var voice: String { get }
+    /// Nil if there is no voice to say it with. Making starts at once, also when nobody reads the stream yet: it holds the pieces.
+    /// It ends when the reading task is cancelled, or when nobody holds the stream any more.
     func pieces(of text: String) -> AsyncThrowingStream<[Float], any Error>?
 }
 
@@ -51,11 +58,28 @@ final class PhononVoice: Speaking {
         let asked = ContinuousClock.now
         var hasSound = false
         var soundEnds: TimeInterval = 0  // on the clock: when all sound the player got so far will have been heard
-        init(rate: Float) { self.rate = rate }
+        let gap: Gap?                    // nil if it does not follow another text
+        init(rate: Float, gap: Gap?) {
+            self.rate = rate
+            self.gap = gap
+        }
+    }
+    private struct Gap {
+        let pause: Double                 // seconds between the speech of two texts, as asked for
+        var speechEnded: TimeInterval = 0 // on the clock: the last speech of the first one. Known when that was heard
+    }
+    /// The text that probably follows. Its stream is never read here: letting go of it ends its making.
+    private struct Next {
+        let text: String
+        var gap: Gap
+        var made: (pieces: AsyncThrowingStream<[Float], any Error>, voice: String)?  // nil until the text before it is all made
     }
 
-    var speed = VoiceSpeed.normal
+    var speed = VoiceSpeed.normal { didSet { if speed != oldValue { next = nil } } }
     var onFirstSound: (_ seconds: Double) -> Void = { _ in }  // from speak() until it was heard
+    /// The seconds between the speech of two texts in a row, when both were heard.
+    /// shortcut: only for the voice test page, remove with it.
+    var onWait: (_ seconds: Double) -> Void = { _ in }
     /// About the last text: the voice failed, so another one can still read it. Not when it was stopped or iOS took the sound away.
     private(set) var couldNotRead = false
     /// Only together with couldNotRead: other headphones ended it, and the voice itself is fine. So it can read the text again.
@@ -65,6 +89,7 @@ final class PhononVoice: Speaking {
     private let player: any PiecePlaying
     private let now = NowReading<Reading>()
     private let clock: any SessionClock
+    private var next: Next?  // stays only when the text before it was heard to its end
     private var work: Task<Void, Never>?
     private var giveUpTimer: (any SessionTimer)?  // while it reads: the model hangs, or the player never says it was heard
     private var restTimer: (any SessionTimer)?    // after a text: the player can rest
@@ -77,13 +102,18 @@ final class PhononVoice: Speaking {
     }
 
     func speak(_ text: String, in ear: Ear, whenDone: @escaping (_ wasStopped: Bool) -> Void) {
-        stop()
+        if !now.isIdle { stop() }  // between two texts it would throw the next one away
+        var next = self.next?.text == text ? self.next : nil
+        self.next = nil
+        // Let go of here and not in the task: the model makes one text at a time, so the old making must end first.
+        if next?.made?.voice != maker.voice { next?.made = nil }
+        let made = next?.made
         let rate = switch speed {
         case .slow: settings.slow
         case .normal: settings.normal
         case .fast: settings.fast
         }
-        let reading = Reading(rate: rate)
+        let reading = Reading(rate: rate, gap: next?.gap)
         couldNotRead = false
         canReadAgain = false
         restTimer?.cancel()
@@ -92,7 +122,8 @@ final class PhononVoice: Speaking {
             guard now.isReading(reading) else { return }  // stopped before it began
             // Nothing to say it with, or nothing to say: go on as if it was read, or the session would wait for ever.
             let isBlank = !text.contains { !$0.isWhitespace }
-            guard !isBlank, let pieces = maker.pieces(of: text) else {
+            guard !isBlank, let pieces = (made ?? make(text))?.pieces else {
+                self.next = nil  // another voice reads now, or nobody
                 couldNotRead = !isBlank
                 end(wasStopped: false)
                 return
@@ -103,49 +134,79 @@ final class PhononVoice: Speaking {
         }
     }
 
+    func prepare(_ text: String, pause: Double) {
+        if !now.isIdle { next = Next(text: text, gap: Gap(pause: pause)) }
+    }
+
+    private func make(_ text: String) -> (pieces: AsyncThrowingStream<[Float], any Error>, voice: String)? {
+        maker.pieces(of: text).map { ($0, maker.voice) }
+    }
+
     /// Gives the player every piece as it comes, or a short text as one piece. Ends when all is made. The player goes on after that.
     private func play(_ pieces: AsyncThrowingStream<[Float], any Error>, of reading: Reading, isShort: Bool) async {
         var whole: [Float] = []  // of a short text
+        var edges = QuietEdges(settings)
         do {
             for try await piece in pieces {
                 guard now.isReading(reading) else { return }
-                if isShort { whole += piece } else { add(piece, of: reading) }
+                let sound = edges.cut(piece)
+                if isShort { whole += sound } else { add(sound, of: reading, quietBefore: edges.before) }
             }
             guard now.isReading(reading) else { return }  // a cancelled loop ends as if all was made
-            if !whole.isEmpty { add(Loudness.even(whole, settings), of: reading) }
-            guard reading.hasSound else { return cutOff(couldNotRead: true) }  // it made no sound at all
-            queue(quiet, of: reading) { [self] in
-                if now.isReading(reading) { end(wasStopped: false) }
+            let after = edges.after
+            add(isShort ? Loudness.even(whole + after, settings) : after, of: reading, quietBefore: edges.before)
+            guard reading.hasSound else { return cutOff(couldNotRead: true) }  // it made no sound at all, or only quiet
+            if let next { self.next?.made = make(next.text) }  // the model is free now, and this text still plays
+            queue(quiet(settings.marker), of: reading) { [self] in
+                guard now.isReading(reading) else { return }
+                next?.gap.speechEnded = clock.now - seconds(after.count + settings.marker, of: reading)
+                end(wasStopped: false)
             }
         } catch {
             if now.isReading(reading) { cutOff(couldNotRead: true) }
         }
     }
 
-    private func add(_ piece: [Float], of reading: Reading) {
+    private func add(_ piece: [Float], of reading: Reading, quietBefore: Int) {
+        guard !piece.isEmpty else { return }
         if !reading.hasSound {
             reading.hasSound = true
-            queue(quiet, of: reading) { [self] in
+            // The marker is the end of the pause, so it is heard when the text begins.
+            queue(quiet(pause(before: reading, quietBefore) + settings.marker), of: reading) { [self] in
                 guard now.isReading(reading) else { return }
                 onFirstSound((ContinuousClock.now - reading.asked) / .seconds(1))
+                if let gap = reading.gap { onWait(clock.now + seconds(quietBefore, of: reading) - gap.speechEnded) }
             }
         }
         queue(piece, of: reading)
     }
 
-    private var quiet: [Float] { [Float](repeating: 0, count: settings.marker) }
+    /// The samples of quiet that are still missing between the speech of the last text and of this one.
+    private func pause(before reading: Reading, _ quietBefore: Int) -> Int {
+        guard let gap = reading.gap else { return 0 }
+        let missing = gap.pause - (clock.now - gap.speechEnded) - seconds(settings.marker + quietBefore, of: reading)
+        return max(0, Int((missing * settings.sampleRate * Double(reading.rate)).rounded()))
+    }
+
+    /// How long it takes to hear them. Slow and fast stretch the quiet too.
+    private func seconds(_ samples: Int, of reading: Reading) -> Double {
+        Double(samples) / settings.sampleRate / Double(reading.rate)
+    }
+
+    private func quiet(_ samples: Int) -> [Float] { [Float](repeating: 0, count: samples) }
 
     /// All sound goes to the player here, so it is known how long it will play.
     private func queue(_ samples: [Float], of reading: Reading, whenHeard: (@MainActor @Sendable () -> Void)? = nil) {
         player.add(samples, whenHeard: whenHeard)
         // Behind what still plays, or from now if that is over.
-        reading.soundEnds = max(reading.soundEnds, clock.now) + Double(samples.count) / settings.sampleRate / Double(reading.rate)
+        reading.soundEnds = max(reading.soundEnds, clock.now) + seconds(samples.count, of: reading)
         giveUpLater(reading)
     }
 
     func stop() { cutOff(couldNotRead: false) }
 
     private func cutOff(couldNotRead: Bool, canReadAgain: Bool = false) {
+        next = nil
         // Ended first, so what the player says about it later is ignored.
         guard end(wasStopped: true) else { return }
         self.couldNotRead = couldNotRead
@@ -166,7 +227,10 @@ final class PhononVoice: Speaking {
     private func end(wasStopped: Bool) -> Bool {
         guard now.end(wasStopped: wasStopped) else { return false }
         giveUpTimer?.cancel()
-        restTimer = clock.after(settings.restAfter) { [weak self] in self?.player.rest() }
+        restTimer = clock.after(settings.restAfter) { [weak self] in
+            self?.next = nil
+            self?.player.rest()
+        }
         return true
     }
 }

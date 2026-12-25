@@ -10,7 +10,14 @@ protocol Speaking: AnyObject {
     /// It hears true if the voice was cut off or could not start: by stop(), by a new text, or by iOS (a call, Siri,
     /// headphones lost, the app left). It hears false if the text was read, was blank, or the device has no voice.
     func speak(_ text: String, in ear: Ear, whenDone: @escaping (_ wasStopped: Bool) -> Void)
+    /// Only a hint, right after speak(): this text probably follows the one being read, with this many seconds between
+    /// the speech of the two. It is read only when speak() asks for it. stop() and any other text make it forgotten.
+    func prepare(_ text: String, pause: Double)
     func stop()
+}
+
+extension Speaking {
+    func prepare(_ text: String, pause: Double) {}  // a voice that needs no head start keeps its own timing
 }
 
 @MainActor
