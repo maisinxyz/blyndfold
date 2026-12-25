@@ -51,27 +51,30 @@ final class PhononModel: SpeechMaking {
               FileManager.default.fileExists(atPath: shipped.appending(path: "bundle.json").path) else {
             throw PhononError(description: "The voice model is missing from this copy of the app. On the Mac, run work/voice-test/get-model.sh and build again.")
         }
+        let first = voice
         // Away from the main thread: it copies 100 MB, because the phone writes the prepared model beside the copy.
         let (loaded, isFirst) = try await Task.detached {
-            do { return try await Self.prepareAndLoad(shipped) } catch {
+            do { return try await Self.prepareAndLoad(shipped, voice: first) } catch {
                 // If the app was closed while it prepared the model, half of it can be left, and Phonon never makes that again.
                 // So once more with a new copy. Only Phonon's own files are in that folder.
                 let log = await AudioSession.log  // it belongs to the main thread
                 log.error("Phonon did not load, trying once more with a new copy: \(String(describing: error))")
                 try? FileManager.default.removeItem(at: PhononModels.defaultDirectory)
-                return try await Self.prepareAndLoad(shipped)
+                return try await Self.prepareAndLoad(shipped, voice: first)
             }
         }.value
-        try await loaded.setVoice(voice)
+        if voice != first { try await loaded.setVoice(voice) }  // another one was chosen while it loaded
         phonon = loaded
         isLoaded = true
         return isFirst
     }
 
-    private nonisolated static func prepareAndLoad(_ shipped: URL) async throws -> (phonon: Phonon, isFirst: Bool) {
+    private nonisolated static func prepareAndLoad(_ shipped: URL, voice: String) async throws -> (phonon: Phonon, isFirst: Bool) {
         let folder = try PhononModels.install(bundled: shipped)
         let isFirst = Phonon.needsCompiling(folder)  // also true when it is prepared again
-        return (try await Phonon.load(models: folder, language: .english), isFirst)
+        let phonon = try await Phonon.load(models: folder, language: .english)
+        try await phonon.setVoice(voice)  // here, because a damaged copy can load and only fail at this
+        return (phonon, isFirst)
     }
 
     func pieces(of text: String) -> AsyncThrowingStream<[Float], any Error>? {
