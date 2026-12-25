@@ -42,8 +42,10 @@ final class FakeVoice: Speaking {
     private var late: [(Bool) -> Void] = []
     init(log: OutputLog) { self.log = log }
     var isReading: Bool { reading != nil }
+    var onSpeak: () -> Void = {}  // for a bench that also listens
 
     func speak(_ text: String, in ear: Ear, whenDone: @escaping (Bool) -> Void) {
+        onSpeak()
         stop()
         reading = whenDone
         log.lines.append("say \(text)" + (ear == .both ? "" : " (\(ear))"))
@@ -163,14 +165,17 @@ final class FakeKeeper: SessionKeeping {
 final class Bench {
     let log = OutputLog(), clock = FakeClock(), vibration = FakeVibration(), keeper = FakeKeeper()
     let voice: FakeVoice, sounds: FakeSounds, engine: SessionEngine
+    let listener: FakeListener, matcher = FakeMatcher()  // only the engine of a bench with `access` knows them
     var state: SessionState { engine.state }
     var last: RoundSnapshot { keeper.rounds[keeper.rounds.count - 1] }
 
-    init(picker: any CardPicking = FakePicker()) {
+    /// `access` nil: an engine that was made without a microphone.
+    init(picker: any CardPicking = FakePicker(), access: ListeningAccess? = nil) {
         voice = FakeVoice(log: log)
         sounds = FakeSounds(log: log)
+        listener = FakeListener(log: log, voice: voice, access: access ?? .no)
         engine = SessionEngine(voice: voice, sounds: sounds, vibration: vibration, clock: clock,
-                               picker: picker, keeper: keeper)
+                               picker: picker, keeper: keeper, speech: access == nil ? nil : (listener, matcher))
         engine.hasHeadphones = true
     }
 

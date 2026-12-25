@@ -105,7 +105,9 @@ private final class RandomUser {
     private func newCard() -> Card {
         let kind = one(of: [CardKind.multipleChoice, .multipleChoice, .trueFalse, .trueFalse, .trueFalse, .thisOrThat, .thisOrThat, .flashcard])
         let wrong = kind == .multipleChoice ? ["x", "y", "z"] : kind == .thisOrThat ? ["x"] : []
-        return Card(id: UUID(), kind: kind, prompt: "Q", answer: kind == .trueFalse ? "\(chance(50))" : "a\(number(0...9999))", wrong: wrong)
+        // A flashcard without a meaning is never asked. Flashcards that can be asked do not play here yet.
+        let answer = kind == .trueFalse ? "\(chance(50))" : "a\(number(0...9999))"
+        return Card(id: UUID(), kind: kind, prompt: "Q", answer: kind == .flashcard ? "" : answer, wrong: wrong)
     }
 
     // MARK: Checks
@@ -149,6 +151,7 @@ private final class RandomUser {
                  && state.score?.missed == round.missed, "score \(String(describing: state.score))")
             (last, now) = (round, nil)
             wantAgain()
+        case .listening: must(false, "listens without a flashcard")
         case .paused, .permissionBox: break
         }
     }
@@ -160,7 +163,7 @@ private final class RandomUser {
         case .question, .option, .feedback: must(waits == 1, "\(waits) things go on")
         case .window, .confirming: must(waits == 1 || (waits == 0 && !engine.inputIsLive), "\(waits) things go on")  // then Skip and taps
         case .askingScope, .finished: must(waits <= 1, "\(waits) things go on")  // their buttons
-        case .idle, .paused, .permissionBox: must(waits == 0, "something goes on")
+        case .idle, .listening, .paused, .permissionBox: must(waits == 0, "something goes on")
         }
     }
 
@@ -288,7 +291,7 @@ private final class RandomUser {
             case .feedback: time(3)
             case .paused: step("resume") { engine.resume() }
             case .permissionBox: step("box closed") { engine.permissionBox(isOpen: false) }
-            case .finished: break
+            case .listening, .finished: break
             }
             checkSaved()
         }
@@ -330,6 +333,7 @@ private final class RandomUser {
         case .feedback: time(1.1)
         case .paused: step("resume") { engine.resume() }
         case .permissionBox: step("box closed") { engine.permissionBox(isOpen: false) }
+        case .listening: break
         case .finished:
             switch number(0...5) {
             case 0...1: again(onlyMissed: true)

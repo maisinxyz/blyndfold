@@ -295,11 +295,12 @@ struct SessionEngineRoundTests {
         }
     }
 
-    /// Its cards are gone, cannot be asked, or are flashcards, and nothing was answered: no round, and no streak day for it.
+    /// Its cards are gone, cannot be asked, or are flashcards with an empty side, and nothing was answered: no round, and no streak day for it.
     @Test func aPlaceWithNothingToAskAndNoAnswersDoesNotStart() {
         let cards = Bench.cards(.thisOrThat, .flashcard)
         var broken = cards
         broken[0].wrong = []
+        broken[1].answer = " "
         let answered = place(cards, position: 1, answers: [answer(cards[0], .right)])
         for (request, picker) in [
             (Bench.request(broken, place: place(cards, position: 0, answers: [])), FakePicker() as any CardPicking),
@@ -365,10 +366,12 @@ struct SessionEngineRoundTests {
         #expect(second.state.bar.count == 12 && second.keeper.events.last == "finished")
     }
 
-    // MARK: Flashcards wait for module 6
+    // MARK: Flashcards with an empty side
 
-    @Test func flashcardsAreLeftOut() {
-        let cards = Bench.cards(.flashcard, .trueFalse, .flashcard, .trueFalse)
+    @Test func flashcardsWithAnEmptySideAreLeftOut() {
+        var cards = Bench.cards(.flashcard, .trueFalse, .flashcard, .trueFalse)
+        cards[0].answer = ""
+        cards[2].prompt = " "
         let bench = Bench()
         bench.engine.start(Bench.request(cards, missed: [cards[0].id]))
         #expect(bench.log.lines == ["say Q2"] && bench.state.total == 2)
