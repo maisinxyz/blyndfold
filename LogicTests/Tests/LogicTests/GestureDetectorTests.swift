@@ -76,18 +76,19 @@ struct GestureDetectorTests {
         #expect(held.gestures == expected)
     }
 
-    @Test func trueFalseOneSideCountsOnlyWhenHeldLeft() {
+    @Test func trueFalseOneSideNeverCounts() {
         for yaw in [0.6, -0.6] {
             var short = Finger(Self.trueFalse)
             short.move(yaw: yaw); short.letGo(); short.wait(1)
             #expect(short.gestures == [])
+            for comesBack in [false, true] {
+                var held = Finger(Self.trueFalse)
+                held.move(yaw: yaw); held.hold(2)
+                if comesBack { held.move() }
+                held.letGo(); held.wait(1)
+                #expect(held.gestures == [])
+            }
         }
-        var left = Finger(Self.trueFalse)
-        left.move(yaw: -0.6); left.hold(2); left.letGo()
-        #expect(left.gestures == [.turnLeft])
-        var right = Finger(Self.trueFalse)
-        right.move(yaw: 0.6); right.hold(2); right.letGo()
-        #expect(right.gestures == [])
     }
 
     // MARK: Shake
@@ -343,7 +344,7 @@ struct GestureDetectorTests {
         #expect(finger.gestures == [.turnRight])
     }
 
-    // Previous is a hold that brings another question while the finger is still down.
+    // Such as a tap on an answer with another finger while this one still holds the head.
     @Test func whenAHoldChangesTheQuestionThatFingerIsDeadToo() {
         var finger = Finger(Self.multipleChoice)
         finger.move(yaw: -0.6); finger.hold(1); finger.detector.question = UUID()

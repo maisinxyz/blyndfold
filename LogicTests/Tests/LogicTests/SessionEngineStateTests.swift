@@ -70,9 +70,9 @@ struct SessionEngineStateTests {
 
     @Test(arguments: [
         (CardKind.trueFalse, Gesture.nod, "right(inARow: 2) > feedback"), (.trueFalse, .shake, "wrong > feedback"),
-        (.trueFalse, .headDown, "gotIt, say Q2 > question"), (.trueFalse, .turnLeft, "gotIt, say Q1 > question"),
+        (.trueFalse, .headDown, "gotIt, say Q2 > question"),
         (.thisOrThat, .leanLeft, "wrong > feedback"), (.thisOrThat, .leanRight, "right(inARow: 2) > feedback"),
-        (.multipleChoice, .turnRight, "gotIt, say A > option"), (.multipleChoice, .turnLeft, "gotIt, say Q1 > question"),
+        (.multipleChoice, .turnRight, "gotIt, say A > option"), (.multipleChoice, .turnLeft, "gotIt, say A > option"),
     ]) func questionTouchCountsAndTheVoiceStops(kind: CardKind, gesture: Gesture, expected: String) {
         let bench = standing(kind, .question)
         #expect(bench.after { bench.finger(gesture) } == expected)
@@ -108,10 +108,10 @@ struct SessionEngineStateTests {
             let choice = standing(.multipleChoice, phase).state
             #expect(choice.head == [.nod, .turnRight, .turnLeft, .headDown] && choice.finger == choice.head)
             #expect(choice.kind == .multipleChoice)
-            #expect(standing(.thisOrThat, phase).state.head == [.leanLeft, .leanRight, .turnLeft, .headDown])
+            #expect(standing(.thisOrThat, phase).state.head == [.leanLeft, .leanRight, .headDown])
         }
         let statement = standing(.trueFalse, .question).state
-        #expect(statement.head == [] && statement.finger == [.nod, .shake, .turnLeft, .headDown])
+        #expect(statement.head == [] && statement.finger == [.nod, .shake, .headDown])
     }
 
     // MARK: confirming

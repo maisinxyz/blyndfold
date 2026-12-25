@@ -9,7 +9,7 @@ extension SessionKeeper {
         var progress = store.progress
         if round.kind == .picked {
             // No place can bring a picked round back, so it counts at every save, as if it ended here.
-            // Always from the cards as they were at its start, so nothing counts twice and a correction needs no undo.
+            // Always from the cards as they were at its start, so nothing counts twice.
             progress.cards = sitting.cardsBefore
             progress.count(round.answers)
         } else {

@@ -37,8 +37,6 @@ extension SessionEngine {
         state.total = state.bar.count
     }
 
-    var ear: Ear { state.isPractice && hasHeadphones ? settings.practiceEar : .both }
-
     func readQuestion() {
         guard let card = state.card else { return }
         hush()
@@ -46,7 +44,7 @@ extension SessionEngine {
         state.toConfirm = nil
         state.flashcard?.isFlipped = false  // the side it reads shows
         state.flashcard?.heard = []
-        say(state.shownSide ?? card.prompt, in: ear) { [weak self] in
+        say(state.shownSide ?? card.prompt, in: .both) { [weak self] in
             guard let self else { return }
             switch card.kind {
             case .multipleChoice: self.readOption(self.state.litOption ?? 0)
@@ -62,7 +60,7 @@ extension SessionEngine {
         state.phase = .option
         state.litOption = option
         countsSince = countsSince ?? clock.now
-        say(state.answers[option], in: ear) { [weak self] in self?.openWindow() }
+        say(state.answers[option], in: .both) { [weak self] in self?.openWindow() }
     }
 
     private func readSides() {

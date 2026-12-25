@@ -17,7 +17,7 @@ Vince did not report the points one by one, so the boxes stay open. VoiceOver is
 The words above the head say what the app read. Drag the way you naturally would, also a bit slanted.
 
 - [ ] **Multiple choice:** down and let go = Yes. Quick down and up = Yes. Down and hold = Repeat. Right = Next. Left = Previous.
-- [ ] **True or false:** down = Yes. Left and right in one drag = No. One side and let go = nothing. Left and hold = Previous. Down and hold = Repeat.
+- [ ] **True or false:** down = Yes. Left and right in one drag = No. One side = nothing, also when you hold it. Down and hold = Repeat.
 - [ ] **This or that:** left = Lean left. Right = Lean right. Down and let go = nothing. Down and hold = Repeat.
 - [ ] Letting go never gives a second answer, and the wobble never answers.
 - [ ] Nods with a slanted or curved thumb: do they ever say Next or nothing?
@@ -41,6 +41,9 @@ First delete the old app from the iPhone, then press Run. The app keeps its own 
 
 - [ ] Start Biology and do all 15 cards by dragging the head only. It reads, waits, and goes on by itself.
 - [ ] Close the app in the middle and open it again: the set says "Continue" with the right question.
+- [ ] **No way back:** at the first answer of a multiple choice question drag left, at the last one drag right. It stays there and reads that answer again. No drag ever brings an older question back.
+- [ ] **True or false:** drag left and hold. No label shows and nothing is answered.
+- [ ] **With AirPods:** miss a question. When it comes back a few questions later, you hear it in both ears. The two answers of This or that still each have their own ear.
 - [ ] **Skip in the finale:** get five right in a row and press Skip at once. Sound and vibration both stop right there, and the next question starts on a calm phone.
 - [ ] Five right without Skip: the finale plays to its end before the next question.
 - [ ] Answer the last card and press Back at once: the card says "Your answers are saved."

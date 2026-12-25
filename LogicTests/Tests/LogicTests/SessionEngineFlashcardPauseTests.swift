@@ -97,7 +97,7 @@ struct SessionEngineFlashcardPauseTests {
     @Test func lateReportsDoNothing() {
         let steps: [(String, (Bench) -> Void, SessionPhase)] = [
             ("pause", { $0.engine.pause(.button) }, .paused), ("skip", { $0.engine.skip() }, .question),
-            ("exit", { $0.engine.exit() }, .idle), ("previous", { $0.head(.turnLeft) }, .question),
+            ("exit", { $0.engine.exit() }, .idle),
             ("repeat", { $0.head(.headDown) }, .question), ("tap", { $0.engine.tapCard() }, .feedback),
             ("not quite", { $0.answer("nonsense") }, .feedback), ("silence", { $0.clock.advance(8) }, .question),
             ("box", { $0.engine.permissionBox(isOpen: true) }, .permissionBox),

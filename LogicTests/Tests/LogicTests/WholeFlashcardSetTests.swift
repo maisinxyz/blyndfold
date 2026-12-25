@@ -146,12 +146,6 @@ struct WholeFlashcardSetTests {
             if way.result == .skipped { engine.skip() } else { engine.answerMyself(knewIt: way == .right) }
         }
 
-        /// The user turns left.
-        func previous() {
-            engine.movement(GestureEvent(gesture: .turnLeft, confidence: 1, start: clock.now, end: clock.now, fromTouch: true,
-                                         question: state.question))
-            saved = active
-        }
         /// Plays to the end. Practice is always right.
         func finish(_ plan: (UUID) -> Way = { _ in .right }) throws {
             for _ in 0..<200 where state.phase != .finished { try play(state.isPractice ? .right : plan(try #require(state.card).id)) }
@@ -193,8 +187,7 @@ struct WholeFlashcardSetTests {
             Cards.secondLaw,
         ]
         let ids = cards.map(\.id)
-        // Card 3 is corrected to right with Previous question.
-        let plan: [Way] = [.right, .right, .notQuite, .notQuite, .notQuite, .right, .tapped, .skipped, .right, .right, .notQuite, .right, .right, .notQuite]
+        let plan: [Way] = [.right, .right, .right, .notQuite, .notQuite, .right, .tapped, .skipped, .right, .right, .notQuite, .right, .right, .notQuite]
         let wrong = Set([3, 4, 10, 13].map { ids[$0] }), skipped = Set([6, 7].map { ids[$0] })
         var sides: [UUID: Set<Bool>] = [:]
 
@@ -227,12 +220,6 @@ struct WholeFlashcardSetTests {
             do {
                 let app = try #require(app)
                 try app.start(app.keeper.newRound(of: set.id))
-                try play(app, until: 4)
-                #expect(app.state.bar.prefix(4) == [.right, .right, .wrong, nil])
-                app.previous()
-                #expect(app.state.card?.id == ids[2] && app.state.number == 3)
-                try app.play(.right)
-                #expect(app.state.card?.id == ids[3] && app.state.bar.prefix(4) == [.right, .right, .right, nil])
                 try play(app, until: 9)
                 firstSeconds = app.saved
                 termFirst = app.state.flashcard?.termFirst
@@ -256,7 +243,7 @@ struct WholeFlashcardSetTests {
             #expect(again.state.bar.prefix(9) == [.right, .right, .right, .wrong, .wrong, .right, .skipped, .skipped, nil])
             try play(again, until: 99)
 
-            // Card 3 is right after all, so it is no practice. Card 14 is the last one, so nothing can come back.
+            // Card 14 is the last one, so nothing can come back.
             #expect(asked == ids)
             #expect(Set(practiced.keys).isSubset(of: [3, 4, 6, 7, 10].map { ids[$0] }), "seed \(seed)")
             #expect([3, 4, 6, 7].map { practiced[ids[$0]] } == [2, 1, 1, 1], "seed \(seed)")
@@ -273,7 +260,7 @@ struct WholeFlashcardSetTests {
             #expect(saved.sessions.map(\.finished) == [false, true] && saved.sessions.allSatisfy { $0.kind == .wholeSet && $0.set == set.id })
             #expect(isClose(saved.sessions[0].activeSeconds, firstSeconds) && isClose(saved.sessions[1].activeSeconds, again.saved), "seed \(seed)")
             let answers = saved.sessions.flatMap(\.answers)
-            #expect(answers.map(\.card) == ids && answers.map(\.corrected) == ids.map { $0 == ids[2] })
+            #expect(answers.map(\.card) == ids)
             // 4 s from Answer now to the last word, the tap or the skip. The others were tapped before a movement could count.
             for (card, answer) in zip(cards, answers) { #expect(isClose(answer.seconds, card.kind == .flashcard ? 4 : 0), "seed \(seed)") }
             // Under 5 minutes, so only the day the round ended counts.
@@ -334,39 +321,6 @@ struct WholeFlashcardSetTests {
         #expect(Self.missed(app.store) == [ids[4]])
         #expect([1, 4, 8, 0].map { Self.difficulty(app.store, ids[$0]) } == [60, 85, 45, 35])
         #expect(app.store.sessions.map(\.answers.count) == [13, 3] && app.store.sessions.map(\.finished) == [true, true])
-    }
-
-    /// Answered yesterday, corrected after Continue: the record of that sitting changes, and no card counts twice.
-    @Test func previousQuestionCorrectsAFlashcardAfterContinue() throws {
-        let set = Self.set([Cards.osmosis, Cards.water, Cards.inert, Cards.dna]), ids = set.cards.map(\.id)
-        do {
-            let app = try App(folder, [set], clock)
-            try app.start(app.keeper.newRound(of: set.id))
-            try app.play(.right)
-            try app.play(.tapped)
-            #expect(Self.missed(app.store) == [ids[1]])
-            app.engine.exit()
-        }
-        do {
-            let app = try App(folder, [], clock)
-            try app.start(app.keeper.continueRound(of: set.id))
-            app.voice.finish()
-            clock.advance(1)
-            #expect(app.state.phase == .listening)
-            app.previous()  // the microphone was open
-            #expect(app.state.card?.id == ids[1] && !app.listener.isOpen)
-            try app.play(.right)
-            #expect(app.state.card?.id == ids[2])
-            // Closed here: this sitting has only the correction.
-        }
-        let app = try App(folder, [], clock)
-        #expect(app.store.sessions.map { $0.answers.map(\.result) } == [[.right, .right], []])
-        #expect(app.store.sessions[0].answers.map(\.corrected) == [false, true])
-        #expect(isClose(app.store.sessions[1].activeSeconds, 1 + 8.5))  // 1 s of card 3, then until card 2 was matched
-        #expect(Self.missed(app.store).isEmpty)
-        try app.start(app.keeper.continueRound(of: set.id))
-        try app.finish()
-        #expect(app.state.score?.right == 4 && ids.allSatisfy { Self.difficulty(app.store, $0) == 35 })
     }
 
     // MARK: The set changes between leaving and Continue
@@ -543,16 +497,16 @@ struct WholeFlashcardSetTests {
 
     // MARK: Practice never changes the score
 
-    /// Random answers, corrections and closings, compared with a simple model: only first tries and corrected ones count.
+    /// Random answers and closings, compared with a simple model: only first tries count.
     @Test func practiceNeverChangesTheScore() throws {
-        var practices = 0, corrections = 0, closings = 0
+        var practices = 0, closings = 0
         for seed in UInt64(1)...80 {
             var random = RepeatingRandom(state: seed &* 7919)
             let folder = try TestFolder(), set = Self.set(Array(Cards.all.shuffled(using: &random).prefix(Int.random(in: 4...13, using: &random))))
             let ids = set.cards.map(\.id)
             var app = try App(folder, [set], clock, random: seed)
             var tries: [UUID: Logic.Result] = [:]
-            var played: [(card: UUID, isPractice: Bool, result: Logic.Result)] = []  // a corrected answer takes the place of the old one
+            var played: [(card: UUID, isPractice: Bool, result: Logic.Result)] = []
             try app.start(app.keeper.newRound(of: set.id))
             for _ in 0..<200 where app.state.phase != .finished {
                 let way = try #require(Way.allCases.randomElement(using: &random))
@@ -568,15 +522,6 @@ struct WholeFlashcardSetTests {
                 }
                 guard app.state.phase != .finished else { break }
 
-                if Int.random(in: 0...4, using: &random) == 0 {
-                    let next = app.state.card?.id, new = try #require(Way.allCases.randomElement(using: &random))
-                    app.previous()
-                    #expect(app.state.card?.id == card && app.state.isPractice == isPractice, "seed \(seed)")
-                    try app.play(new)
-                    #expect(app.state.card?.id == next, "back to the card the user came from, seed \(seed)")
-                    played[played.count - 1].result = new.result
-                    if !isPractice { tries[card] = new.result; corrections += 1 }
-                }
                 if Int.random(in: 0...5, using: &random) == 0 {
                     if Bool.random(using: &random) { app.engine.exit() }
                     app = try App(folder, [], clock, random: seed + UInt64(played.count))
@@ -608,6 +553,6 @@ struct WholeFlashcardSetTests {
                 }
             }
         }
-        #expect(practices > 150 && corrections > 50 && closings > 50, "\(practices) \(corrections) \(closings)")
+        #expect(practices > 150 && closings > 50, "\(practices) \(closings)")
     }
 }

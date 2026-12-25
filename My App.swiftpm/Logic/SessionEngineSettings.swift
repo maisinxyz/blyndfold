@@ -9,5 +9,4 @@ struct SessionSettings {
     var quietTime = 1.5           // flashcard: seconds of quiet that end listening, once something was said
     var listeningTime = 15.0      // flashcard: listening never takes longer
     var flashcardLook = 3.0       // flashcard: seconds until the next card after Not quite or a tap
-    var practiceEar = Ear.right   // practice comes from one side
 }

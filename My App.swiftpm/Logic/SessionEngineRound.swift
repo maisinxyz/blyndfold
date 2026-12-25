@@ -10,7 +10,7 @@ struct SessionRound {
     private(set) var position: Int
     private(set) var answers: [AnswerRecord]
     var time: ActiveTime
-    private var results: [Int: Result] = [:]  // of this sitting, by index in queue, also practice
+    private(set) var rightInARow = 0  // of this sitting, up to the last answer. Practice counts too
 
     /// Not a card without a wrong answer to choose, and not a flashcard with an empty side.
     static func canBeAsked(_ card: Card) -> Bool {
@@ -53,45 +53,16 @@ struct SessionRound {
     // MARK: Answering
 
     /// Goes to the next turn. Gives the record to save. nil if the first try stays as it is: after practice, and for a card
-    /// that was answered before the user flipped back on Study. Only Previous question replaces an answer.
+    /// that was answered before the user flipped back on Study.
     mutating func answer(_ result: Result, seconds: Double, mode: AnswerMode, picker: inout any CardPicking) -> AnswerRecord? {
         let turn = turn
-        results[position] = result
+        rightInARow = result == .right ? rightInARow + 1 : 0
         queue = picker.afterAnswer(result, at: position, in: queue, difficulty: difficulty)
-        endCorrection()  // only now, because the picker reads the mark
         position += 1
-        let old = firstTry(of: turn)
-        guard !turn.isPractice, old == nil || turn.isCorrecting else { return nil }
-        let record = AnswerRecord(card: turn.card, result: result, seconds: seconds, peeled: false, corrected: old != nil, mode: mode)
-        if let old { answers[old] = record } else { answers.append(record) }
+        guard !turn.isPractice, !answers.contains(where: { $0.card == turn.card }) else { return nil }
+        let record = AnswerRecord(card: turn.card, result: result, seconds: seconds, peeled: false, mode: mode)
+        answers.append(record)
         return record
-    }
-
-    /// Right answers in a row up to the last one given. Practice counts too. A correction changes it by itself.
-    var rightInARow: Int {
-        var first = position
-        while results[first - 1] == .right { first -= 1 }
-        return position - first
-    }
-
-    // MARK: Previous question
-
-    /// Once for each question, and only to one that was answered in this round. Not further back while correcting.
-    var canGoBack: Bool {
-        guard position > 0, !turn.usedPrevious, !turn.isCorrecting else { return false }
-        let before = queue[position - 1]
-        return before.isPractice || firstTry(of: before) != nil
-    }
-    private func firstTry(of turn: QueuedCard) -> Int? { answers.firstIndex { $0.card == turn.card } }
-    /// Any answer ends a correction, also one to another card: then the user left the correction and flipped to that card. [P]
-    private mutating func endCorrection() {
-        for index in queue.indices { queue[index].isCorrecting = false }
-    }
-    mutating func goBack() {
-        endCorrection()  // one that was left open, when the user flipped away from it
-        queue[position].usedPrevious = true
-        position -= 1
-        queue[position].isCorrecting = true
     }
 
     func snapshot(at now: TimeInterval) -> RoundSnapshot {

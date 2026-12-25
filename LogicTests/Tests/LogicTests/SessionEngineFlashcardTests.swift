@@ -7,7 +7,7 @@ import Testing
 @MainActor
 struct SessionEngineFlashcardTests {
     private static let all: [Gesture] = [.nod, .shake, .leanLeft, .leanRight, .turnRight, .turnLeft, .headDown]
-    private static let empty: [Gesture] = [.nod, .shake, .leanLeft, .leanRight, .turnRight]
+    private static let empty: [Gesture] = [.nod, .shake, .leanLeft, .leanRight, .turnRight, .turnLeft]
 
     /// Nothing is heard and nothing changes. The microphone stays as it is too, or the log would say so.
     private func expectIgnored(_ bench: Bench, _ what: String, _ step: () -> Void) {
@@ -68,9 +68,11 @@ struct SessionEngineFlashcardTests {
 
     // MARK: Movements
 
-    @Test func headMovementWhileListening() {
-        let bench = Bench.flashcard(at: .listening)
-        #expect(bench.state.head == [.turnLeft, .headDown] && bench.state.finger == bench.state.head)
+    /// Only head down counts. All others, also a turn left, leave the microphone open.
+    @Test(arguments: [Bench.Spot.listening, .speaking])
+    func headMovementWhileListening(spot: Bench.Spot) {
+        let bench = Bench.flashcard(at: spot)
+        #expect(bench.listener.isOpen && bench.state.head == [.headDown] && bench.state.finger == bench.state.head)
         for gesture in Self.empty {
             expectIgnored(bench, "\(gesture)") { bench.head(gesture) }
             expectIgnored(bench, "unclear \(gesture)") { bench.head(gesture, confidence: 0.1) }  // never a check
@@ -80,10 +82,8 @@ struct SessionEngineFlashcardTests {
 
     /// The microphone is closed before the first sound.
     @Test(arguments: [Bench.Spot.listening, .speaking], [1, 0.1])
-    func turnLeftAndHeadDownWhileListening(spot: Bench.Spot, confidence: Double) {
+    func headDownWhileListening(spot: Bench.Spot, confidence: Double) {
         var bench = Bench.flashcard(at: spot)
-        #expect(bench.after { bench.head(.turnLeft, confidence: confidence) } == "micOff, gotIt, say Q1 > question")
-        bench = Bench.flashcard(at: spot)
         #expect(bench.after { bench.head(.headDown, confidence: confidence) } == "micOff, gotIt, say Q2 > question")
         #expect(bench.state.flashcard?.heard == [])
         #expect(bench.after { bench.readFlashcard() } == "answerNow, micOn > listening")
@@ -95,40 +95,22 @@ struct SessionEngineFlashcardTests {
     @Test(arguments: [Bench.Spot.reading, .beforeAnswerNow])
     func whileItIsReadOnlyTouchCounts(spot: Bench.Spot) {
         var bench = Bench.flashcard(at: spot)
-        #expect(bench.state.head == [] && bench.state.finger == [.turnLeft, .headDown])
+        #expect(bench.state.head == [] && bench.state.finger == [.headDown])
         for gesture in Self.all { expectIgnored(bench, "\(gesture)") { bench.head(gesture) } }
         for gesture in Self.empty { expectIgnored(bench, "\(gesture)") { bench.finger(gesture) } }
         #expect(bench.after { bench.finger(.headDown) } == "gotIt, say Q2 > question")
-        #expect(bench.after { bench.finger(.turnLeft) } == "gotIt, say Q1 > question")
         bench = Bench.flashcard(at: spot)
         #expect(bench.after { bench.engine.stemPress(3) } == "gotIt, say Q2 > question")
     }
 
     @Test func movementsInTheWindowWithoutAMicrophone() {
-        var bench = noMicrophone()
-        #expect(bench.state.head == [.turnLeft, .headDown] && bench.state.finger == bench.state.head)
+        let bench = noMicrophone()
+        #expect(bench.state.head == [.headDown] && bench.state.finger == bench.state.head)
         for gesture in Self.empty {
             expectIgnored(bench, "\(gesture)") { bench.head(gesture) }
             expectIgnored(bench, "unclear \(gesture)") { bench.head(gesture, confidence: 0.1) }
         }
         #expect(bench.after { bench.head(.headDown) } == "gotIt, say Q2 > question")
-        bench = noMicrophone()
-        #expect(bench.after { bench.head(.turnLeft) } == "gotIt, say Q1 > question")
-    }
-
-    @Test func turnLeftWithNoWayBack() {
-        let first = Bench(access: .ready)
-        first.start(.flashcard, .trueFalse)
-        first.readFlashcard()
-        expectIgnored(first, "first card") { first.head(.turnLeft) }
-
-        let used = Bench.flashcard(at: .listening)
-        used.head(.turnLeft)
-        used.engine.tapAnswer(0)
-        used.clock.advance(1.1)
-        used.readFlashcard()
-        expectIgnored(used, "used already") { used.head(.turnLeft) }
-        #expect(used.listener.isOpen)
     }
 
     // MARK: Speech ends
@@ -538,32 +520,17 @@ struct SessionEngineFlashcardTests {
         #expect(bench.after { bench.clock.advance(1.1) } == "say meaning > feedback")
     }
 
-    @Test func previousQuestionOntoAFlashcard() {
-        let bench = Bench.flashcard(at: .notQuite)
-        bench.clock.advance(3)
-        #expect(bench.after { bench.finger(.turnLeft) } == "gotIt, say Q2 > question")
-        #expect(bench.state.flashcard == FlashcardState(termFirst: true, canListen: true))
-        bench.readFlashcard()
-        expectIgnored(bench, "not while correcting") { bench.head(.turnLeft) }
-        bench.answer("meaning")
-        #expect(bench.keeper.events == ["started", "right", "wrong", "moved", "right corrected"])
-        #expect(bench.last.answers.map(\.result) == [.right, .right])
-        bench.clock.advance(1.1)
-        bench.voice.finish()
-        #expect(bench.after { bench.clock.advance(1.1) } == "say Q3 > question")
-    }
-
     @Test func practiceOfAFlashcard() {
         let bench = Bench(picker: FakePicker(practiceAfter: 1), access: .ready)
         bench.start(.flashcard, .trueFalse, .trueFalse)
         bench.engine.tapCard()
         bench.clock.advance(3)
         bench.engine.tapAnswer(0)
-        #expect(bench.after { bench.clock.advance(1.1) } == "say Q1 (right) > question")
+        #expect(bench.after { bench.clock.advance(1.1) } == "say Q1 > question")
         #expect(bench.state.isPractice)
         bench.readFlashcard()
         bench.answer("meaning")
-        #expect(bench.after { bench.clock.advance(1.1) } == "say meaning (right) > feedback")
+        #expect(bench.after { bench.clock.advance(1.1) } == "say meaning > feedback")
         #expect(bench.keeper.events == ["started", "skipped", "right", "moved"] && bench.state.bar == [.skipped, .right, nil])
         #expect(bench.last.answers.map(\.result) == [.skipped, .right])
     }

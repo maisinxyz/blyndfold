@@ -7,19 +7,22 @@ import PhononTTS
 final class PiecePlayer: PiecePlaying {
     // Stereo, so an ear is chosen by leaving the other channel empty.
     private static let format = AVAudioFormat(standardFormatWithSampleRate: Phonon.sampleRate, channels: 2)!  // never nil: a plain stereo format
-    var onLost: () -> Void = {}
+    var onLost: (_ isCutOff: Bool) -> Void = { _ in }
     private var ear = Ear.both
+    private var hadHeadphones = false  // when the text began
     // Nil until the first text, and after iOS took the sound away. The next text makes a new one.
     private var playing: (engine: AVAudioEngine, node: AVAudioPlayerNode, stretch: AVAudioUnitTimePitch)?
     private var watching: Set<AnyCancellable> = []
 
     init() {
-        AudioSession.losses.sink { [weak self] in self?.lose() }.store(in: &watching)
+        AudioSession.losses.sink { [weak self] in self?.lose(isCutOff: true) }.store(in: &watching)
         // Other headphones can want another kind of sound. The engine has stopped itself by now.
         NotificationCenter.default.publisher(for: .AVAudioEngineConfigurationChange)
             .receive(on: DispatchQueue.main)  // letting go of an engine inside its own message can hang the app
             .sink { [weak self] message in
-                if let engine = message.object as? AVAudioEngine, engine === self?.playing?.engine { self?.lose() }
+                guard let self, let engine = message.object as? AVAudioEngine, engine === playing?.engine else { return }
+                // This can come before the news that the headphones are gone, and the voice never jumps to the speaker.
+                lose(isCutOff: hadHeadphones && !AudioSession.hasHeadphones)
             }
             .store(in: &watching)
     }
@@ -27,7 +30,8 @@ final class PiecePlayer: PiecePlaying {
     func start(in ear: Ear, rate: Float) -> Bool {
         if playing?.engine.isRunning != true { startEngine() }
         guard let playing else { return false }
-        self.ear = AudioSession.hasHeadphones ? ear : .both  // without headphones there are no ears
+        hadHeadphones = AudioSession.hasHeadphones
+        self.ear = hadHeadphones ? ear : .both  // without headphones there are no ears
         playing.stretch.rate = rate
         playing.stretch.bypass = rate == 1  // the voice as it was made
         playing.node.play()
@@ -64,6 +68,7 @@ final class PiecePlayer: PiecePlaying {
         dropEngine()
         guard AudioSession.activate() else { return }
         let engine = AVAudioEngine(), node = AVAudioPlayerNode(), stretch = AVAudioUnitTimePitch()
+        stretch.overlap = PhononSettings().overlap
         engine.attach(node)
         engine.attach(stretch)
         engine.connect(node, to: stretch, format: Self.format)
@@ -76,8 +81,8 @@ final class PiecePlayer: PiecePlaying {
         }
     }
 
-    private func lose() {
-        onLost()
+    private func lose(isCutOff: Bool) {
+        onLost(isCutOff)
         dropEngine()
     }
 

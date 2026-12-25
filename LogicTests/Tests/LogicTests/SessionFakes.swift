@@ -121,7 +121,7 @@ struct FakePicker: CardPicking {
         case .trueFalse: ["true", "false"]
         case .flashcard: []
         }
-        return QueuedCard(card: card.id, isPractice: false, shownAnswers: shown, termFirst: true, usedPrevious: false)
+        return QueuedCard(card: card.id, isPractice: false, shownAnswers: shown, termFirst: true)
     }
     mutating func queue(for cards: [Card], inSetOrder: Bool, difficulty: [UUID: Double], optionCount: Int) -> [QueuedCard] {
         cards.map(Self.entry)
@@ -133,8 +133,6 @@ struct FakePicker: CardPicking {
         if result != .right, let practiceAfter, position + 1 + practiceAfter <= new.count {
             var practice = turn
             practice.isPractice = true
-            practice.usedPrevious = false
-            practice.isCorrecting = false
             new.insert(practice, at: position + 1 + practiceAfter)
         }
         return new
@@ -152,7 +150,7 @@ final class FakeKeeper: SessionKeeping {
     func keep(_ round: RoundSnapshot, because event: SessionEvent) {
         rounds.append(round)
         switch event {
-        case .answered(let answer): events.append("\(answer.result)" + (answer.corrected ? " corrected" : ""))
+        case .answered(let answer): events.append("\(answer.result)")
         default: events.append("\(event)")
         }
     }

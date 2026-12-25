@@ -6,9 +6,9 @@ enum CardKind: String, Codable {
     var counting: Set<Gesture> {
         switch self {
         case .multipleChoice: [.nod, .turnRight, .turnLeft, .headDown]
-        case .trueFalse: [.nod, .shake, .turnLeft, .headDown]
+        case .trueFalse: [.nod, .shake, .headDown]
         case .thisOrThat: [.leanLeft, .leanRight, .headDown]
-        case .flashcard: [.turnLeft, .headDown]
+        case .flashcard: [.headDown]
         }
     }
 

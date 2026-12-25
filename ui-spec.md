@@ -588,11 +588,11 @@ No gesture words appear on the answers (D-110). In AirPods mode there is no labe
 | Shake | Nothing | False | Nothing | Nothing |
 | Lean left or right | Nothing | Nothing | Pick that side | Nothing |
 | Turn right | Next answer | Nothing | Nothing | Nothing |
-| Turn left | The answer before. At the first answer: the previous question | Previous question | Previous question | Previous question |
+| Turn left | The answer before. At the first answer it stays there and reads it again | Nothing | Nothing | Nothing |
 | Head down, held | Repeat | Repeat | Repeat | Repeat the card |
 | Stem: one, two, three presses | Pause, skip, repeat | The same | The same | The same |
 
-Going back to the previous question fixes a wrong reading. The new answer replaces the old one. **Proposed:** it works once per question. At the last answer, turn right reads it again.
+There is no way back to a question that was answered or skipped (Vince, 2026-12-24). At the first answer turn left, and at the last answer turn right, stay there and read it again.
 
 **How it runs, Proposed timing**
 
@@ -689,8 +689,8 @@ Pictures 13, 14, 15. D-39, D-54, D-111, D-114, D-116.
 | Down and back, quick | Nod |
 | Down and hold for half a second | Repeat, in every type except flashcards, which show no head (**Proposed**) |
 | Sideways in multiple choice | Turn: next or previous |
-| Sideways in true or false | Left and right makes a shake. A short drag to one side only shows the hint below. **Proposed:** left and held for half a second goes to the previous question |
-| Sideways in this or that | Lean to that side. **Proposed:** there is no way back to the previous question here |
+| Sideways in true or false | Left and right makes a shake. A short drag to one side only shows the hint below. Left and held does nothing |
+| Sideways in this or that | Lean to that side. |
 
 - In true or false, a short drag to one side only shows "Go left and right to shake" for 1.6 seconds. It is not an answer.
 - The app reads where the finger is, never the wobble of the head. Letting go never answers by itself.
@@ -1113,7 +1113,7 @@ Pictures 48 and 49. D-128, D-168. The full layout comes later. Drawn in a 1280 b
 | Key | Multiple choice | True or false | This or that | Flashcard |
 | --- | --- | --- | --- | --- |
 | Right arrow | Next answer | False | Right side | Nothing |
-| Left arrow | The answer before, then the previous question | False | Left side | Previous question |
+| Left arrow | The answer before | False | Left side | Nothing |
 | Down arrow | Pick | True | Nothing | Nothing |
 | Up arrow | Repeat | Repeat | Repeat | Repeat |
 | Space | Pause | Pause | Pause | Pause |
@@ -1168,7 +1168,7 @@ A long term shrinks to fit one line. A long definition shrinks to 20 points at m
 - **After Not quite** the card stays for 3 seconds, then the next question comes. A tap flips it, and the 3 seconds start again (**Proposed**). It counts as wrong.
 - Listening ends after 1.5 seconds of quiet, once the user has spoken (**Proposed**).
 - Silence for 8 seconds: the card is read once more. Silence again: the app pauses.
-- Skip, the pause button, the back arrow and the stem presses work as in 4.6. Head down repeats the card. Turn left goes to the previous question. No other movement does anything here.
+- Skip, the pause button, the back arrow and the stem presses work as in 4.6. Head down repeats the card. No other movement does anything here.
 - Bus mode leaves flashcards out by itself. They stay in the set (later).
 
 **No microphone or no speech to text:** iOS asks for the microphone and speech the first time a flashcard comes up. If the answer is no, or the device cannot do it, the question says "Think of the answer, then tap the card." The bars and heard words are gone. In their place are two buttons side by side: **Knew it** (silver, counts as right) and **Missed it** (quiet, counts as wrong). This is **Proposed**. There is no other silent way to answer. A user who cannot speak skips the card.
@@ -1293,7 +1293,7 @@ Each note below is: pitch, start in seconds, length in seconds, loudness. The ke
 
 - **Right answers in a row:** they build up from `right-1.wav` to a finale at five in a row, `right-5.wav`. A wrong answer starts again at the first. **Proposed:** a skipped one does too. After the finale it also starts again, so every five in a row get one, and the next question comes when the finale has ended. This is the only cheering. The app never speaks encouragement (D-62).
 - In this or that, one answer plays in each ear.
-- Missed cards come back from one side in spatial audio (D-12).
+- Missed cards come back in both ears, like any other card (Vince, 2026-12-24).
 - Bus mode plays its sound and shows a pop-up. It does not speak (D-27).
 - Follow the sound uses cues from the left, right, above and below (4.15).
 - The voice is an Apple voice on the device, at normal speed (D-43, D-75).

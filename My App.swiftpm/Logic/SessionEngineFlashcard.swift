@@ -108,7 +108,7 @@ extension SessionEngine {
         state.flashcard?.isFlipped = true
         after(wait) { [weak self] in
             guard let self, let answer = self.state.shownSide else { return }
-            self.say(answer, in: self.ear) { [weak self] in
+            self.say(answer, in: .both) { [weak self] in
                 guard let self else { return }
                 self.after(self.settings.feedbackTime) { [weak self] in self?.nextCard() }
             }
