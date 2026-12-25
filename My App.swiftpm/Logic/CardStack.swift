@@ -12,7 +12,11 @@ struct StackCard: Identifiable, Equatable {
 
 /// The cards on Study: the round of the whole set, turned and swiped by hand (engineering-spec 3.9, D-132).
 /// It gives no answers, but it moves the place that Continue uses, and the time counts.
-/// Make a new one each time Study opens, another set is chosen, a session ended or the sets changed. Call `left` before.
+/// Make a new one each time Study opens, another set is chosen, a session ended, the stats were reset, or a card or the set was
+/// edited or deleted. Not at every change of `store.sets`: the first touch changes it too (`lastStudied`), and a new stack then
+/// would throw this one away at the first tap.
+/// Call `left` on the old one first, before the reset, the edit or the start of the questions. After it, `left` would save the
+/// old cards and answers again.
 @MainActor
 final class CardStack {
     private struct Round {
@@ -29,8 +33,7 @@ final class CardStack {
     private var picker: any CardPicking
     private let settings: StudySettings
     private var round: Round?
-    private var finished: Round?  // the round before this one, back at its last card. Until this one is swiped
-    private var sitting: UUID?    // from the first touch until the user leaves or the round ends
+    private var sitting: UUID?  // from the first touch until the user leaves or the round ends
     private var time = FlipTime()
 
     /// `request` is `SessionKeeper.flipRound`. Without one, or without a card that can be asked, the stack is empty.
@@ -72,24 +75,12 @@ final class CardStack {
     func swipe() {
         guard let round else { return }
         touch()
-        finished = nil
         move(to: round.place.flipped(forward: true))
         onChange()
     }
 
-    /// The card before. Right after the end, the last card of the finished round. No screen has a control for it yet. [P]
-    func back() {
-        guard let place = (finished ?? round)?.place else { return }
-        let new = finished == nil ? place.flipped(forward: false) : place
-        guard finished != nil || new.position != place.position else { return }  // the first card stays
-        round = finished ?? round
-        finished = nil
-        touch()
-        move(to: new)
-        onChange()
-    }
-
-    /// The user leaves Study, the app or these cards, or starts the questions. The next touch is a sitting of its own.
+    /// The user leaves Study, the app or these cards, or is about to start the questions. Call it before a reset or an edit is
+    /// saved, because it saves the place as this stack knows it. The next touch is a sitting of its own.
     func left() {
         guard sitting != nil else { return }
         time.stopped(at: clock.now)
@@ -113,11 +104,6 @@ final class CardStack {
         guard place.isThrough, let snapshot else { return }
         save(.finished)
         endSitting()
-        finished = round
-        finished?.place = place.flipped(forward: false)
-        // Its answers are counted now. If the user goes back into it, they must not count again.
-        finished?.place.answers = []
-        finished?.place.activeSeconds = 0
         round = open(keeper.nextRound(after: snapshot, onlyMissed: false))
     }
 

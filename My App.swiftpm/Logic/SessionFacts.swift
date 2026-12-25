@@ -34,6 +34,8 @@ struct SessionFacts {
     }
 
     /// A finished round, with the same numbers as Set finished. It can have several sittings, and each saved its own answers.
+    /// Example: cards A and B on Monday, C on Tuesday. `round` has all three answers and the id of Tuesday. Peeling A must mark
+    /// Monday's session, so this looks up for each card which sitting holds its answer.
     init?(round: RoundSnapshot, sessions: [SessionRecord], sets: [StudySet], now: Date, calendar: Calendar) {
         guard let last = sessions.lastIndex(where: { $0.id == round.session }) else { return nil }
         // The newest answer of each card belongs to this round: an older round of the same kind ended before it.

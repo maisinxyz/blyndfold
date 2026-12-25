@@ -27,9 +27,10 @@ final class SessionKeeper: SessionKeeping {
     }
 
     func keep(_ round: RoundSnapshot, because event: SessionEvent) {
-        var sitting = sitting ?? newSitting(round)
-        if sitting.id != round.session { sitting = newSitting(round) }
-        guard !sitting.isOver else { return }  // the end counts once
+        // Only `started` begins a sitting. The cards on Study can say `left` after the questions have started, and that must not
+        // push out the sitting that runs: its next save would take its new answers for old ones.
+        if case .started = event, sitting?.id != round.session { sitting = newSitting(round) }
+        guard var sitting, sitting.id == round.session, !sitting.isOver else { return }  // the end counts once
 
         // With no new card left this is the end. So the last answer and `finished` are one write, and a kill cannot come between them.
         var isFinished = !round.queue.dropFirst(round.position).contains { !$0.isPractice }, answer: AnswerRecord?

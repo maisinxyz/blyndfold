@@ -85,6 +85,24 @@ struct SetProgressTests {
         #expect(app.engine.state.number == 3 && app.engine.state.total == 6)
     }
 
+    /// Nothing is left to continue, but the cards before the deleted one were studied.
+    @Test func theLastOpenCardIsDeleted() throws {
+        try app.press(set)
+        app.tap(true, true, true, true, true, true, true)
+        app.engine.exit()
+        #expect(try says("Card 8 of 8", "Continue", "7 of 8 done"))
+        app.store.sets[0].cards.removeLast()
+        #expect(try says("Card 1 of 7", "Start", "7 of 7 done"))
+    }
+
+    /// A round that was opened and left before the first answer has nothing done.
+    @Test func allOpenCardsAreDeletedBeforeTheFirstAnswer() throws {
+        try app.press(set)
+        app.engine.exit()
+        app.store.sets[0].cards = testSet("New ones", cards: 2).cards
+        #expect(try now().rowWords == "0 of 2 done")
+    }
+
     @Test func cardsThatCannotBeAskedAreNotCounted() throws {
         for index in 0..<7 {
             app.store.sets[0].cards[index].kind = .thisOrThat  // without a second answer

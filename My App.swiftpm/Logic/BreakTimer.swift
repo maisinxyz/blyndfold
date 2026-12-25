@@ -92,6 +92,9 @@ struct BreakTimer {
     // MARK: Time
 
     /// Call it at least every second while the app is open, and when it comes back.
+    ///
+    /// If someone sets the clock, the end moves along. Example: since the last look the wall clock moved 60 minutes and the steady
+    /// one 1 second. Only 1 second passed, so the clock was set 59:59 ahead, and the end moves 59:59 too.
     mutating func tick(now: Date, steady: TimeInterval) {
         switch phase {
         case .running(var ends):

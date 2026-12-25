@@ -43,19 +43,20 @@ struct CardStackTests {
         #expect(!stack.isFlipped && stack.cards.map(\.number) == [2, 3, 4] && changes == 4)
         swipe(stack, 3)
         #expect(stack.cards.map(\.number) == [5])
-        stack.back()
-        #expect(stack.cards.map(\.number) == [4, 5])
     }
 
     @Test func missedCardsAreMarked() throws {
         try app.press(set)
-        app.tap(false, true)
+        app.tap(false)
+        while app.engine.state.phase != .finished { app.tap(true) }
         app.engine.exit()
         let stack = stack()
-        #expect(stack.cards.map(\.wasMissed) == [false, false, false])
-        stack.back()
-        stack.back()
-        #expect(stack.cards.map(\.id) == Array(ids.prefix(3)) && stack.cards.map(\.wasMissed) == [true, false, false])
+        var missed: [UUID] = []
+        for _ in ids {
+            missed += stack.cards.prefix(1).filter(\.wasMissed).map(\.id)
+            swipe(stack, 1)
+        }
+        #expect(missed == [ids[0]])  // each card was on top once
     }
 
     @Test func nothingToFlip() {
@@ -63,7 +64,6 @@ struct CardStackTests {
         for empty in [stack(), CardStack(nil, keeper: app.keeper, clock: clock)] {
             empty.tap()
             empty.swipe()
-            empty.back()
             empty.left()
             #expect(empty.cards.isEmpty && !empty.isFlipped)
         }
@@ -85,6 +85,30 @@ struct CardStackTests {
         #expect(app.engine.state.score?.total == 3 && app.engine.state.score?.missed == [ids[4]])
         #expect(Set(app.store.progress.cards.keys) == Set(ids[2...]))
         #expect(app.store.sessions.map(\.kind) == [.flipping, .wholeSet] && app.store.sessions.map(\.finished) == [false, true])
+    }
+
+    /// SwiftUI can tell Study that it closes only after the questions have started. That must not cost an answer.
+    @Test func leftComesAfterTheQuestionsStarted() throws {
+        let stack = stack()
+        swipe(stack, 1)
+        try app.press(set)
+        stack.left()
+        app.tap(false, true)
+        app.engine.exit()
+        #expect(app.store.sessions.map(\.kind) == [.flipping, .wholeSet])
+        #expect(app.store.sessions.last?.answers.map(\.result) == [.wrong, .right])
+        #expect(app.place(set)?.answers.map(\.result) == [.wrong, .right])
+    }
+
+    @Test func leftComesAfterTheStartAndTheNextAnswerIsTheLast() throws {
+        let stack = stack()
+        swipe(stack, 4)
+        try app.press(set)
+        stack.left()
+        app.tap(false)
+        #expect(app.store.sessions.map(\.finished) == [false, true])
+        #expect(app.store.sessions.last?.answers.map(\.result) == [.wrong])
+        #expect(app.store.progress.cards[ids[4]]?.missed == true && app.streak() == 1)
     }
 
     @Test func halfwayThroughTheQuestionsThenFlip() throws {
@@ -113,12 +137,9 @@ struct CardStackTests {
         #expect(app.store.progress.places.isEmpty && app.streak() == 1)
         #expect(app.store.progress.cards[ids[0]]?.difficulty == 0.75 && app.store.progress.cards.count == 2)
         #expect(stack.cards.first?.number == 1 && app.keeper.progress(of: set.id)?.missed == [ids[0]])
-        // Back opens the last card again. The two answers are counted, so they do not come along.
-        clock.advance(1)
-        stack.back()
-        #expect(number(stack) == 5 && app.place(set)?.answers.isEmpty == true)
+        // The answers are counted, so they do not come along into the next round.
         swipe(stack, 1)
-        #expect(app.store.progress.cards[ids[0]]?.difficulty == 0.75)
+        #expect(app.place(set)?.answers.isEmpty == true && app.store.progress.cards[ids[0]]?.difficulty == 0.75)
     }
 
     // MARK: Through the whole set
@@ -137,27 +158,15 @@ struct CardStackTests {
         #expect(app.store.sessions.count == 1 && app.store.progress.places.isEmpty)
         swipe(stack, 1)
         #expect(app.store.sessions.count == 2 && app.store.sessions[1].id != record.id && app.place(set)?.position == 1)
-        stack.back()  // no longer into the old round
-        #expect(number(stack) == 1)
-        stack.back()
-        #expect(number(stack) == 1 && app.place(set)?.position == 0)
     }
 
-    @Test(arguments: [false, true])
-    func backRightAfterTheEnd(tapsFirst: Bool) throws {
+    /// On from the last card without leaving: the finished sitting stays as it is, and the swipe is saved in a new one.
+    @Test func aSwipeAfterTheLastCard() {
         let stack = stack()
-        swipe(stack, 5)
-        if tapsFirst { stack.tap() }
-        clock.advance(3)
-        stack.back()
-        #expect(number(stack) == 5 && stack.cards.count == 1 && !stack.isFlipped)
-        #expect(app.store.sessions.map(\.finished) == [true, false] && app.place(set)?.position == 4)
-        #expect(app.keeper.progress(of: set.id)?.words == "Card 5 of 5")
-        clock.advance(3)
-        stack.back()
-        #expect(number(stack) == 4)
-        swipe(stack, 2)
-        #expect(app.store.sessions.map(\.finished) == [true, true] && app.store.progress.places.isEmpty && app.streak() == 1)
+        swipe(stack, 6)
+        #expect(number(stack) == 2 && app.place(set)?.position == 1)
+        #expect(app.store.sessions.map(\.finished) == [true, false] && app.store.sessions.map(\.activeSeconds) == [8, 0])
+        #expect(app.streak() == 1)
     }
 
     @Test func overMidnight() throws {
@@ -283,8 +292,6 @@ struct CardStackTests {
         app.store.sets.removeFirst()
         swipe(stack, 4)
         #expect(app.store.progress.places.isEmpty && stack.cards.isEmpty && app.keeper.flipRound(of: set.id) == nil)
-        stack.back()
-        #expect(app.store.progress.places.isEmpty)
     }
 
     /// Each touch is told to the saving in the order it expects.
@@ -307,8 +314,7 @@ struct CardStackTests {
             clock.advance(Double.random(in: 0...40, using: &random))
             switch Int.random(in: 0...9, using: &random) {
             case 0...1: stack.tap()
-            case 2...5: stack.swipe()
-            case 6: stack.back()
+            case 2...6: stack.swipe()
             case 7: stack.left()
             case 8:
                 stack.left()

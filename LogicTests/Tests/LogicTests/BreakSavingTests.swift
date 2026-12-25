@@ -74,6 +74,21 @@ struct BreakSavingTests {
         #expect(open().openBreak(now: clocks.now, steady: clocks.steady).phase == .ready)
     }
 
+    /// An arrow or a tile on Study, or a row on Sets.
+    @Test func theSetTheUserChoseIsKept() throws {
+        let sets = [testSet("Biology"), testSet("Chemistry")]
+        let store = Store(folder: folder.url, starterSets: sets)
+        store.choose(sets[1].id)
+        let again = Store(folder: folder.url, starterSets: sets)
+        #expect(BreakTimer.back(to: again.currentSetName) == "Back to Chemistry")
+        var random = RepeatingRandom(state: 1)
+        #expect(StudyTab(sets: sets, current: again.appState.currentSet, isWide: false, random: &random).current?.id == sets[1].id)
+        // The same one again, one that is gone, or none: nothing is written.
+        try FileManager.default.removeItem(at: file)
+        for set in [sets[1].id, UUID(), nil] { store.choose(set) }
+        #expect(try folder.names().isEmpty && store.appState.currentSet == sets[1].id)
+    }
+
     @Test func theNameOfTheCurrentSet() {
         let store = open()
         #expect(store.currentSetName == nil)

@@ -67,6 +67,13 @@ struct SettingsWordsTests {
         #expect(SettingsWords.voice(chosen: "com.apple.Daniel", apple: [])?.name == "Zoey")  // it was deleted in iOS
     }
 
+    @Test func aVoiceWithoutANameIsNoRow() {
+        var nameless = apple("Samantha", "en-US")
+        nameless.name = ""
+        #expect(words(SettingsWords.voices(apple: [nameless, apple("Daniel", "en-GB")])) == ["Zoey", "Toby", "Easton", "Daniel: British"])
+        #expect(SettingsWords.voice(chosen: nameless.id, apple: [nameless])?.name == "Zoey")
+    }
+
     @Test func theNumberOfAnswersStaysThreeOrFour() {
         #expect([Int.min, 0, 3, 4, 5, Int.max].map { AppSettings(optionCount: $0).answerCount } == [3, 3, 3, 4, 4, 4])
     }

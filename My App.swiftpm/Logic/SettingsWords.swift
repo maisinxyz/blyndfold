@@ -50,8 +50,10 @@ enum SettingsWords {
     // MARK: Voices
 
     /// Ours, then Apple's English ones by name. The value is what `AppSettings.voice` keeps: our name, or Apple's id.
+    /// The app must pass no Apple voices until Speaker follows the choice: today it would show Samantha chosen, and Zoey speaks.
+    /// One without a name is left out, because its row would be blank.
     static func voices(apple: [VoiceChoice]) -> [SettingsChoice<String>] {
-        let usable = apple.filter(\.isAppleEnglish).sorted { ($0.name, $0.id) < ($1.name, $1.id) }
+        let usable = apple.filter { $0.isAppleEnglish && !$0.name.isEmpty }.sorted { ($0.name, $0.id) < ($1.name, $1.id) }
         return AppSettings.phononVoices.map { SettingsChoice(value: $0, name: $0) }
             + usable.map { SettingsChoice(value: $0.id, name: $0.name, line: accent($0.language)) }
     }
