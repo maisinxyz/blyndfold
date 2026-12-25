@@ -490,6 +490,23 @@ struct PhononVoiceTests {
         #expect(voice.couldNotRead && maker.dropped == ["B"])
     }
 
+    /// "From tap to first sound" is about a tap. A text that follows waits on purpose.
+    @Test func theFirstSoundIsNotReportedOfATextThatFollows() async {
+        var firsts = 0, waits = 0
+        voice.onFirstSound = { _ in firsts += 1 }
+        voice.onWait = { _ in waits += 1 }
+        await prepare("B")
+        await hear()
+        #expect(firsts == 1 && waits == 0)
+        speak("B")
+        await settle()
+        maker.making?.yield(sound(1))
+        maker.making?.finish()
+        await settle()
+        await hear()
+        #expect(firsts == 1 && waits == 1)
+    }
+
     @Test func aHintIsIgnoredWhenNothingIsRead() async {
         voice.prepare("B", pause: 0.5)
         await prepare("C")

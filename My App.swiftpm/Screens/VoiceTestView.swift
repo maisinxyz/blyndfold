@@ -12,6 +12,7 @@ struct VoiceTestView: View {
     @State private var next = 0  // the piece of the card that Next reads
     @State private var last: VoiceTestCard.Turn?
     @State private var reading = "Nothing read yet"
+    @State private var run = 0  // every stop() begins a new one, so late reports of an old one are ignored
     @State private var typed = "You missed 3 last time. Nod for only those. Shake for the whole set."
     @State private var firstSound: Double?
     @State private var slowest: Double?
@@ -175,9 +176,10 @@ struct VoiceTestView: View {
         last = turn
         speaker.speed = speed
         reading = "Reading: \(turn.text)"
+        let thisRun = run
         speaker.speak(turn.text, in: turn.ear ?? ear) { wasStopped in
-            // The report of a text that was stopped by the next one comes when that one is being read.
-            if reading == "Reading: \(turn.text)" || !wasStopped { reading = "\(wasStopped ? "Stopped" : "Finished"): \(turn.text)" }
+            guard run == thisRun else { return }
+            reading = "\(wasStopped ? "Stopped" : "Finished"): \(turn.text)"
         }
     }
 
@@ -193,11 +195,11 @@ struct VoiceTestView: View {
     /// Not read(): that calls stop(), which throws the prepared text away.
     private func readOn(_ turns: ArraySlice<VoiceTestCard.Turn>, pause: Double) {
         guard let turn = turns.first else { return }
-        let rest = turns.dropFirst(), now = "Reading: \(turn.text)"
+        let rest = turns.dropFirst(), thisRun = run
         last = turn
-        reading = now
+        reading = "Reading: \(turn.text)"
         phonon.speak(turn.text, in: turn.ear ?? ear) { wasStopped in
-            guard reading == now else { return }  // something else is read by now
+            guard run == thisRun else { return }  // also ends the row
             reading = "\(wasStopped ? "Stopped" : "Finished"): \(turn.text)"
             if !wasStopped { readOn(rest, pause: SessionSettings().betweenOptions) }
         }
@@ -205,6 +207,8 @@ struct VoiceTestView: View {
     }
 
     private func stop() {
+        run += 1
+        if reading.hasPrefix("Reading") { reading = "Stopped" + reading.dropFirst("Reading".count) }  // its own report comes too late
         phonon.stop()
         apple.stop()
     }

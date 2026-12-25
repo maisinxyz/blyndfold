@@ -275,6 +275,30 @@ struct SessionVoiceTests {
         #expect(heard.reports == ["B finished"])
     }
 
+    @Test(arguments: [true, false]) func whenTheQuestionWasReadAgainTheOptionComesWithoutAPause(byApple: Bool) async {
+        voice.speak("A", in: .both) { [heard] in heard.reports.append("A \($0 ? "stopped" : "finished")") }
+        voice.prepare("B", pause: 0.5)
+        await settle()
+        if byApple {
+            maker.making?.finish(throwing: Broken())
+            await settle()
+            apple.finish()
+            await settle()
+        } else {
+            player.onLost(false)  // other headphones
+            await settle()
+            await finishPhonon()
+        }
+        #expect(heard.reports == ["A finished"])
+        let before = player.added.count
+        await speak("B")
+        await finishPhonon()
+        #expect(player.added.dropFirst(before).first?.count == PhononSettings().marker)
+        #expect(maker.texts == (byApple ? ["A", "B"] : ["A", "A", "B"]))
+        #expect(log.lines == (byApple ? ["say A"] : []))
+        #expect(heard.reports == ["A finished", "B finished"])
+    }
+
     @Test func aPreparedTextThatFailedIsReadByApple() async {
         voice.speak("A", in: .both) { _ in }
         voice.prepare("B", pause: 0.5)
