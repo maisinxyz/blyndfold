@@ -73,9 +73,18 @@ struct JSONFileTests {
         #expect(throws: (any Error).self) { try file().save(changed) }
         var again = file()
         #expect(again.load().value == note)
+        #expect(try folder.names() == ["note.json", "note.json.new"])  // the folder is not ours, so it stays
         try folder.unblock("note.json.new")
         try again.save(changed)
         #expect(again.load().value == changed)
+    }
+
+    /// Else a full phone keeps the space of the half file, and the next file does not fit either.
+    @Test func aFailedSaveTakesItsNewFileAway() throws {
+        try folder.block("note.json/old")  // the new file can be written, but not swapped in
+        #expect(throws: (any Error).self) { try file().save(note) }
+        #expect(try folder.names() == ["note.json"])
+        #expect(try FileManager.default.contentsOfDirectory(atPath: folder.file("note.json").path) == ["old"])
     }
 
     // MARK: Versions
