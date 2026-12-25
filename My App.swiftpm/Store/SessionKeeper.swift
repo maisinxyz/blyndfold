@@ -78,8 +78,10 @@ final class SessionKeeper: SessionKeeping {
         guard sitting.wasPlayed || isFinished || (round.kind == .flipping && round.sessionSeconds > 0) else { return }
         // Only what was answered now. It can be empty: then the record is there for its time.
         let answers = Array(round.answers.dropFirst(sitting.earlier))
-        let record = SessionRecord(id: sitting.id, set: round.set, kind: round.kind, start: sitting.start, end: max(sitting.start, date()),
-                                   day: sitting.day, activeSeconds: round.sessionSeconds, answers: answers, finished: isFinished)
+        let now = date(), today = LocalDay(now, calendar: calendar()).name
+        let record = SessionRecord(id: sitting.id, set: round.set, kind: round.kind, start: sitting.start, end: max(sitting.start, now),
+                                   day: sitting.day, activeSeconds: round.sessionSeconds, answers: answers, finished: isFinished,
+                                   finishedDay: isFinished && today != sitting.day ? today : nil)
         if let index = store.sessions.lastIndex(where: { $0.id == sitting.id }) {
             store.sessions[index] = record
         } else {

@@ -218,6 +218,97 @@ struct SessionKeeperTests {
         #expect(store.sessions[0].day == "2026-12-23")
     }
 
+    // MARK: The day a round counts for (D-150)
+
+    private static let midnight = Date(timeIntervalSince1970: 1_798_070_400)  // the 24th begins, in UTC
+
+    /// The days that count for the streak, as the next opening finds them.
+    private func countedDays() -> [String] {
+        let sessions = open().0.sessions
+        return (20...26).map { "2026-12-\($0)" }.filter { name in
+            guard let day = LocalDay(name: name) else { return false }
+            // One session alone has a streak on the day it counts for and on the day after.
+            return sessions.map { StudyDays(sessions: [$0]) }.contains { $0.streak(today: day) == 1 && $0.streak(today: day.adding(-1)) == 0 }
+        }
+    }
+
+    /// Four answers, ten seconds each: finished at 23:59:59, and at 00:00:00.
+    @Test(arguments: [(-41.0, "2026-12-23", nil), (-40.0, "2026-12-24", "2026-12-24")] as [(Double, String, String?)])
+    func theLastSecondOfTheDayStillCounts(start: Double, counted: String, saved: String?) throws {
+        let (store, keeper) = open()
+        outside.date = Self.midnight + start
+        try self.start(keeper.newRound(of: biology.id), keeper).answer(.right, .wrong, .skipped, .right)
+        #expect(store.sessions.map(\.finished) == [true] && store.sessions.map(\.finishedDay) == [saved])
+        #expect(countedDays() == [counted])
+    }
+
+    /// From 23:59 to 00:01.
+    @Test func aRoundOverMidnightCountsOnlyForTheSecondDay() throws {
+        let (store, keeper) = open()
+        outside.date = Self.midnight - 60
+        let sitting = try start(keeper.newRound(of: biology.id), keeper)
+        sitting.answer(.right, .right)
+        sitting.pass(80)
+        sitting.answer(.right)
+        #expect(store.sessions[0].finishedDay == nil && countedDays() == [])  // not finished yet
+        sitting.answer(.right)
+        #expect(countedDays() == ["2026-12-24"])
+        #expect(store.sessions.map(\.day) == ["2026-12-23"])
+        #expect(StudyDays(sessions: store.sessions).seconds(on: try #require(LocalDay(name: "2026-12-23"))) == 120)
+    }
+
+    @Test func aRoundPausedOvernightCountsForTheDayItIsFinishedOn() throws {
+        let (store, keeper) = open()
+        let sitting = try start(keeper.newRound(of: biology.id), keeper)
+        sitting.answer(.right, .right)
+        sitting.send(.paused)
+        outside.date += 86_400
+        sitting.answer(.right, .right)
+        #expect(store.sessions.count == 1 && countedDays() == ["2026-12-24"])
+    }
+
+    @Test func leftOnMondayAndFinishedOnTuesdayCountsForTuesday() throws {
+        let (store, keeper) = open()
+        outside.date -= 2 * 86_400  // December 21, 2026 is a Monday
+        let monday = try start(keeper.newRound(of: biology.id), keeper)
+        monday.answer(.right, .right)
+        monday.send(.left)
+        outside.date += 86_400
+        try start(keeper.continueRound(of: biology.id), keeper).answer(.right, .right)
+        #expect(store.sessions.map(\.day) == ["2026-12-21", "2026-12-22"])
+        #expect(store.sessions.map(\.finishedDay) == [nil, nil] && countedDays() == ["2026-12-22"])
+    }
+
+    @Test func sixMinutesWithoutFinishingDoNotCount() throws {
+        let (store, keeper) = open()
+        let sitting = try start(keeper.newRound(of: biology.id), keeper)
+        sitting.pass(360)
+        sitting.answer(.right)
+        sitting.send(.left)
+        #expect(store.sessions[0].activeSeconds == 370 && countedDays() == [])
+    }
+
+    @Test func twoRoundsOverMidnightCountForBothDays() throws {
+        let (_, keeper) = open()
+        outside.date = Self.midnight - 60
+        let first = try start(keeper.newRound(of: biology.id), keeper)
+        first.answer(.right, .right, .right, .right)
+        try start(keeper.nextRound(after: first.round, onlyMissed: false), keeper).answer(.right, .right, .right, .right)
+        #expect(countedDays() == ["2026-12-23", "2026-12-24"])
+    }
+
+    /// Finished just after midnight in Tokyo, then opened in Los Angeles, where it is still the 23rd.
+    @Test func anotherTimeZoneAfterwardsMovesNothing() throws {
+        let (_, keeper) = open()
+        outside.calendar.timeZone = TimeZone(identifier: "Asia/Tokyo")!
+        outside.date = Self.midnight - 9 * 3600 - 20
+        try start(keeper.newRound(of: biology.id), keeper).answer(.right, .right, .right, .right)
+        #expect(countedDays() == ["2026-12-24"])
+        outside.calendar.timeZone = TimeZone(identifier: "America/Los_Angeles")!
+        try start(open().1.newRound(of: history.id), open().1).answer(.right)
+        #expect(open().0.sessions.first?.finishedDay == "2026-12-24" && countedDays() == ["2026-12-24"])
+    }
+
     // MARK: Places
 
     @Test func aSetHasOnePlaceForTheWholeAndOneForTheMissed() throws {

@@ -11,9 +11,9 @@ struct StudyDaysTests {
     }
     private func date(_ text: String) -> Date { ISO8601DateFormatter().date(from: text)! }
     private func day(_ name: String) -> LocalDay { LocalDay(name: name)! }
-    private func session(_ day: String, minutes: Double, finished: Bool = false) -> SessionRecord {
-        // start and end are far off on purpose: only `day` may count.
-        SessionRecord(id: UUID(), set: nil, kind: .wholeSet, start: .distantPast, end: .distantFuture, day: day, activeSeconds: minutes * 60, answers: [], finished: finished)
+    private func session(_ day: String, minutes: Double, finished: Bool = true, on finishedDay: String? = nil) -> SessionRecord {
+        // start and end are far off on purpose: only `day` and `finishedDay` may count.
+        SessionRecord(id: UUID(), set: nil, kind: .wholeSet, start: .distantPast, end: .distantFuture, day: day, activeSeconds: minutes * 60, answers: [], finished: finished, finishedDay: finishedDay)
     }
     private func days(_ sessions: [SessionRecord]) -> StudyDays { StudyDays(sessions: sessions) }
 
@@ -74,7 +74,7 @@ struct StudyDaysTests {
 
     @Test func aLongPauseGivesNoTime() {
         // Open for an hour, one minute active.
-        var paused = session("2026-12-24", minutes: 1)
+        var paused = session("2026-12-24", minutes: 1, finished: false)
         paused.start = date("2026-12-24T10:00:00Z")
         paused.end = date("2026-12-24T11:00:00Z")
         let days = days([paused])
@@ -83,7 +83,7 @@ struct StudyDaysTests {
     }
 
     @Test func aSessionOverMidnightBelongsToTheDayItStarted() {
-        let days = days([session("2026-12-23", minutes: 20)])
+        let days = days([session("2026-12-23", minutes: 20, on: "2026-12-24")])
         #expect(days.minutes(on: day("2026-12-23")) == 20 && days.minutes(on: day("2026-12-24")) == 0)
     }
 
@@ -109,13 +109,24 @@ struct StudyDaysTests {
 
     // MARK: Streak
 
-    @Test func fiveMinutesInTotalOrOneFinishedRoundCount() {
+    @Test func onlyAFinishedRoundCounts() {
         let today = day("2026-12-24")
-        #expect(days([session(today.name, minutes: 5)]).streak(today: today) == 1)
-        #expect(days([session(today.name, minutes: 2), session(today.name, minutes: 3)]).streak(today: today) == 1)
-        #expect(days([session(today.name, minutes: 4.99)]).streak(today: today) == 0)
-        #expect(days([session(today.name, minutes: 0.5, finished: true)]).streak(today: today) == 1)
-        #expect(days([session(today.name, minutes: 0.5)]).streak(today: today) == 0)
+        #expect(days([session(today.name, minutes: 0.5)]).streak(today: today) == 1)
+        #expect(days([session(today.name, minutes: 6, finished: false)]).streak(today: today) == 0)
+        #expect(days([session(today.name, minutes: 60, finished: false)]).bestStreak == 0)
+    }
+
+    @Test func aRoundCountsOnlyForTheDayItIsFinishedOn() {
+        let days = days([session("2026-12-23", minutes: 20, on: "2026-12-24")])
+        #expect(days.streak(today: day("2026-12-23")) == 0 && days.streak(today: day("2026-12-24")) == 1)
+        #expect(self.days([session("2026-12-23", minutes: 20, on: "nonsense")]).bestStreak == 0)
+    }
+
+    @Test func theBestStreakCountsTheDaysOfTheEnds() {
+        // By the days they started this would be two in a row, then one.
+        let days = days([session("2026-12-01", minutes: 1), session("2026-12-02", minutes: 1, on: "2026-12-03"),
+                         session("2026-12-04", minutes: 1), session("2026-12-04", minutes: 1, on: "2026-12-05")])
+        #expect(days.bestStreak == 3)
     }
 
     @Test func theStreakEndsTodayOrYesterday() {
@@ -127,7 +138,7 @@ struct StudyDaysTests {
 
     @Test func aMissedDayEndsTheStreakButNotTheBestOne() {
         let names = ["2026-11-28", "2026-11-29", "2026-11-30", "2026-12-01", "2026-12-20", "2026-12-23", "2026-12-24"]
-        let days = days(names.shuffled().map { session($0, minutes: 5) } + [session("2026-12-22", minutes: 4)])
+        let days = days(names.shuffled().map { session($0, minutes: 5) } + [session("2026-12-22", minutes: 40, finished: false)])
         #expect(days.streak(today: day("2026-12-24")) == 2)
         #expect(days.bestStreak == 4)
         #expect(self.days([]).streak(today: day("2026-12-24")) == 0 && self.days([]).bestStreak == 0)

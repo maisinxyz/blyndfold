@@ -28,6 +28,7 @@ struct SessionRecord: Codable, Identifiable {
     var activeSeconds: Double // without pauses
     var answers: [AnswerRecord]
     var finished: Bool        // a round ended in it, for the streak
+    var finishedDay: String?  // the local date it ended, only when that is not `day`. Older files do not have it (D-150)
 }
 
 /// One turn in a round: a new card, or practice of a missed one.
