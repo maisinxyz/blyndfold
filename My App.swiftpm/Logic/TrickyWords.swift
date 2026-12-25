@@ -17,10 +17,10 @@ enum TrickyWords {
         "Which country was the Magna Carta written in?",
     ]
 
-    static let spelled = ["pH", "mRNA", "DNAs", "CO"]
+    static let spelled = ["pH", "mRNA", "DNAs", "CO", "16 GB", "5 MW"]
 
     /// One of each kind that `Spelling` does not touch, because nobody knows yet how Phonon reads them.
     static let asWritten = [
-        "NASA", "World War II", "CELL WALL", "Vitamin C", "TT", "H2O", "NaCl", "Na+", "5 mL", "60 km/h", "U.S.", "iPhone", "example.com",
+        "NASA", "HEART", "World War II", "CELL WALL", "Vitamin C", "TT", "H2O", "NaCl", "Na+", "5 mL", "60 km/h", "U.S.", "iPhone", "example.com",
     ]
 }

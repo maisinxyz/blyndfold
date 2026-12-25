@@ -18,6 +18,11 @@ struct SpellingTests {
         ("CD", "see dee"), ("DC", "dee see"), ("MD", "em dee"), ("MC", "em see"), ("DVD", "dee vee dee"), ("XL", "ex ell"),
         // Two different letters are no genotype, and CO and OH have no digit
         ("blood type AB", "blood type ay bee"), ("CO", "see oh"), ("OH", "oh aitch"),
+        // Four or five letters without a vowel, or known
+        ("HTML", "aitch tee em ell"), ("CMYK", "see em why kay"), ("ADHD", "ay dee aitch dee"), ("JPEG", "jay pee ee jee"),
+        ("(NADPH),", "(en ay dee pee aitch),"), ("the USSR's flag", "the you ess ess ar's flag"), ("LEDCs", "ell ee dee sees"),
+        // Two or three letters, also when they can be a word. Units too: whether that is best for "5 MW" is not sure
+        ("the US", "the you ess"), ("the WHO", "the double you aitch oh"), ("IT", "eye tee"), ("16 GB", "16 jee bee"), ("5 MW", "5 em double you"),
     ]) func isSpelled(text: String, said: String) {
         #expect(Spelling.forVoice(text) == said)
     }
@@ -26,7 +31,9 @@ struct SpellingTests {
         "", " ", "Which part of a cell releases most of the energy from food?",
         // Words
         "NASA", "NATO", "AIDS", "UNESCO", "UNICEF", "OPEC", "LASER", "RADAR", "SCUBA", "SONAR", "NASA's", "COVID-19",
-        "TRUE", "FALSE", "YES", "NO", "Which is NOT a mammal?", "Pick ALL that fit.",
+        "TRUE", "FALSE", "YES", "NO", "Which is NOT a mammal?", "Pick ALL that fit.", "RAM", "ROM", "What IS it?",
+        // Four or five letters with a vowel can be a word
+        "HEART", "CELL", "PERU", "STOP", "You MUST", "HEART, LUNGS, LIVER", "CERN", "JSON",
         // Roman numerals
         "World War II", "Louis XVI", "Henry VIII", "Chapter IV", "XX", "WWI", "WWII",
         // Single letters
@@ -53,6 +60,10 @@ struct SpellingTests {
         ("SÃO PAULO", "SÃO PAULO"), ("TRUE OR FALSE", "TRUE OR FALSE"), ("MITOCHONDRIA", "MITOCHONDRIA"), ("PLAN B", "PLAN B"),
         ("DNA RNA", "dee en ay ar en ay"), ("DNA OR RNA", "dee en ay OR ar en ay"), ("NOT DNA", "NOT dee en ay"),
         ("NASA USA", "NASA you ess ay"), ("DNA, RNA, ATP", "dee en ay, ar en ay, ay tee pee"), ("USSR", "you ess ess ar"),
+        ("COLD WAR", "COLD WAR"), ("DNA USSR", "DNA USSR"), ("HIV-AIDS", "aitch eye vee-AIDS"),
+        ("DNA\nRNA\nATP", "dee en ay\nar en ay\nay tee pee"), ("CELL\nWALL", "CELL\nWALL"),
+        // Known to be wrong: too short to be told from abbreviations
+        ("IT IS", "eye tee IS"), ("RED FAT", "ar ee dee eff ay tee"),
     ]) func shoutingIsLeftAsWritten(text: String, said: String) {
         #expect(Spelling.forVoice(text) == said)
     }

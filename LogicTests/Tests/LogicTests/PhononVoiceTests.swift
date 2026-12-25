@@ -193,7 +193,7 @@ struct PhononVoiceTests {
         #expect(player.added.isEmpty)
     }
 
-    /// Only the maker gets the names of the letters. They are longer to write, but the text is as short to say.
+    /// Only the maker gets the names of the letters. `shortText` counts the letters as written, not those names.
     @Test func anAbbreviationIsSpelledForTheMakerAndStillCountsAsShort() async {
         let text = "DNA, RNA, ATP, USA, HIV"
         let said = "dee en ay, ar en ay, ay tee pee, you ess ay, aitch eye vee"
