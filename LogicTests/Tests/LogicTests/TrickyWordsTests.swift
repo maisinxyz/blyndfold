@@ -8,6 +8,10 @@ struct TrickyWordsTests {
         #expect(Set(texts).count == texts.count)
     }
 
+    @Test func everySingleWordCanBeSaidInEveryWay() {
+        #expect(TrickyWords.oneWord.allSatisfy { ShortWay.fits($0, PhononSettings()) })
+    }
+
     @Test func everyLetterIsHeardByItsName() throws {
         let names = SpellingSettings().names
         #expect(TrickyWords.letters.joined() == "ABCDEFGHIJKLMNOPQRSTUVWXYZ")

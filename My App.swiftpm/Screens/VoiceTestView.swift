@@ -3,6 +3,20 @@ import SwiftUI
 /// Hears the Phonon voice on this phone, next to the Apple voice.
 /// shortcut: a page to test the voice, remove after the check in Swift Playground. Logic/VoiceTestCard and Logic/TrickyWords go with it.
 struct VoiceTestView: View {
+    /// What was tapped last under One word.
+    private struct Take {
+        let word: String
+        let way: ShortWay
+        var firstSound: Double?
+        var alone: String?  // why it was not said in a sentence
+    }
+    private static let ways: [(way: ShortWay, letter: String, meaning: String)] = [
+        (.today, "A", "as it is now"),
+        (.calm, "B", "calmer, so it varies less"),
+        (.calmest, "C", "as calm as it can be. Every take is probably the same"),
+        (.sentence, "D", "said in a sentence, and you hear only the word"),
+        (.calmSentence, "E", "D and B together"),
+    ]
     let model: PhononModel
     @State private var phonon: PhononVoice
     @State private var apple = Speaker()
@@ -17,7 +31,11 @@ struct VoiceTestView: View {
     @State private var firstSound: Double?
     @State private var slowest: Double?
     @State private var waits: [Double] = []  // of the card that was read in a row last
+    @State private var take: Take?
+    @State private var typedWord = ""
     @FocusState private var isTyping: Bool
+    @FocusState private var isTypingWord: Bool
+    @ScaledMetric private var wayWidth: CGFloat = 52  // at the least, for one letter. Five fit next to each other at the usual text size
     @Environment(\.dismiss) private var dismiss
     private let cards: [VoiceTestCard]
 
@@ -38,6 +56,7 @@ struct VoiceTestView: View {
                     .accessibilityAddTraits(.startsMediaSession)
                 Text(reading).accessibilityIdentifier("Reading")
                 numbers
+                oneWord
                 trickyWords  // last, because it is long
             }
             .background(PlainLook.background)
@@ -55,7 +74,9 @@ struct VoiceTestView: View {
             phonon.onFirstSound = {
                 firstSound = $0
                 slowest = max($0, slowest ?? 0)
+                take?.firstSound = $0
             }
+            phonon.onAlone = { take?.alone = $0.map(noCutWords) ?? "It has a mark between its words, so it was said alone." }
             phonon.onWait = { waits.append($0) }
         }
     }
@@ -126,6 +147,39 @@ struct VoiceTestView: View {
         .accessibilityIdentifier("Numbers")
     }
 
+    @ViewBuilder private var oneWord: some View {
+        heading("One word")
+        note("Each letter is a way to say it. Every tap makes a new take.")
+        ForEach(Self.ways, id: \.letter) { note("\($0.letter): \($0.meaning).") }
+        if !model.isCalmLoaded {
+            PlainButton(action: model.loadCalm) { Text("Load the calm voice for B, C and E") }
+                .disabled(!isReady)
+            note("It takes more memory. If it does not load, the top of this page says why.")
+        }
+        Text(takeWords).accessibilityIdentifier("Take")
+        ForEach(TrickyWords.oneWord, id: \.self) { word in
+            Text(word)
+            wayButtons(for: word)
+        }
+        TextField("Another word", text: $typedWord)
+            .focused($isTypingWord)
+            .textFieldStyle(.roundedBorder)
+        note("One to three words, at most \(PhononSettings().shortText) letters.")
+        wayButtons(for: typedWord)
+    }
+
+    private func wayButtons(for word: String) -> some View {
+        // It wraps when the letters are large.
+        LazyVGrid(columns: [GridItem(.adaptive(minimum: wayWidth), spacing: PlainLook.gap)], spacing: PlainLook.gap) {
+            ForEach(Self.ways, id: \.letter) { way, letter, _ in
+                PlainButton { say(word, way) } words: { Text(letter).frame(maxWidth: .infinity) }
+                    .disabled(!canSay(word, way))
+                    .accessibilityLabel("\(word.isEmpty ? "Another word" : word), way \(letter)")
+                    .accessibilityAddTraits(.startsMediaSession)
+            }
+        }
+    }
+
     @ViewBuilder private var trickyWords: some View {
         heading("Tricky words")
         note("Tap a text to hear it as in a study session.")
@@ -164,15 +218,34 @@ struct VoiceTestView: View {
 
     private var isReady: Bool { model.isLoaded && !model.isBusy }
 
+    /// Without the calm copy the first one would say it, and Vince would compare the wrong thing.
+    private func canSay(_ word: String, _ way: ShortWay) -> Bool {
+        let settings = PhononSettings()
+        return isReady && ShortWay.fits(word, settings) && (way.temperature(settings) == nil || model.isCalmLoaded)
+    }
+
+    private func say(_ word: String, _ way: ShortWay) {
+        read(.init(text: word), with: phonon, way: way)
+        take = Take(word: word, way: way)
+    }
+
+    /// Before every text. All but One word use the way that a session uses.
+    private func begin(_ way: ShortWay = PhononSettings().shortWay) {
+        stop()
+        isTyping = false
+        isTypingWord = false
+        take = nil
+        phonon.shortWay = way
+    }
+
     private func readNext() {
         let turns = cards[card].turns
         read(turns[next], with: phonon)
         next = (next + 1) % turns.count
     }
 
-    private func read(_ turn: VoiceTestCard.Turn, with speaker: any Speaking) {
-        stop()
-        isTyping = false
+    private func read(_ turn: VoiceTestCard.Turn, with speaker: any Speaking, way: ShortWay = PhononSettings().shortWay) {
+        begin(way)
         last = turn
         speaker.speed = speed
         reading = "Reading: \(turn.text)"
@@ -184,8 +257,7 @@ struct VoiceTestView: View {
     }
 
     private func readInARow() {
-        stop()
-        isTyping = false
+        begin()
         waits = []
         phonon.speed = speed
         let chosen = cards[card]
@@ -223,6 +295,23 @@ struct VoiceTestView: View {
         case .flashcard: "Flashcard"
         }
     }
+
+    private var takeWords: String {
+        guard let take else { return "No word tapped yet" }
+        let text = "\(take.word), way \(letter(of: take.way)). From tap to first sound: \(words(take.firstSound, "seconds"))."
+        guard let alone = take.alone else { return text }
+        // Then E is said alone too, but still calm.
+        return "\(text) \(alone) So this was \(letter(of: take.way == .calmSentence ? .calm : .today))."
+    }
+
+    /// With what was measured, so it is known which number in PhononSettings is wrong.
+    private func noCutWords(_ pauses: [WordCut.Pause]) -> String {
+        let seconds = { (samples: Int) in words(Double(samples) / PhononSettings().sampleRate, "seconds") }
+        let quiet = pauses.map { "\(seconds($0.lasts)) of quiet, \(seconds($0.after)) after the voice began" }.joined(separator: "; ")
+        return "No safe cut: \(quiet.isEmpty ? "no quiet in the sentence" : quiet)."
+    }
+
+    private func letter(of way: ShortWay) -> String { Self.ways.first { $0.way == way }?.letter ?? "" }
 
     private func words(_ number: Double?, _ unit: String) -> String {
         number.map { "\($0.formatted(.number.precision(.fractionLength(2)))) \(unit)" } ?? "not known yet"

@@ -8,13 +8,15 @@ final class FakeMaker: SpeechMaking {
     var isLoaded = true
     var voice = "Zoey"
     var texts: [String] = []
+    var temperatures: [Float?] = []  // of the same texts
     var dropped: [String] = []  // their making ended before all was made. Known after settle()
     var makings: [AsyncThrowingStream<[Float], any Error>.Continuation] = []  // of all texts
     var making: AsyncThrowingStream<[Float], any Error>.Continuation? { makings.last }
     var ended = 0  // makings that are over: all was made, or dropped
-    func pieces(of text: String) -> AsyncThrowingStream<[Float], any Error>? {
+    func pieces(of text: String, temperature: Float?) -> AsyncThrowingStream<[Float], any Error>? {
         guard isLoaded else { return nil }
         texts.append(text)
+        temperatures.append(temperature)
         return AsyncThrowingStream {
             makings.append($0)
             $0.onTermination = { [weak self] end in

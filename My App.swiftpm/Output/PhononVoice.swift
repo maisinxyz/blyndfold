@@ -23,6 +23,21 @@ struct PhononSettings {
     var part = 480            // samples, 0.02 s. The level is measured in parts this long
     var speaking: Float = 0.1 // a part counts as speaking above this share of the loudest part
     var silence: Float = 0.003  // if the loudest part is below this, nobody speaks
+
+    // How a text of a few words is said. Vince picks it by ear: this one line chooses.
+    var shortWay = ShortWay.today
+    var shortWords = 3        // at most, and also not longer than shortText
+    var calm: Float = 0.3     // temperature: higher varies more. The model's own is not known
+    var calmest: Float = 0
+    var leadIn = "The answer is:"  // no full stop: the model says each sentence on its own, and then the word would stand alone again
+
+    // Where the word begins in that sentence. All guesses, not measured.
+    var cutQuiet = 0.2            // seconds of quiet before the word, at least
+    var cutBelow: Float = 0.005   // the height of a sample that still counts as quiet there. Higher than quietBelow, because a pause inside a sentence is less quiet
+    var leadInLasts = 0.5...0.9   // seconds. A pause that comes sooner or later is not the one before the word
+    var shortestWord = 0.2        // seconds from its first to its last speech
+    var softestWord: Float = 0.25 // its loudest sample, as a share of the loudest one of the lead-in. Softer is only a breath
+    var shownQuiet = 0.05         // seconds. shortcut: shorter quiet is not shown on the voice test page, remove with it
 }
 
 /// Turns text into sound, piece by piece. A protocol, so a fake can stand in during tests.
@@ -32,7 +47,8 @@ protocol SpeechMaking: AnyObject {
     var voice: String { get }
     /// Nil if there is no voice to say it with. Making starts at once, also when nobody reads the stream yet: it holds the pieces.
     /// It ends when the reading task is cancelled, or when nobody holds the stream any more.
-    func pieces(of text: String) -> AsyncThrowingStream<[Float], any Error>?
+    /// Temperature: how much the model varies. Nil is the model's own.
+    func pieces(of text: String, temperature: Float?) -> AsyncThrowingStream<[Float], any Error>?
 }
 
 /// Plays pieces one after the other. A protocol, so a fake can stand in during tests.
@@ -76,10 +92,15 @@ final class PhononVoice: Speaking {
     }
 
     var speed = VoiceSpeed.normal { didSet { if speed != oldValue { next = nil } } }
+    /// How a text of a few words is said.
+    var shortWay = PhononSettings().shortWay { didSet { if shortWay != oldValue { next = nil } } }
     var onFirstSound: (_ seconds: Double) -> Void = { _ in }  // from speak() until it was heard. Not of a text that follows another
     /// The seconds between the speech of two texts in a row, when both were heard.
     /// shortcut: only for the voice test page, remove with it.
     var onWait: (_ seconds: Double) -> Void = { _ in }
+    /// A text that should be said in a sentence is made alone. With the quiet parts of the sentence if none of them was a safe cut,
+    /// or nil if it has a mark between its words. shortcut: only for the voice test page, remove with it.
+    var onAlone: (_ pauses: [WordCut.Pause]?) -> Void = { _ in }
     /// About the last text: the voice failed, so another one can still read it. Not when it was stopped or iOS took the sound away.
     private(set) var couldNotRead = false
     /// Only together with couldNotRead: other headphones ended it, and the voice itself is fine. So it can read the text again.
@@ -139,7 +160,12 @@ final class PhononVoice: Speaking {
     }
 
     private func make(_ text: String) -> (pieces: AsyncThrowingStream<[Float], any Error>, voice: String)? {
-        maker.pieces(of: Spelling.forVoice(text)).map { ($0, maker.voice) }
+        let words = Spelling.forVoice(text), way = ShortWay.fits(text, settings) ? shortWay : .today
+        let temperature = way.temperature(settings)
+        let pieces = way.isSentence
+            ? WordInSentence.pieces(of: words, temperature: temperature, from: maker, settings) { [weak self] in self?.onAlone($0) }
+            : maker.pieces(of: words, temperature: temperature)
+        return pieces.map { ($0, maker.voice) }
     }
 
     /// Gives the player every piece as it comes, or a short text as one piece. Ends when all is made. The player goes on after that.

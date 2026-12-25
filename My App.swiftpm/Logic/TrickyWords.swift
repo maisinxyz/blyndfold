@@ -8,6 +8,9 @@ enum TrickyWords {
         ("Left as written", asWritten),
     ]
 
+    /// Answers of one or two words, to compare the ways of `ShortWay` with.
+    static let oneWord = ["Iron", "Sulfur", "Fat", "Mitochondria", "Osmosis", "Paris", "Cell wall", "DNA", "True"]
+
     static let letters = ["ABC", "DEF", "GHI", "JKL", "MNO", "PQR", "STU", "VWX", "YZ"]
 
     static let starterSets = [
