@@ -1,3 +1,23 @@
+# Round 3: commit 0c494e5
+
+**FAIL, on one point:** a filler before "point five" now refuses a right answer. Linux with FakeWords only.
+
+- **Mistake, new:** "0.5" / "so well point five", "yeah point five", "like, point five, okay", "I think it's point five": expected right, actual wrong. Spec rule 1 drops such words; "point" only counts as the very first word ("um" is fine). The listed "it's point five" is this mistake, not a disagreement.
+- **Round 2 rows:** all fixed (slash numbers, dash after I, V, A, 's and 1920s, "a second", "at that point", "x² - 4"), except those now in `disagreements`.
+- **Worse than ed5328b, price accepted by task 34:** "7/16", "1/12", "1/20" said as fractions; "3/2" / "three halves" and "5/4" / "five quarters" (top not smaller); "N - 1" / "N minus one" refused and "N plus one" **accepted** (capital letter, so no sum).
+- **Worse, small, not in the task:** "2s - 3" / "two s minus three" refused (every "s" after a digit is taken for a plural).
+- **Old, seen now:** "x⁴ - 1" / "x to the fourth minus one" refused (only ² and ³); "10/10" / "ten ten" refused (read as a year, like 20/20).
+- **`disagreements`:** the task accepts all the new entries (point five: see above). "The symbol is V" / "the symbol V" does not follow from the spec's rules; it is accepted only as "everything else that is left". Older entries that refuse the very same number ("half a million", "one and a half million", "two and a half hours", "the hundredth day", "twenty second delay", "c six h twelve o six") are really mistakes against the numbers rule; task 34 does not name them as a price.
+
+**Counts**
+- 197 pairs: 29 mismatches (was 28). Worse: 1, "7/16" / "seven sixteenths".
+- 75 pairs: 5 mismatches (was 21), none worse: "100 m" / "a hundred", "20/20 vision" / "twenty twenty vision", both "symbol V" pairs, "wait a second, osmosis".
+- 18 edge pairs: 10 as expected, 8 not (all above).
+- Properties: self match 540 sides, 0 failures; variant runs 3 of 2561 changed (the fillers before "point five"); heard words and odd input as before; at most 43 ms for 320 words.
+- Full suite: 457 pass, no warning besides the linker's.
+
+---
+
 # Round 2: commit ed5328b
 
 **FAIL.** All findings of round 1 are fixed, but the fixes broke things that worked before. Linux with FakeWords only, so no screenshots. Rows are "card" / heard, called as `match(heard, with: card)`.
