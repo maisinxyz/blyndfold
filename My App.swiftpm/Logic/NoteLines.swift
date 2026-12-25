@@ -4,45 +4,75 @@ import Foundation
 struct NoteLine: Equatable {
     var original: String
     var text: String
-    var cells: [String] = []     // of a table row, else empty
+    var cells: [String] = []     // the term and the meaning of a table row, else empty
     var indent = 0
     var isBulleted = false
-    var isUnclear = false        // "- 5": a bullet or a minus
+    var isNumbered = false       // the bullet is a number or a letter
+    var isUnclear = false        // "- 5" can be a minus, three columns have no clear term and meaning, a sentence can go on below
     var startsBlock = false      // the first line, or the first after a blank line, a heading or a ruled line
 }
 
 /// Cuts notes into lines. Blank lines, headings and ruled lines are gone, but the next line knows about them.
 struct NoteLines {
-    let settings: QuestionMakerSettings
+    private let settings: QuestionMakerSettings
+    private let reader: SentenceReader
+    private let columns: NoteColumns
     // Bullets, boxes and numbers. A single letter needs a bracket, because "E. coli" is a name.
-    private let bullet = #/^(?:[•‣◦▪●○■→➢✓>*+–—-]\s*|\[[ xX]?\]\s+|\(?\d{1,2}[.)]\s+|\(?[a-zA-Z]\)\s+)/#
+    private let bullet = #/^(?:[•‣◦▪●○■→➢✓>*+–—-]\s*|\[[ xX]?\]\s+|\(?\d{1,2}[.)]\s+|\[\d+\]\s+|\(?[a-zA-Z]\)\s+)/#
     private let listNumber = #/^\d{1,2}[.)]\s/#
     private static let signs: Set<Character> = ["-", "–", "—", "+", ">"]  // bullets that can also be the sign of a number
 
-    init(settings: QuestionMakerSettings) { self.settings = settings }
+    /// Which signs are surely bullets in these notes.
+    private struct Bullets {
+        var beforeWords: Set<Character> = []    // somewhere "- word": then "- 5" is a bullet too
+        var touching: [Character: Int] = [:]    // how often "-word". Once it can be "-ase"
+        var asked: Set<Int> = []                // lines below a question or a label, where "- 1" can be the answer
+        var alone: Set<Int> = []                // lines with no "|" in the lines around them
+        var inList: Set<Int> = []               // lines with a mark and a space, with such a line right above or below
+    }
 
-    func lines(of notes: String) -> [NoteLine] {
+    init(reader: SentenceReader, settings: QuestionMakerSettings) {
+        (self.reader, self.settings) = (reader, settings)
+        columns = NoteColumns(settings: settings)
+    }
+
+    func lines(of notes: String) throws -> [NoteLine] {
         var lines: [NoteLine] = []
         let raws = notes.split(omittingEmptySubsequences: false, whereSeparator: \.isNewline).map(String.init)
-        let bullets = surelyBullets(raws)
-        var startsBlock = true, hadColumnNames = false  // hadColumnNames: of the table being read
-        for raw in raws {
+        let bullets = bullets(in: raws)
+        var startsBlock = true, names: [String]?  // names: of the columns of the table being read
+        for (index, raw) in raws.enumerated() {
+            try Task.checkCancellation()
             guard raw.saysSomething else {
                 // A ruled line under a table row or a title: that row holds the names of the columns, that title is a heading.
                 if let last = lines.last, isRule(raw) {
                     let isTable = !last.cells.isEmpty && raw.contains(where: "|+".contains)
-                    if isTable ? !hadColumnNames : last.cells.isEmpty && raw.contains("=") { lines.removeLast() }
-                    hadColumnNames = isTable || hadColumnNames
+                    if isTable {
+                        if names == nil { names = last.cells; lines.removeLast() }
+                    } else if last.cells.isEmpty, raw.contains("="), !reader.isHeadingWithFact(last.text) {
+                        lines.removeLast()
+                    }
                 }
                 startsBlock = true
                 continue
             }
-            if raw.trimmed.hasPrefix("#"), raw.trimmed.firstMatch(of: #/^#{1,6}\s/#) != nil { startsBlock = true; continue }
-            var line = clean(raw, bullets)
-            if line.cells.isEmpty { hadColumnNames = false }
-            else if lines.last?.cells.isEmpty != false, line.cells.allSatisfy({ NoteWords.columnNames.contains(NoteWords.key($0)) }) { continue }
-            line.startsBlock = startsBlock
-            startsBlock = false
+            var raw = raw.trimmed[...], isHeading = false
+            if let mark = raw.firstMatch(of: #/^#{1,6}\s+/#) { (raw, isHeading) = (raw[mark.range.upperBound...], true) }
+            var line = clean(isHeading ? String(raw) : raws[index], bullets, index)
+            line.original = raws[index].trimmed
+            if isHeading, !line.cells.isEmpty || !reader.isHeadingWithFact(line.text) { startsBlock = true; continue }
+            if line.cells.isEmpty {
+                names = nil
+            } else if lines.last?.cells.isEmpty != false, columns.areNames(line.cells) {
+                names = line.cells
+                continue
+            } else if let pair = columns.pair(line.cells, names: names ?? []) {
+                line.cells = pair
+            } else {
+                line.isUnclear = true
+            }
+            line.startsBlock = startsBlock || isHeading
+            startsBlock = isHeading
             lines.append(line)
         }
         return lines
@@ -50,29 +80,22 @@ struct NoteLines {
 
     private func isRule(_ raw: String) -> Bool { raw.trimmed.count > 2 && raw.allSatisfy { "|-:=+ \t".contains($0) } }
 
-    private func clean(_ raw: String, _ bullets: Set<Character>) -> NoteLine {
-        let indent = raw.prefix(while: \.isWhitespace).reduce(0) { $0 + ($1 == "\t" ? 4 : 1) }
-        let unmarked = withoutMarkdown(raw.trimmed)
-        let (text, isUnclear) = withoutBullets(unmarked, bullets)
+    private func clean(_ raw: String, _ bullets: Bullets, _ index: Int) -> NoteLine {
+        let indent = raw.prefix(while: \.isWhitespace).reduce(0) { $0 + ($1 == "\t" ? settings.tabSpaces : 1) }
+        let unmarked = raw.trimmed.withoutMarkdown
+        let (text, isUnclear) = withoutBullets(unmarked, bullets, index)
         var line = NoteLine(original: raw.trimmed, text: text, indent: indent, isBulleted: text != unmarked, isUnclear: isUnclear)
-        line.cells = cells(of: text)
+        line.isNumbered = line.isBulleted && unmarked.first.map { $0.isNumber || $0.isLetter || "([".contains($0) } == true
+        line.cells = columns.cells(of: text, isAlone: bullets.alone.contains(index))
         line.text = text.split(whereSeparator: \.isWhitespace).joined(separator: " ")
         return line
     }
 
-    /// **bold**, *italic*, `code`, ==marked== and [links](address).
-    private func withoutMarkdown(_ text: String) -> String {
-        guard text.contains(where: { "*_`=~[".contains($0) }) else { return text }
-        return text
-            .replacing(#/\[([^\]]+)\]\([^)\s]+\)/#) { $0.output.1 }
-            .replacing(#/\*\*|__|`|==|~~/#, with: "")
-            .replacing(#/\*(\S(?:[^*]*\S)?)\*/#) { $0.output.1 }
-            .replacing(#/\b_(\S(?:[^_]*\S)?)_\b/#) { $0.output.1 }
-    }
+    // MARK: Bullets
 
     /// Bullets can stand behind each other: "> - 1. [x] ".
     /// In front of a number, a dash that touches it is a minus, and so is a second mark: "- -5", "- - 5".
-    private func withoutBullets(_ text: String, _ bullets: Set<Character>) -> (text: String, isUnclear: Bool) {
+    private func withoutBullets(_ text: String, _ bullets: Bullets, _ index: Int) -> (text: String, isUnclear: Bool) {
         var rest = text
         while let mark = rest.firstMatch(of: bullet) {
             let next = String(rest[mark.range.upperBound...])
@@ -81,9 +104,14 @@ struct NoteLines {
                 let isSecond = rest != text, isTight = rest.dropFirst().first?.isWhitespace == false
                 if NoteSigns.startsWithAmount(next), next.firstMatch(of: listNumber) == nil {
                     if isSecond || isTight { break }
-                    if !startsWithYear(next), !bullets.contains(sign) { return (rest, true) }
-                } else if isSecond, NoteSigns.dashes.contains(sign), text.first.map(NoteSigns.dashes.contains) == true, isTight {
-                    break  // "- -ase"
+                    let isAnswer = bullets.asked.contains(index) && next.split(separator: " ").count <= 2  // "- 273 °C" below "Absolute zero:"
+                    let isInList = bullets.inList.contains(index) || (bullets.beforeWords.contains(sign) && !isAnswer)
+                    if !isInList, !startsWithYear(next) { return (rest, true) }
+                } else if isTight, sign != ">" {
+                    // "- -ase", and "-ase", "+ve" or "-OH" without other lines like "-osmosis". An ending has no capital.
+                    if isSecond, text.first.map(NoteSigns.dashes.contains) == true { break }
+                    let touching = bullets.touching[sign, default: 0]
+                    if isSymbol(next) ? touching == 0 : next.first?.isLowercase == true && touching < 2 { break }
                 }
             }
             rest = next
@@ -91,33 +119,31 @@ struct NoteLines {
         return (rest, false)
     }
 
-    /// The marks that stand in front of words somewhere in the notes. There "- 5" is a bullet too.
-    private func surelyBullets(_ raws: [String]) -> Set<Character> {
-        Set(raws.compactMap { raw in
+    private func bullets(in raws: [String]) -> Bullets {
+        var bullets = Bullets()
+        var above: Character?  // the mark of the line above, when a space stands behind it
+        for (index, raw) in raws.enumerated() {
             let line = raw.trimmed
-            guard let mark = line.first, Self.signs.contains(mark), line.saysSomething, !NoteSigns.startsWithAmount(line.dropFirst()) else { return nil }
-            return mark
-        })
+            if index > 0, let end = raws[index - 1].trimmed.last(where: { $0 != "*" && $0 != "_" }), "?:？：".contains(end) { bullets.asked.insert(index) }
+            if ![index - 1, index + 1].contains(where: { raws.indices.contains($0) && raws[$0].contains("|") }) { bullets.alone.insert(index) }
+            guard let mark = line.first, Self.signs.contains(mark), line.saysSomething, let next = line.dropFirst().first else { above = nil; continue }
+            if !NoteSigns.startsWithAmount(line.dropFirst()) { bullets.beforeWords.insert(mark) }
+            if next.isLetter, !isSymbol(line.dropFirst()) { bullets.touching[mark, default: 0] += 1 }
+            if next.isWhitespace, above == mark { bullets.inList.formUnion([index - 1, index]) }
+            above = next.isWhitespace ? mark : nil
+        }
+        return bullets
+    }
+
+    /// "OH", "COOH", "NH2", "x": with a dash in front it is a group of atoms or a negative.
+    private func isSymbol(_ text: some StringProtocol) -> Bool {
+        let word = text.prefix { $0.isLetter || $0.isNumber }
+        return word.count == 1 || (!word.isEmpty && !word.contains(where: \.isLowercase) && word.contains(where: \.isUppercase))
     }
 
     private func startsWithYear(_ text: String) -> Bool {
         let number = text.prefix(while: \.isNumber), next = text.dropFirst(number.count).prefix(2)
         guard let year = Int(number), settings.years.contains(year) else { return false }
         return !(".,".contains(next.first ?? " ") && next.last?.isNumber == true)
-    }
-
-    /// "| Osmosis | movement of water |", or two columns with a tab or a wide gap between them.
-    private func cells(of text: String) -> [String] {
-        var parts: [String]
-        if text.contains("|") {
-            parts = text.components(separatedBy: "|").map(\.trimmed)
-            if text.hasPrefix("|") { parts.removeFirst() }
-            if text.hasSuffix("|"), parts.count > 2 { parts.removeLast() }
-        } else {
-            guard text.contains("\t") || text.contains("  ") else { return [] }
-            let gap = String(repeating: " ", count: settings.columnSpaces)
-            parts = text.replacingOccurrences(of: "\t", with: gap).components(separatedBy: gap).map(\.trimmed).filter(\.saysSomething)
-        }
-        return parts.count > 1 ? parts : []
     }
 }

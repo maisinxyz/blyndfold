@@ -100,7 +100,8 @@ extension DraftCard {
             if field == .prompt { return false }
             if card.kind == .trueFalse { return text != "true" && text != "false" }  // a damaged file
             // The same choice twice: the card would have two right answers, or one option two times.
-            return !choices.insert(text.lowercased()).inserted
+            // Capitals do not count, only in short symbols: "TT" and "Tt".
+            return !choices.insert(text.asChoice).inserted
         }
     }
 

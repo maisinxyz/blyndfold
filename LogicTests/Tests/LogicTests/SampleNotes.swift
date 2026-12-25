@@ -40,6 +40,7 @@ extension SampleNote {
         unfinished, longSentence, pronouns, historyPage, nested,
         duplicates, sameMeaning, nearlySameMeaning, twoMeanings, sharedMeanings,
         threeFacts, twoFacts, oneFact, empty, onlySpaces, nothingUsable, onlyMarks,
+        multiplying, genotypes, wordTypes, pdfGaps, looseLines, kinds, notAlive, vocabulary,
         longList, longParagraph,
     ]
 
@@ -527,7 +528,6 @@ extension SampleNote {
         neverASide: ["http", "https", "Look at https"],
         cards: 4)
 
-    /// "Force = mass times acceleration" is not one of the matches, so it is not demanded.
     static let formulas = SampleNote(
         name: "Formulas and symbols",
         text: """
@@ -546,6 +546,7 @@ extension SampleNote {
             fact("CO2", "carbon dioxide"),
             fact("pH 7", "neutral"),
             fact("Speed", "distance divided by time (v = d / t)"),
+            fact("Force", "mass times acceleration"),
         ])
 
     /// \r\n is one character in Swift, so splitting at \n does not find it.
@@ -868,6 +869,58 @@ extension SampleNote {
             fact("Penguin", "bird"), fact("Salmon", "fish"), fact("Frog", "amphibian"),
         ],
         cards: 7, skippedCount: 0)
+
+    // MARK: What went wrong before (work/reports/28-review.md and 28-check.md)
+
+    static let multiplying = SampleNote(
+        name: "Signs in formulas",
+        text: "Factorial of 4: 4*3*2*1\nArea of a box: l*w*h\nFactorial of five: 5!\nMethane is CH4\nCH3: methyl group\nx - 5 = 0",
+        facts: [fact("Factorial of 4", "4*3*2*1"), fact("Area of a box", "l*w*h"), fact("Factorial of five", "5!"), fact("Methane", "CH4"),
+                fact("CH3", "methyl group"), fact("x - 5", "0")],
+        neverInCard: ["432"], neverASide: ["5 = 0"], cards: 6, skippedCount: 0)
+
+    static let genotypes = SampleNote(
+        name: "Genotypes and units",
+        text: "bb: blue eyes\nUnit of speed: m/s\nUnit of mass: kg\nBoiling point of water: 100 °C\nSteam point: 100°C",
+        facts: [fact("bb", "blue eyes"), fact("Unit of speed", "m/s"), fact("Unit of mass", "kg"), fact("Boiling point of water", "100 °C"), fact("Steam point", "100°C")],
+        alsoTrue: [fact("Boiling point of water", "100°C"), fact("Steam point", "100 °C")],
+        neverInCard: ["Bb", "Kg", "M/s"], cards: 5, skippedCount: 0)
+
+    static let wordTypes = SampleNote(
+        name: "Three columns with names",
+        text: "Word | Type | Meaning\nubiquitous | adj | found everywhere\nramble | verb | walk without a goal\nbrisk | adj | quick and lively",
+        facts: [fact("ubiquitous", "found everywhere"), fact("ramble", "walk without a goal"), fact("brisk", "quick and lively")],
+        neverASide: ["adj", "verb", "Type"], cards: 3, skippedCount: 0)
+
+    static let pdfGaps = SampleNote(
+        name: "Wide gaps from a PDF",
+        text: "Osmosis is the movement   of water\nParis is the capital of France.   Rome is the capital of Italy.",
+        facts: [fact("Osmosis", "the movement of water"), fact("Paris", "the capital of France"), fact("Rome", "the capital of Italy")],
+        neverASide: ["of water"], cards: 3, skippedCount: 0)
+
+    static let looseLines = SampleNote(
+        name: "Facts between blank lines",
+        text: "Water boils at 100 °C\n\nWW2 ended in 1945\n\nThe heart has four chambers",
+        skipped: ["Water boils at 100 °C", "WW2 ended in 1945", "The heart has four chambers"], cards: 0, skippedCount: 3)
+
+    static let kinds = SampleNote(
+        name: "A kind of thing",
+        text: "Sodium is a metal that reacts with water.\nPotassium is a soft silvery metal.\nLithium is a very light metal.\nCaesium is a golden metal.",
+        facts: [fact("Sodium", "a metal that reacts with water"), fact("Potassium", "a soft silvery metal"), fact("Lithium", "a very light metal"),
+                fact("Caesium", "a golden metal")],
+        alsoTrue: [fact("Potassium", "a metal that reacts with water"), fact("Lithium", "a metal that reacts with water")], cards: 4, skippedCount: 0)
+
+    static let notAlive = SampleNote(
+        name: "Negatives in a label",
+        text: "Viruses: not alive\nRocks: hard mineral things\nCrystals: solids with a pattern",
+        facts: [fact("Viruses", "not alive"), fact("Rocks", "hard mineral things"), fact("Crystals", "solids with a pattern")],
+        alsoTrue: [fact("Rocks", "not alive"), fact("Crystals", "not alive")], cards: 3, skippedCount: 0)
+
+    static let vocabulary = SampleNote(
+        name: "Word list with equals signs",
+        text: "der Hund = the dog\ncasa=house\n- mesa = table\nyou: tú\nlibro -> book",
+        facts: [fact("der Hund", "the dog"), fact("casa", "house"), fact("mesa", "table"), fact("you", "tú")],
+        skipped: ["libro -> book"], cards: 4, skippedCount: 1)
 
     // MARK: Few facts or none
 

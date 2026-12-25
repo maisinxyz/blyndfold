@@ -16,7 +16,7 @@ struct MadeCardCheck {
             .intersection(statements.filter { $0.answer == "false" }.map { Self.key($0.prompt) })
         return cards.compactMap { made in
             var card = made.card
-            guard isGood(card), !(card.kind == .trueFalse && unsure.contains(Self.key(card.prompt))), seen.insert([Self.key(card.prompt), Self.key(card.answer)]).inserted else { return nil }
+            guard isGood(card), !(card.kind == .trueFalse && unsure.contains(Self.key(card.prompt))), seen.insert([Self.choice(card.prompt), Self.choice(card.answer)]).inserted else { return nil }
             card.id = UUID()
             if card.kind == .flashcard || card.kind == .trueFalse { card.wrong = [] }  // these types show none
             return DraftCard(id: card.id, card: card, originalWords: made.originalWords, textAnswer: nil)
@@ -34,7 +34,7 @@ struct MadeCardCheck {
     }
 
     private func hasDifferentAnswers(_ card: Card, count: Int) -> Bool {
-        let answers = ([card.answer] + card.wrong).map(Self.key)
+        let answers = ([card.answer] + card.wrong).map(Self.choice)
         return answers.count == count && Set(answers).count == count && !answers.contains("")
     }
 
@@ -62,7 +62,7 @@ struct MadeCardCheck {
         if first.isDigit || first.isCurrency, let sign = front.popLast() {
             if "±<>≤≥".unicodeScalars.contains(sign) || (sign == "-" && front.last?.isPartOfWord != true) { return false }
         }
-        if hasCharge(place, after) { return false }
+        if hasCharge(place, after) || isPieceOfNumber(place, after) { return false }
         return !Self.goesOn(last, Array(after)) && !Self.goesOn(first, before.reversed())
     }
 
@@ -73,6 +73,16 @@ struct MadeCardCheck {
         if sign == "+" { return true }
         let word = notes[..<place.upperBound].split(separator: " ").last ?? ""
         return sign == "-" && (word.count <= 2 || word.last?.isNumber == true)
+    }
+
+    /// "10" in "10^3", "10 m" in "10 m/s", "5" in ".5", "000" in "1 000".
+    private func isPieceOfNumber(_ place: Range<String.Index>, _ after: String.UnicodeScalarView.SubSequence) -> Bool {
+        let answer = notes[place], before = notes[..<place.lowerBound].suffix(2)
+        guard answer.hasNumber else { return false }
+        if let sign = after.first, "^/".unicodeScalars.contains(sign), after.dropFirst().first.map({ $0.isPartOfWord || $0 == "-" }) == true { return true }
+        guard answer.first?.isNumber == true else { return false }
+        if before.last == ".", before.count < 2 || before.first?.isWhitespace == true || before.first?.isPunctuation == true || before.first == "-" { return true }
+        return before.last == " " && before.first?.isNumber == true && answer.prefix(while: \.isNumber).count == 3
     }
 
     /// Whether the word at this edge goes on. `outside` is what stands next to it, the nearest first.
@@ -95,6 +105,12 @@ struct MadeCardCheck {
         let signs: [Character: Character] = ["’": "'", "‘": "'", "“": "\"", "”": "\"", "‐": "-", "‑": "-", "–": "-", "−": "-"]
         return String(text.map { signs[$0] ?? $0 }).split(whereSeparator: \.isWhitespace).joined(separator: " ")
             .lowercased().precomposedStringWithCanonicalMapping
+    }
+
+    /// The key, but "TT" and "Tt" are two answers, and "5 m" and "5.0m" one.
+    private static func choice(_ text: String) -> String {
+        let text = text.trimmed
+        return text.isShortSymbol && text.allSatisfy(\.isLetter) ? text : key(text).split(separator: " ").flatMap { NoteWords.sameNumber(String($0)) }.joined(separator: " ")
     }
 
     /// For comparing two texts: also without the quotes around them and the marks at the end.

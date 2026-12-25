@@ -7,12 +7,12 @@ enum NoteSigns {
 
     static func isSign(_ sign: Character) -> Bool { dashes.contains(sign) || nearly.contains(sign) || others.contains(sign) }
 
-    /// "273 °C", " 5", "$5", ".5"
+    /// "273 °C", " 5", "$5", ".5", "√2"
     static func startsWithAmount(_ text: some StringProtocol) -> Bool {
         var rest = text.drop(while: \.isWhitespace)
         if rest.first?.isCurrencySymbol == true { rest = rest.dropFirst().drop(while: \.isWhitespace) }
         if rest.first == "." { rest = rest.dropFirst() }
-        return rest.first?.isNumber == true
+        return rest.first.map { $0.isNumber || "√∞".contains($0) } == true
     }
 
     /// "x", "y + 3". Not "a process".

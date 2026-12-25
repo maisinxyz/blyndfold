@@ -20,11 +20,15 @@ struct Fact: Sendable {
     struct Side: Sendable {
         let text: String
         let words, numbers: Set<String>
+        let otherWords: Set<String>          // the other reading of "1,000". Mostly the same as `words`
+        let isNegative: Bool
         let length: Double
 
         init(_ text: String) {
             self.text = text
-            words = Set(NoteWords.compared(text))
+            words = Set(NoteWords.compared(text, keepsSymbols: true))
+            otherWords = text.hasNumber && text.contains(where: ".,".contains) ? Set(NoteWords.compared(text, swapsSeparators: true)) : words
+            isNegative = NoteWords.isNegative(NoteWords.plain(text))
             numbers = words.filter(\.hasNumber)
             length = Double(text.count)
         }
@@ -34,7 +38,7 @@ struct Fact: Sendable {
         (self.term, self.link, self.meaning, self.line) = (term, link, meaning, line)
         (termSide, meaningSide) = (Side(term), Side(meaning))
         questionWord = link == .question ? NoteWords.questionWord(in: meaning) : nil
-        key = NoteWords.key(term) + "|" + NoteWords.key(meaning)
+        key = [term, meaning].map { NoteWords.compared($0, keepsSymbols: true).joined(separator: " ") }.joined(separator: "|")
     }
 
     let questionWord: String?                // of a question, such as "who"
@@ -44,12 +48,12 @@ struct Fact: Sendable {
     /// The fact as a sentence, in the words of the notes. With another meaning in it, the sentence is false.
     func statement(with meaning: String) -> String {
         let sentence = switch link {
-        case .label: "\(term): \(meaning)"
-        case .verb(let verb): "\(term) \(verb) \(meaning.withSmallArticle)"
-        case .called(let verb): "\(meaning) \(verb) \(term)"
-        case .question: "\(meaning) \(term)"
+        case .label: "\(term.withCapital): \(meaning)"
+        case .verb(let verb): "\(term.withCapital) \(verb) \(meaning.withSmallArticle)"
+        case .called(let verb): "\(meaning.withCapital) \(verb) \(term)"
+        case .question: "\(meaning.withCapital) \(term)"
         }
-        return sentence.withCapital + "."
+        return sentence + "."
     }
 }
 
@@ -61,10 +65,18 @@ struct FoundFacts {
 }
 
 extension String {
-    /// The first letter as a capital, unless the word has its own, like mRNA and pH.
+    /// The first letter as a capital, unless the word has its own, like mRNA and pH, or is a symbol, like m/s and kg.
     var withCapital: String {
-        guard let first, let word = split(separator: " ").first, !word.contains(where: \.isUppercase) else { return self }
+        guard let first, let word = split(separator: " ").first, !word.contains(where: \.isUppercase), !startsWithSymbol else { return self }
         return first.uppercased() + dropFirst()
+    }
+
+    /// "m/s", "x²", "f(x)", and "kg" alone or in front of a sign: "m * a".
+    private var startsWithSymbol: Bool {
+        let words = split(separator: " ", maxSplits: 2)
+        guard let word = words.first else { return false }
+        if word.contains(where: { $0.isNumber || "/*^+=<>±°%·×÷_!".contains($0) }) || word.dropFirst().contains("(") { return true }
+        return String(word).isShortSymbol && (words.count == 1 || !String(words[1]).saysSomething)
     }
 
     /// "The" becomes "the", for the middle of a sentence.

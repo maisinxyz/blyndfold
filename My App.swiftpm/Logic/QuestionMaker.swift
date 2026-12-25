@@ -32,9 +32,13 @@ struct RulesCardMaker: CardMaking {
         let wrong = WrongAnswers(facts: facts, language: language, settings: settings)
         let turns = settings.turns.filter { $0 != .multipleChoice || facts.count >= settings.factsForMultipleChoice }
         var coin = Coin(random: random)
+        var turn = 0
         return try facts.indices.map { index in
             try Task.checkCancellation()
-            let kind = turns.isEmpty ? .flashcard : turns[index % turns.count]
+            // A fact that can only be a flashcard takes no turn, else a list of such facts would push out the other types.
+            let isOnlyFlashcard = turns.isEmpty || wrong.namesAKind(facts[index])
+            let kind = isOnlyFlashcard ? .flashcard : turns[turn % turns.count]
+            if !isOnlyFlashcard { turn += 1 }
             let card = card(kind, facts[index], at: index, wrong, &coin)
             return DraftCard(id: card.id, card: card, originalWords: nil, textAnswer: nil)
         }

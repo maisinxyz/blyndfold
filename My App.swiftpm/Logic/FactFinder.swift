@@ -16,21 +16,30 @@ struct FactFinder {
 
     func find(in notes: String) throws -> FoundFacts {
         var found = FoundFacts()
-        var rest = WrappedLines(reader: reader, settings: settings).joined(NoteLines(settings: settings).lines(of: notes))[...]
+        var rest = try WrappedLines(reader: reader, settings: settings).joined(NoteLines(reader: reader, settings: settings).lines(of: notes))[...]
+        if let first = rest.first, first.cells.isEmpty, shapes.isNameOfNotes(first.text) { found.skipped.append(first.original); rest.removeFirst() }
         while let line = rest.popFirst() {
             try Task.checkCancellation()
             if line.isUnclear { found.skipped.append(line.original); continue }
-            if shapes.isChapter(line.text) { continue }
+            if line.cells.isEmpty, let title = shapes.chapterTitle(line.text) { try readChapter(title, line, &rest, into: &found); continue }
             if !line.cells.isEmpty { readRow(line, into: &found) }
             else if let label = shapes.openLabel(line.text) { readLabel(label, line, &rest, into: &found) }
-            else { readSentences(line, &rest, into: &found) }
+            else { try readSentences(line, &rest, into: &found) }
         }
         return withoutRepeats(found)
     }
 
     // MARK: Lines
 
-    /// A row of a table: the first two columns. The others are left out and NOT listed as skipped: with a card made from the
+    /// "Topic 1: Osmosis is the movement of water". A short title, such as "Chapter 3: Cells", is only a heading.
+    private func readChapter(_ title: String, _ line: NoteLine, _ rest: inout ArraySlice<NoteLine>, into found: inout FoundFacts) throws {
+        guard title.contains("?") || reader.isHeadingWithFact(title) || NoteWords.plain(title).count > settings.titleWords else { return }
+        var line = line
+        line.text = title
+        try readSentences(line, &rest, into: &found)
+    }
+
+    /// A row of a table: its term and meaning. The other columns are left out and NOT listed as skipped: with a card made from the
     /// row, listing the row too would say that nothing came of it.
     private func readRow(_ line: NoteLine, into found: inout FoundFacts) {
         let term = line.cells[0], meaning = line.cells[1]
@@ -47,16 +56,20 @@ struct FactFinder {
 
     // MARK: Sentences
 
-    private func readSentences(_ line: NoteLine, _ rest: inout ArraySlice<NoteLine>, into found: inout FoundFacts) {
+    private func readSentences(_ line: NoteLine, _ rest: inout ArraySlice<NoteLine>, into found: inout FoundFacts) throws {
         if let marked = shapes.markedQuestion(line.text) {
-            return readQuestion(marked.question, answer: marked.answer ?? answerBelow(line, &rest), line, into: &found)
+            return readQuestion(marked.question, answer: marked.answer ?? answerBelow(line, marked.question, &rest), line, into: &found)
         }
         let sentences = sentences(in: line.text)
         var waiting = sentences[...], left: [String] = []
         while let sentence = waiting.popFirst() {
+            try Task.checkCancellation()  // here too, because a whole page can be one line
+            let several = reader.factsBetweenSemicolons(in: sentence, line: line.original)
             if sentence.endsWithQuestionMark {
                 let next = waiting.first?.endsWithQuestionMark == false ? waiting.popFirst() : nil
-                readQuestion(sentence, answer: next ?? (waiting.isEmpty ? answerBelow(line, &rest) : nil), line, into: &found)
+                readQuestion(sentence, answer: next ?? (waiting.isEmpty ? answerBelow(line, sentence, &rest) : nil), line, into: &found)
+            } else if !several.isEmpty {
+                found.facts += several
             } else if let fact = reader.fact(in: sentence, line: line.original) {
                 found.facts.append(fact)
             } else {
@@ -65,7 +78,16 @@ struct FactFinder {
         }
         // Of a paragraph only the sentences without a fact are listed.
         if left.count < sentences.count { found.skipped += left }
-        else if !shapes.isTitle(line, hasMore: !rest.isEmpty) { found.skipped.append(line.original) }
+        else if !(shapes.isTitle(line) && rest.first.map(isStartOfSomething) == true) { found.skipped.append(line.original) }
+    }
+
+    /// The line below a title: of the same block, and something that is read. Else the title is listed, so nothing is lost.
+    private func isStartOfSomething(_ next: NoteLine) -> Bool {
+        !next.startsBlock && givesSomething(next)
+    }
+
+    private func givesSomething(_ next: NoteLine) -> Bool {
+        !next.isUnclear && (!shapes.isPlain(next) || sentences(in: next.text).contains { reader.fact(in: $0, line: "") != nil })
     }
 
     /// A cut inside brackets, such as after "(e.g.", is no end of a sentence.
@@ -90,13 +112,21 @@ struct FactFinder {
     }
 
     /// The answer in the next line: marked with "A:", one point below the question, or a plain line that is not the next term.
-    private func answerBelow(_ line: NoteLine, _ rest: inout ArraySlice<NoteLine>) -> String? {
+    private func answerBelow(_ line: NoteLine, _ question: String, _ rest: inout ArraySlice<NoteLine>) -> String? {
         guard let next = rest.first else { return nil }
         if let answer = shapes.markedAnswer(next.text) { rest.removeFirst(); return answer }
+        if isAboutSomethingElse(next.text, than: question) { return nil }
         if let only = onlyPoint(under: line, rest) { rest.removeFirst(); return only.text }
-        guard !next.startsBlock, !next.isBulleted, !line.isBulleted, shapes.isPlain(next) else { return nil }
+        guard !next.startsBlock, !next.isBulleted, !line.isBulleted || line.isNumbered, shapes.isPlain(next) else { return nil }
         rest.removeFirst()
         return next.text
+    }
+
+    /// "Diffusion is the spreading of particles" below "What is osmosis?": a fact that shares no word with the question.
+    private func isAboutSomethingElse(_ text: String, than question: String) -> Bool {
+        guard let fact = reader.fact(in: text, line: ""), fact.link != .label else { return false }
+        let asked = Set(NoteWords.compared(question)).subtracting(PlainNoteLanguageSettings().smallWords)
+        return asked.isDisjoint(with: fact.termSide.words.union(fact.meaningSide.words))
     }
 
     // MARK: A term with nothing behind it
@@ -108,7 +138,7 @@ struct FactFinder {
             rest.removeFirst()
             found.facts.append(fact)
         } else if isAboveList(line, rest) {
-            return
+            if rest.first.map(givesSomething) == false { found.skipped.append(line.original) }  // nothing came of the list either
         } else if reader.isTerm(label) {
             found.open.append((label, line.original))
         } else {
@@ -120,13 +150,14 @@ struct FactFinder {
         guard let next = rest.first, !next.isUnclear else { return false }
         if isUnder(next, line) { return true }
         // Without bullets "Key words:" looks like a term. At the start of a block, with a fact right below, it is a heading.
-        return line.startsBlock && !next.startsBlock && !line.isBulleted && !shapes.isPlain(next)
+        return line.startsBlock && !next.startsBlock && !line.isBulleted && line.text.last.map(":：".contains) == true && !shapes.isPlain(next)
+            && (!next.cells.isEmpty || shapes.openLabel(next.text) == nil)  // "Osmosis:" above "Diffusion:"
     }
 
     // MARK: What stands below a line
 
     private func isUnder(_ next: NoteLine, _ line: NoteLine) -> Bool {
-        (next.isBulleted && !line.isBulleted) || (!next.startsBlock && next.indent > line.indent)
+        next.isBulleted && (!line.isBulleted || (line.isNumbered && !next.isNumbered)) || (!next.startsBlock && next.indent > line.indent)
     }
 
     /// A list of one point that is no fact itself. With more points, none of them is the whole answer.
@@ -137,7 +168,7 @@ struct FactFinder {
     }
 
     private func onlyPlainLine(under line: NoteLine, _ rest: ArraySlice<NoteLine>) -> NoteLine? {
-        guard let next = rest.first, !next.startsBlock, !next.isBulleted, !line.isBulleted, shapes.isPlain(next) else { return nil }
+        guard let next = rest.first, !next.startsBlock, !next.isBulleted, !line.isBulleted || line.isNumbered, shapes.isPlain(next) else { return nil }
         let second = rest.dropFirst().first
         return second.map { !$0.startsBlock && shapes.isPlain($0) } == true ? nil : next
     }

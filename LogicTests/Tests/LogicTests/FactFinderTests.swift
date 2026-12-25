@@ -309,6 +309,83 @@ struct FactFinderTests {
         #expect(try facts(note) == [fact])
     }
 
+    // MARK: From the review and the check of task 28
+
+    @Test(arguments: [
+        ("Factorial of 4: 4*3*2*1", ["Factorial of 4 | : | 4*3*2*1"]), ("Area: l*w*h", ["Area | : | l*w*h"]), ("Power: 5**2", ["Power | : | 5**2"]),
+        ("Bold: a **very** nice *old* thing", ["Bold | : | a very nice old thing"]), ("Permutations of n things: n!", ["Permutations of n things | : | n!"]),
+        ("Five factorial is 5!", ["Five factorial | is | 5!"]),
+        // Wide gaps in a sentence, and tables.
+        ("Osmosis is the movement   of water", ["Osmosis | is | the movement of water"]), ("The movement of   water is called osmosis", ["The movement of water | is called | osmosis"]),
+        ("Napoleon was not   born in France", ["Napoleon | was | not born in France"]),
+        ("1 | Osmosis | movement of water", ["Osmosis | : | movement of water"]),
+        ("Word | Type | Meaning\nubiquitous | adj | found everywhere", ["ubiquitous | : | found everywhere"]),
+        ("| No. | Meaning | Word |\n|---|---|---|\n| 1 | water moving | Osmosis |", ["Osmosis | : | water moving"]),
+        ("Absolute value: |x|", ["Absolute value | : | |x|"]), ("Conditional probability: P(A|B)", ["Conditional probability | : | P(A|B)"]),
+        ("Osmosis|water moving\nDiffusion|particles spreading", ["Osmosis | : | water moving", "Diffusion | : | particles spreading"]),
+        // Marks that touch the text.
+        ("-ase: ending of enzymes", ["-ase | : | ending of enzymes"]), ("-OH: hydroxyl group\n-COOH: carboxyl group", ["-OH | : | hydroxyl group", "-COOH | : | carboxyl group"]),
+        ("-x: opposite of x", ["-x | : | opposite of x"]), ("+ve: positive charge", ["+ve | : | positive charge"]),
+        ("-osmosis: water moving\n-diffusion: spreading", ["osmosis | : | water moving", "diffusion | : | spreading"]),
+        ("- 3 branches: law, order, court\n- 4 seasons: parts of a year", ["3 branches | : | law, order, court", "4 seasons | : | parts of a year"]),
+        // Chapters and headings that hold a fact.
+        ("CH4: methane", ["CH4 | : | methane"]), ("CH3 - methyl group", ["CH3 | : | methyl group"]), ("Osmosis: water moving\nBank notes: paper money", ["Osmosis | : | water moving", "Bank notes | : | paper money"]),
+        ("Topic 1: Osmosis is the movement of water", ["Osmosis | is | the movement of water"]), ("# Osmosis: movement of water", ["Osmosis | : | movement of water"]),
+        ("Osmosis: movement of water\n====", ["Osmosis | : | movement of water"]),
+        // Equals signs.
+        ("der Hund = the dog", ["der Hund | : | the dog"]), ("casa=house", ["casa | : | house"]), ("F = ma", ["F | : | ma"]), ("x = -5", ["x | : | -5"]),
+        ("F = ma is Newton's second law", ["F = ma | is | Newton's second law"]), ("v = d - t", ["v | : | d - t"]), ("x - 5 = 0", ["x - 5 | : | 0"]),
+        ("Second law - F = ma", ["Second law | : | F = ma"]),
+        // Questions, short labels and signs.
+        ("1. What is H2O?\n- Water\n2. What is NaCl?\n- Salt", ["What is H2O? | ? | Water", "What is NaCl? | ? | Salt"]),
+        ("1) What is H2O?\nWater\n2) What is NaCl?\nSalt", ["What is H2O? | ? | Water", "What is NaCl? | ? | Salt"]),
+        ("What is osmosis?\nOsmosis is the movement of water", ["What is osmosis? | ? | Osmosis is the movement of water"]),
+        ("He: helium\nyou: tú", ["He | : | helium", "you | : | tú"]), ("Dollar: $\nDegree: °\nPlus: +\nSemicolon: ;", ["Dollar | : | $", "Degree | : | °", "Plus | : | +", "Semicolon | : | ;"]),
+        ("10 °C - 5 °C: temperature range", ["10 °C - 5 °C | : | temperature range"]),
+        ("Melting point: -39 °C; boiling point: 357 °C", ["Melting point | : | -39 °C", "boiling point | : | 357 °C"]),
+        // A sentence over two lines.
+        ("Napoleon was a French general who\ncrowned himself emperor.", ["Napoleon | was | a French general who crowned himself emperor"]),
+        ("Light is\nnot heavy at all.", ["Light | is | not heavy at all"]),
+        // The end of a text.
+        ("Pi is about 3.14.", ["Pi | is | about 3.14"]), ("[1] Ribosome: makes protein [2]", ["Ribosome | : | makes protein"]), ("Element: a[1]", ["Element | : | a[1]"]),
+    ])
+    func readsWhatIsThere(_ note: String, _ expected: [String]) throws {
+        #expect(try facts(note) == expected)
+        #expect(try open(note).isEmpty && skipped(note).isEmpty)
+    }
+
+    /// No card, but nothing is lost: every line is listed.
+    @Test(arguments: [
+        "ubiquitous | adj | found everywhere", "No insects are mammals", "Newton said that gravity is a force", "Another cause was nationalism",
+        "Water boils at 100 °C\n\nWW2 ended in 1945\n\nThe heart has four chambers", "a = b = c", "osmosis -> water moving\ndiffusion → particles",
+        "Osmosis\nmovement of water through a membrane", "Osmosis\nThe movement of water through a membrane.", "Mitochondria\n- powerhouse of the cell\n- two membranes",
+        "Freezer: -18 °C, fridge: 4 °C", "Cathode - negative, Anode - positive", "Paris is the capital of France, Rome is the capital of Italy.",
+        "The function of the mitochondria is to make\nenergy for the cell.", "The shell command ls | wc counts files.", "Don't forget: the test is on Monday!",
+        "Biology notes: cells",
+    ])
+    func whatIsNotSureIsListed(_ note: String) throws {
+        let found = try find(note)
+        #expect(found.facts.isEmpty && found.open.isEmpty)
+        #expect(found.skipped == note.split(separator: "\n").map(String.init))
+    }
+
+    @Test func labelsWithoutMeaningsAreAllAsked() throws {
+        #expect(try open("Osmosis:\nDiffusion:\nEnzyme:") == ["Osmosis", "Diffusion", "Enzyme"])
+        #expect(try open("Ellipsis: ...\nSemicolon: ;") == ["Ellipsis"])
+        #expect(try open("What is osmosis?\nDiffusion is the spreading of particles") == ["What is osmosis?"])
+        #expect(try open("Absolute zero:\n- 273 °C\n\n- Osmosis: water moving") == ["Absolute zero"])
+    }
+
+    /// Back is tapped while one very long line is read.
+    @Test func cancellingStopsInsideALine() async {
+        struct Cancelling: NoteLanguage {
+            func sentences(in line: String) -> [String] { withUnsafeCurrentTask { $0?.cancel() }; return ["Osmosis is water", "Ice is cold"] }
+            func distance(_ a: String, _ b: String) -> Double { 2 }
+        }
+        let task = Task { try FactFinder(language: Cancelling()).find(in: "one line").facts.count }
+        await #expect(throws: CancellationError.self) { try await task.value }
+    }
+
     @Test func oneNumberWithOtherSignsIsOneFact() throws {
         #expect(try facts("Absolute zero: -273 °C\nAbsolute zero: −273 °C\nAbsolute zero: - 273 °C").count == 1)
         #expect(try facts("Charge of a proton: +1\nCharge of a proton: 1").count == 1)

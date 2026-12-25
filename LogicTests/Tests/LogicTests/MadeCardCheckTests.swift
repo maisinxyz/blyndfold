@@ -62,13 +62,21 @@ struct MadeCardCheckTests {
 
     @Test(arguments: [
         ("273", "Zero: −273 °C"), ("273", "Zero: - 273 °C"), ("273 °C", "Zero is - 273 °C"), ("-5 mg", "Vitamin A: 5 mg"), ("5", "Loss: -$5"), ("$5", "Loss: -$5"),
-        ("-1", "Charge: +1"), ("7", "Acid: pH < 7"), ("5 mm", "Error: ±5 mm"), ("Cl", "Chloride: Cl-"), ("Na", "Sodium: Na+"), ("SO4 2", "Sulfate: SO4 2-"),
+        ("-1", "Charge: +1"), ("7", "Acid: pH < 7"), ("5 mm", "Error: ±5 mm"), ("Cl", "Chloride: Cl-"), ("Na", "Sodium: Na+"), ("Ca2", "Calcium: Ca2+"), ("10", "Thousand: 10^3"), ("10 m", "Speed: 10 m/s"),
+        ("5", "Half: -.5"), ("5", "Solution: x = − 5"), ("000", "Many: 1 000"), ("SO4 2", "Sulfate: SO4 2-"),
     ])
     func rejectsAnswersThatLostTheirSign(answer: String, notes: String) {
         #expect(!finds(answer, in: notes))
     }
 
+    @Test func capitalsCountInShortSymbolsOnly() {
+        #expect(passes(made(.multipleChoice, "Q", "Tt", ["TT", "tt", "tT"]), notes: "Pea: Tt"))
+        #expect(!passes(made(.thisOrThat, "Q", "Paris", ["paris"]), notes: "Paris"))
+    }
+
     @Test func oneNumberWithOtherSignsIsOneAnswer() {
+        #expect(!passes(made(.thisOrThat, "Q", "-5", ["-5.0"]), notes: "Low: -5"))
+        #expect(!passes(made(.thisOrThat, "Q", "5 m", ["5m"]), notes: "Long: 5 m"))
         #expect(!passes(made(.thisOrThat, "Q", "-1", ["− 1"]), notes: "Charge: -1"))
         #expect(!passes(made(.thisOrThat, "Q", "+1", ["1"]), notes: "Charge: +1"))
         #expect(passes(made(.thisOrThat, "Q", "-1", ["1"]), notes: "Charge: -1"))
@@ -92,7 +100,7 @@ struct MadeCardCheckTests {
         let notes = "Osmosis"
         #expect(!passes(made(.multipleChoice, "?a", "Osmosis", ["B", "C"]), notes: notes))
         #expect(!passes(made(.multipleChoice, "?a", "Osmosis", ["B", "C", "D", "E"]), notes: notes))
-        #expect(!passes(made(.multipleChoice, "?a", "Osmosis", ["B", "C", "b."]), notes: notes))
+        #expect(!passes(made(.multipleChoice, "?a", "Osmosis", ["Bee", "C", "bee."]), notes: notes))
         #expect(!passes(made(.multipleChoice, "?a", "Osmosis", ["B", "C", " osmosis"]), notes: notes))
         #expect(!passes(made(.multipleChoice, "?a", "Osmosis", ["B", "C", " "]), notes: notes))
     }

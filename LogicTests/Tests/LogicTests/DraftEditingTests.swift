@@ -147,9 +147,15 @@ struct DraftEditingTests {
         #expect(typedCard(.thisOrThat, "?", "a", ["b", "a"]).state == .full)
     }
 
+    /// Genotypes and units: "Tt" and "TT" are two answers.
+    @Test func shortSymbolsMayDifferInCapitals() {
+        #expect(typedCard(.multipleChoice, "?", "Tt", ["TT", "tt", "tT"]).state == .full)
+        #expect(typedCard(.thisOrThat, "?", "Paris", ["paris"]).state == .halfFilled([.wrong(0)]))
+    }
+
     @Test func theSameChoiceTwiceIsNotFilled() {
         #expect(typedCard(.thisOrThat, "?", "A virus", [" a VIRUS "]).state == .halfFilled([.wrong(0)]))
-        #expect(typedCard(.multipleChoice, "?", "a", ["b", "B", "a"]).state == .halfFilled([.wrong(1), .wrong(2)]))
+        #expect(typedCard(.multipleChoice, "?", "a", ["bee", "Bee", "a"]).state == .halfFilled([.wrong(1), .wrong(2)]))
         #expect(typedCard(.multipleChoice, "", "", ["b", "b"]).state != .empty)
         #expect(typedCard(.thisOrThat, "a", "a", ["b"]).state == .full)  // the question is not a choice
         #expect(typedCard(.flashcard, "a", "a").state == .full)

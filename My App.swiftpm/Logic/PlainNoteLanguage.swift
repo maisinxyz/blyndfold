@@ -9,7 +9,8 @@ struct PlainNoteLanguageSettings {
     var lastBeforeCapital: Set<String> = ["etc", "inc", "ltd", "co", "corp", "jr", "sr", "al"]
     /// A dot after these does not end a sentence before a number: "no. 5", "Dec. 7".
     var beforeNumber: Set<String> = ["no", "nr", "nos", "fig", "figs", "eq", "ch", "vol", "sec", "pp",
-                                     "jan", "feb", "mar", "apr", "jun", "jul", "aug", "sep", "sept", "oct", "nov", "dec"]
+                                     "jan", "feb", "mar", "apr", "jun", "jul", "aug", "sep", "sept", "oct", "nov", "dec",
+                                     "max", "min", "avg", "est", "temp"]
     /// After "U.S." or "vitamin C." only these words start a new sentence. Another capital can be a name: "U.S. Congress".
     var starters: Set<String> = ["the", "a", "an", "it", "its", "this", "that", "these", "those", "they", "he", "she", "we", "you", "i",
                                  "there", "in", "on", "at", "after", "before", "when", "while", "if", "but", "and", "so", "however",
@@ -76,6 +77,7 @@ struct PlainNoteLanguage: NoteLanguage {
         let word = String(text[first..<dot]).lowercased()
         let isOneLetter = word.count == 1 && word.allSatisfy(\.isLetter)
 
+        if first > start, text[first - 1] == "°", isOneLetter { return !text[next].isUppercase }  // "It is 5 °C. Then ..."
         if text[start..<first].allSatisfy(\.isWhitespace) {  // "1. Osmosis", "a. Osmosis"
             if isOneLetter || (word.count <= settings.longestListNumber && word.allSatisfy(\.isNumber)) { return true }
         }

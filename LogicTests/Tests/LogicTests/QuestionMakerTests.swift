@@ -232,6 +232,39 @@ struct QuestionMakerTests {
         #expect(wrong(["Na+", "Na", "Na+"]) == ["Na"])
     }
 
+    /// One value in two writings is never a wrong answer, and two negatives are never against each other.
+    @Test(arguments: [("100 °C", "100°C"), ("two lungs", "2 lungs"), ("1914-1918", "1914 – 1918"), ("3.14", "3,14"), ("1,000 m", "1000 m"), ("1.000 m", "1000 m"),
+                      ("1,000 m", "1 m"), ("-5", "-5.0"), (".5", "0.5"), ("not alive", "never seen"), ("Never", "Absolutely not"), ("No", "Never"), ("have no brain", "lack a brain")])
+    func theSameValueIsNoWrongAnswer(_ one: String, _ other: String) {
+        let facts = [Fact(term: "Alpha", link: .label, meaning: one, line: ""), Fact(term: "Gamma", link: .label, meaning: other, line: "")]
+        let wrong = WrongAnswers(facts: facts, language: PlainNoteLanguage(), settings: QuestionMakerSettings())
+        #expect(wrong.meaning(for: 0) == nil && wrong.meaning(for: 1) == nil && wrong.terms(for: 0).isEmpty && wrong.terms(for: 1).isEmpty)
+        let asked = [one, other].map { Fact(term: $0, link: .question, meaning: "What is it?", line: "") }
+        #expect(WrongAnswers(facts: asked, language: PlainNoteLanguage(), settings: QuestionMakerSettings()).terms(for: 0).isEmpty)
+    }
+
+    /// "Potassium is a metal that reacts with water" is true too.
+    @Test(arguments: ["Sodium is a metal that reacts with water\nPotassium is a soft silvery metal", "Oxygen: a gas\nIron: a metal"])
+    func aKindIsOnlyOnAFlashcard(_ notes: String) async throws {
+        for seed in seeds { #expect(try await cards(notes, seed: seed).allSatisfy { $0.kind == .flashcard }) }
+    }
+
+    @Test func aNegativeIsNeverSaidOfAnotherTerm() async throws {
+        for seed in seeds {
+            for card in try await cards("Rocks: hard mineral things\nViruses: generally not alive at all", seed: seed) { #expect(!card.prompt.hasPrefix("Rocks: generally")) }
+        }
+    }
+
+    @Test func symbolsKeepTheirLetters() async throws {
+        for (note, prompt, answer) in [("bb: blue eyes", "bb", "Blue eyes"), ("speed: m/s", "Speed", "m/s"), ("mass: kg", "Mass", "kg"), ("force: m * a", "Force", "m * a"),
+                                       ("osmosis: water moving", "Osmosis", "Water moving"), ("well-known man: a star", "Well-known man", "A star")] {
+            let card = try await cards(note).first
+            #expect(card?.prompt == prompt && card?.answer == answer)
+        }
+        #expect(Fact(term: "bb", link: .label, meaning: "blue", line: "").statement(with: "blue") == "bb: blue.")
+        #expect(try await cards("TT: tall\nTt: tall").count == 2)
+    }
+
     @Test func signsStayInEveryCard() async throws {
         let notes = "Absolute zero is - 273 °C\nCharge of an electron: -1\nFreezer at home: −18 °C\nOxide ion: 2-\nCharge of a proton: +1\nCl- is the chloride ion"
         let values = ["- 273 °C", "-1", "−18 °C", "2-", "+1", "Cl-"]
@@ -283,7 +316,8 @@ struct QuestionMakerTests {
     /// The best of three tries counts, because other tests run at the same time.
     /// A list, one long paragraph of sentences, one line without any end mark, and questions with answers.
     @Test(arguments: [("Term#: meaning number # of the list here", "\n", 1250), ("The part# is meaning number # of the list.", " ", 1100),
-                      ("loose words here", " ", 3300), ("What is number # of the list? It is answer#.", "\n", 1000)])
+                      ("loose words here", " ", 3300), ("the word is a thing: and - so on", " ", 1250), ("is", " ", 10_000), ("x:", " ", 10_000),
+                      ("Romeo: he says line # to you all\nJuliet: she says line # to you all", "\n", 700), ("What is number # of the list? It is answer#.", "\n", 1000)])
     func tenThousandWordsAreFast(_ pattern: String, _ separator: String, _ times: Int) async throws {
         let notes = (1...times).map { pattern.replacingOccurrences(of: "#", with: "\($0)") }.joined(separator: separator)
         var best = Duration.seconds(1000)

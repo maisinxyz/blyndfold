@@ -18,14 +18,14 @@ struct WrongAnswers {
         guard isSpecific(fact), !givesItselfAway(fact) else { return [] }
         var used: Set = [fact.termSide.words]
         return candidates(for: index, alike: \.termSide)
-            .filter { wrong in meanings(of: wrong).allSatisfy { !saysTheSame($0.meaningSide, fact.meaningSide) } }
+            .filter { wrong in hasFewMeanings(wrong) && meanings(of: wrong).allSatisfy { !saysTheSame($0.meaningSide, fact.meaningSide) } }
             .filter { used.insert($0.termSide.words).inserted }
     }
 
     /// The fact whose meaning makes the best false sentence with the term of this one.
     /// None for a question: "Who wrote Hamlet? Austen." is no statement.
     func meaning(for index: Int) -> Fact? {
-        guard facts[index].link != .question else { return nil }
+        guard facts[index].link != .question, hasFewMeanings(facts[index]) else { return nil }
         return candidates(for: index, alike: \.meaningSide).first { wrong in
             isSpecific(wrong) && meanings(of: facts[index]).allSatisfy { !saysTheSame($0.meaningSide, wrong.meaningSide) }
         }
@@ -59,19 +59,37 @@ struct WrongAnswers {
 
     private func meanings(of fact: Fact) -> [Fact] { sameTerm[fact.termSide.words] ?? [fact] }
 
+    private func hasFewMeanings(_ fact: Fact) -> Bool { meanings(of: fact).count <= settings.meaningsPerTerm }
+
     /// The same words, one text inside the other ("a gas", "a gas in the air"), or almost the same meaning.
     /// Texts with other numbers are never the same: World War 1, World War 2.
     private func saysTheSame(_ a: Fact.Side, _ b: Fact.Side) -> Bool {
-        if a.words.isSubset(of: b.words) || b.words.isSubset(of: a.words) { return true }
+        if a.isNegative && b.isNegative { return true }  // "Never", "Absolutely not"
+        for (one, other) in [(a.words, b.words), (a.otherWords, b.words), (a.words, b.otherWords)]
+        where one.isSubset(of: other) || other.isSubset(of: one) { return true }
         return a.numbers == b.numbers && language.distance(a.text, b.text) < settings.sameBelow
     }
 
     /// "Water is important" and "Enzymes are proteins" fit many things. A name, a number or some more words fit one.
+    /// "Viruses: not alive" fits all that is not alive, and "a metal" every metal.
     private func isSpecific(_ fact: Fact) -> Bool {
+        if fact.link == .question { return true }
+        if fact.meaningSide.isNegative { return false }
+        guard !namesAKind(fact) else { return false }
         guard case .verb = fact.link else { return true }
         let words = NoteWords.compared(fact.meaning)
-        if let first = words.first, NoteWords.negative.contains(first) { return false }
         return words.count >= settings.specificWords || fact.meaning.contains { $0.isUppercase || $0.isNumber }
+    }
+
+    /// "Sodium is a metal", "Oxygen: a gas". Only a flashcard is fair. A longer meaning says enough to fit one thing.
+    func namesAKind(_ fact: Fact) -> Bool {
+        switch fact.link {
+        case .label: break
+        case .verb(let verb): guard ["is", "are", "was", "were"].contains(verb) else { return false }
+        case .called, .question: return false
+        }
+        let words = NoteWords.plain(fact.meaning)
+        return words.first.map(["a", "an"].contains) == true && words.count < settings.kindWords
     }
 
     /// "Photosynthesis: photosynthesis is how plants make food".

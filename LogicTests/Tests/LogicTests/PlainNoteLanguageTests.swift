@@ -29,6 +29,8 @@ struct PlainNoteLanguageTests {
         ["Wait... then go.", "Stop…", "Now what?"],
         ["He said \"Go.\"", "Then he left (at once.)", "Done."],
         ["\"Why?\" she asked.", "No answer."],
+        ["It is 5 °C.", "Then it rains."],
+        ["The top speed is max. 100 km/h.", "It is slow."],
         ["Visit www.example.com for more."],
     ])
     func splitsLikeAReader(sentences: [String]) {
