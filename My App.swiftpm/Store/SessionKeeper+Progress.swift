@@ -6,6 +6,8 @@ import Foundation
 
 extension SessionKeeper {
     func saveProgress(of round: RoundSnapshot, _ sitting: Sitting, answer: AnswerRecord?, isFinished: Bool) {
+        // Only turning a card over on Study opens no round: a set with nothing open still asks about its missed cards at Start.
+        if round.kind == .flipping, !sitting.wasPlayed, !isFinished { return }
         var progress = store.progress
         if round.kind == .picked {
             // No place can bring a picked round back, so it counts at every save, as if it ended here.

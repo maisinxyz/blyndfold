@@ -26,6 +26,7 @@ extension SessionEngine {
         guard let round else { return }
         state.bar = round.bar
         state.total = state.bar.count
+        state.roundIsOver = round.isOver
     }
 
     func readQuestion() {

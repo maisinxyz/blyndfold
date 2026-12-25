@@ -74,7 +74,7 @@ enum SessionEvent {
     case answered(AnswerRecord)      // a first try. Already in `answers`. Never practice
     case moved                       // the queue or the position changed without a new first try: practice, or a card that keeps the answer
                                      // it had before the user flipped back
-    case paused
+    case paused                      // or a card on Study was turned over: only the time changed
     case left                        // the user stopped before the end. Nothing follows in this sitting
     case finished                    // comes right after the last `answered` or `moved`, before its feedback plays. Nothing follows.
                                      // The keeper saves the end already with that last one, so the app may close between the two

@@ -11,7 +11,7 @@ final class SessionKeeper: SessionKeeping {
         var day: String
         var earlier: Int  // how many answers of the round were given in sittings before this one
         var cardsBefore: [UUID: CardProgress]  // difficulty and missed cards when it started
-        var wasPlayed = false  // anything was answered, also practice
+        var wasPlayed = false  // anything was answered, also practice, or a card on Study was swiped
         var isOver = false
     }
 
