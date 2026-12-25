@@ -15,8 +15,9 @@ struct StackCard: Identifiable, Equatable {
 /// Make a new one each time Study opens, another set is chosen, a session ended, the stats were reset, or a card or the set was
 /// edited or deleted. Not at every change of `store.sets`: the first touch changes it too (`lastStudied`), and a new stack then
 /// would throw this one away at the first tap.
-/// Call `left` on the old one first, before the reset, the edit or the start of the questions. After it, `left` would save the
-/// old cards and answers again.
+/// Call `left` on the old one first, before the reset, the edit or the start of the questions. After a reset or an
+/// edit, `left` would save the old cards and answers again.
+/// An old stack is of no use once a session ran: without `left` before it, nothing the stack does afterwards is saved.
 @MainActor
 final class CardStack {
     private struct Round {

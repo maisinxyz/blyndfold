@@ -26,12 +26,15 @@ struct SetProgress: Equatable {
 
 extension SetProgress {
     /// `open` is what Continue opens, `openWhole` the open round of the whole set, `new` what Start opens. nil: there is none.
-    init(open: RoundRequest?, openWhole: RoundRequest?, new: RoundRequest?, isNew: Bool, wasFinished: Bool) {
+    /// `passed` are the cards the saved place of the whole set is past, nil without a place. Used when that round cannot go on:
+    /// of the cards the set has now, only those are done. Cards that were added since are not.
+    init(open: RoundRequest?, openWhole: RoundRequest?, new: RoundRequest?, isNew: Bool, passed: Set<UUID>?,
+         wasFinished: Bool) {
         let cards = Set((new?.cards ?? []).filter(SessionRound.canBeAsked).map(\.id))
         let round = open.map(Self.count), whole = openWhole.map(Self.count)
         self.init(isNew: isNew, continues: open != nil, card: (round?.done ?? 0) + 1, total: round?.total ?? cards.count,
                   missed: open == nil ? (new?.missed ?? []).intersection(cards) : [],
-                  done: whole?.done ?? (wasFinished ? cards.count : 0), doneOf: whole?.total ?? cards.count)
+                  done: whole?.done ?? passed?.intersection(cards).count ?? (wasFinished ? cards.count : 0), doneOf: whole?.total ?? cards.count)
     }
 
     /// The cards the round itself will have, also when some were deleted or edited since. Practice that comes first is passed

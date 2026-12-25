@@ -95,6 +95,48 @@ struct SetProgressTests {
         #expect(try says("Card 1 of 7", "Start", "7 of 7 done"))
     }
 
+    /// Nothing is left to continue, and the new cards were never seen.
+    @Test func theOpenCardsAreReplaced() throws {
+        try app.press(set)
+        app.tap(true)
+        app.engine.exit()
+        app.store.sets[0].cards = [set.cards[0]] + testSet("New ones", cards: 3).cards
+        #expect(try says("Card 1 of 4", "Start", "1 of 4 done"))
+    }
+
+    @Test(arguments: [false, true])
+    func allCardsAreReplaced(bySwiping: Bool) throws {
+        if bySwiping {
+            let stack = CardStack(app.keeper.flipRound(of: set.id), keeper: app.keeper, clock: app.clock)
+            stack.swipe()
+            stack.left()
+        } else {
+            try app.press(set)
+            app.tap(true)
+            app.engine.exit()
+        }
+        app.store.sets[0].cards = testSet("New ones", cards: 3).cards
+        #expect(try says("Card 1 of 3", "Start", "0 of 3 done"))
+    }
+
+    @Test func aDamagedPlaceThatCannotGoOn() throws {
+        try app.press(set)
+        app.tap(true, true)
+        app.engine.exit()
+        var place = try #require(app.place(set))
+        place.queue = Array(place.queue.prefix(2)) + Array(place.queue.prefix(2))  // each card twice
+        for (position, row) in [(Int.max, "2 of 8 done"), (4, "2 of 8 done")] {
+            place.position = position
+            app.store.progress.places = [place]
+            #expect(try now().rowWords == row)
+        }
+        app.store.sets[0].cards = testSet("New ones", cards: 3).cards
+        for position in [Int.min, -1, 0, 1, Int.max] {
+            app.store.progress.places[0].position = position
+            #expect(try now().rowWords == "0 of 3 done")
+        }
+    }
+
     /// A round that was opened and left before the first answer has nothing done.
     @Test func allOpenCardsAreDeletedBeforeTheFirstAnswer() throws {
         try app.press(set)
