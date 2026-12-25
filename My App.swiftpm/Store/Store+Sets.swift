@@ -76,7 +76,7 @@ extension Store {
     }
 
     /// False: the change did not reach the disk, and the sets are back as they were.
-    private func write(_ new: [StudySet]) -> Bool {
+    func write(_ new: [StudySet]) -> Bool {
         let before = sets
         sets = new
         if setsAreOnDisk { return true }

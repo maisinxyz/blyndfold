@@ -53,7 +53,7 @@ struct FolderSize: Equatable {
     }
 
     /// "5 sets, 75 cards"
-    var words: String { "\(sets) \(sets == 1 ? "set" : "sets"), \(cards) \(cards == 1 ? "card" : "cards")" }
+    var words: String { "\(sets.counted("set")), \(cards.counted("card"))" }
 }
 
 /// The small pictures on a folder card.

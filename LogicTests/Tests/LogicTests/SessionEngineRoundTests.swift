@@ -530,4 +530,55 @@ struct SessionEngineRoundTests {
         }
         #expect(ran == ["ran"])
     }
+
+    // MARK: Hard cards after Continue
+
+    /// Two hard cards were played, and the easier one on top was deleted. An easier one still waits, so it comes before the third hard one.
+    /// The first time through, the order of the set stays (3.4).
+    @Test(arguments: [false, true])
+    func theCardOnTopWasDeletedAfterTwoHardOnes(inSetOrder: Bool) {
+        let cards = Bench.cards(.trueFalse, .trueFalse, .trueFalse, .trueFalse, .trueFalse)  // hard, hard, easy, then hard, easy
+        let hard = Set([0, 1, 3].map { cards[$0].id })
+        let bench = Bench(picker: CardPicker(random: RepeatingRandom(state: 1)))
+        let answers = cards.prefix(2).map { AnswerRecord(card: $0.id, result: .wrong, seconds: 1, peeled: false, mode: .manual) }
+        let queue = cards.map { QueuedCard(card: $0.id, isPractice: false, shownAnswers: ["true", "false"], termFirst: true) }
+        var request = Bench.request(cards.filter { $0.id != cards[2].id }, place:
+            Place(set: UUID(), kind: .wholeSet, queue: queue, position: 2, answers: answers, activeSeconds: 0, saved: Date(timeIntervalSince1970: 0)))
+        request.inSetOrder = inSetOrder
+        request.difficulty = Dictionary(uniqueKeysWithValues: cards.map { ($0.id, hard.contains($0.id) ? 0.9 : 0.2) })
+        #expect(request.startWords == "Continue, question 3 of 4")
+        bench.engine.start(request)
+        #expect(bench.state.card?.id == cards[inSetOrder ? 3 : 4].id && bench.state.whereItIs == "Biology, question 3 of 4")
+        bench.engine.skip()
+        #expect(bench.state.card?.id == cards[inSetOrder ? 4 : 3].id)
+    }
+
+    private enum Since: CaseIterable { case becameHard, edited, isPractice }
+
+    /// The place is always saved (3.9), so Continue opens the card where the user stopped, though it is now a third hard one.
+    /// The easier card comes right behind it.
+    @Test(arguments: Since.allCases)
+    private func continueKeepsTheCardOnTop(since: Since) {
+        var cards = Bench.cards(.trueFalse, .trueFalse, .trueFalse, .trueFalse, .trueFalse)  // the last one is easy, the others hard
+        let hard = Set(cards.prefix(4).map(\.id))
+        let answers = cards.prefix(2).map { AnswerRecord(card: $0.id, result: .wrong, seconds: 1, peeled: false, mode: .manual) }
+        var queue = cards.map { QueuedCard(card: $0.id, isPractice: false, shownAnswers: ["true", "false"], termFirst: true) }
+        if since == .isPractice {
+            queue.insert(queue[0], at: 2)
+            queue[2].isPractice = true
+        }
+        let top = queue[2].card
+        if since == .edited { cards[2] = Card(id: top, kind: .thisOrThat, prompt: "New", answer: "R", wrong: ["L"]) }
+        var request = Bench.request(cards, place:
+            Place(set: UUID(), kind: .wholeSet, queue: queue, position: 2, answers: answers, activeSeconds: 0, saved: Date(timeIntervalSince1970: 0)))
+        request.inSetOrder = false
+        request.difficulty = Dictionary(uniqueKeysWithValues: cards.map { ($0.id, hard.contains($0.id) ? 0.9 : 0.2) })
+        let bench = Bench(picker: CardPicker(random: RepeatingRandom(state: 1)))
+        bench.engine.start(request)
+        #expect(bench.state.card?.id == top && bench.state.isPractice == (since == .isPractice))
+        #expect(Set(bench.state.answers) == (since == .edited ? ["L", "R"] : ["True", "False"]))
+        bench.voice.finish()
+        bench.engine.skip()
+        #expect(bench.state.card?.id == cards[4].id)
+    }
 }

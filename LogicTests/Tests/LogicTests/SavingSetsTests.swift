@@ -321,7 +321,7 @@ struct SavingSetsTests {
             #expect(app.store.sets.map(\.name) == ["Biology", "History"] && app.store.sets[0].cards.count == 4)
             #expect(app.store.drafts.count == 2)
             #expect(try folder.text("progress.json") == progress && folder.text("draft.json") == drafts)
-            #expect(app.store.problems.map(\.kind) == [kind] && app.store.problems.map(\.file) == ["Your sets"])
+            #expect(app.store.problems.filter { $0.file == "Your sets" }.map(\.kind) == [kind])
         }
     }
 

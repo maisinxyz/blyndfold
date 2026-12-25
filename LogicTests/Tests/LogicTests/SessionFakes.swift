@@ -137,7 +137,7 @@ struct FakePicker: CardPicking {
         }
         return new
     }
-    mutating func repaired(_ place: Place, cards: [Card], optionCount: Int) -> Place { repair(place) }
+    mutating func repaired(_ place: Place, cards: [Card], difficulty: [UUID: Double], optionCount: Int) -> Place { repair(place) }
 }
 
 @MainActor

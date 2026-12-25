@@ -84,4 +84,15 @@ struct FolderTests {
         store.move(set: starters[0].id, to: nil)
         #expect(store.stats(ofFolder: Folder.premade) == FolderStats(minutes: 0, percentRight: 0, questions: 0))
     }
+
+    /// On a full phone the sets keep pointing to it, so the folder stays, and a later try works.
+    @Test func aFolderStaysWhenTheSetsCannotBeSaved() throws {
+        let store = open()
+        store.folders = store.folders
+        try folder.block("sets.json.new")
+        #expect(!store.deleteFolder(Folder.premade) && store.folders.count == 1 && store.sets.allSatisfy { $0.folder == Folder.premade })
+        try folder.unblock("sets.json.new")
+        #expect(store.deleteFolder(Folder.premade) && store.problems.isEmpty)
+        #expect(open().folders.isEmpty && open().sets.allSatisfy { $0.folder == nil })
+    }
 }

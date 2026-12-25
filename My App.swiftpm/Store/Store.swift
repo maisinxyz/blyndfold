@@ -23,7 +23,7 @@ final class Store {
     var folders: [Folder] { didSet { save(folders, to: foldersFile, Self.foldersName) } }
     /// At most one for a new set, and one for each set being edited. So opening Edit does not throw away a half-typed new set.
     var drafts: [Draft] { didSet { save(drafts, to: draftFile, Self.draftsName) } }
-    var progress: Progress { didSet { save(progress, to: progressFile, Self.progressName) } }
+    var progress: Progress { didSet { if !placesAreProtected { save(progress, to: progressFile, Self.progressName) } } }
     /// Oldest first.
     var sessions: [SessionRecord] { didSet { save(sessions, to: sessionsFile, Self.sessionsName) } }
     var settings: AppSettings { didSet { save(settings, to: settingsFile, Self.settingsName) } }
@@ -33,6 +33,12 @@ final class Store {
     private(set) var problems: [StoreProblem] = []
     /// False when the last change to the sets is only in memory. After starting over, writing works again.
     var setsAreOnDisk: Bool { !problems.contains { $0.file == Self.setsName && $0.kind != .startedOver } }
+
+    /// False when the app shows the starter sets because the real ones could not be opened in this run.
+    var setsWereOpened: Bool { !problems.contains { $0.file == Self.setsName && $0.kind == .notOpened } }
+    /// The places and missed cards on disk belong to sets the app cannot see now. Playing the starter sets would make them fit those,
+    /// and lose the user's own cards. So the file stays as it is until the next start.
+    private var placesAreProtected = false
 
     private let setsFile: JSONFile<[StudySet]>
     private let foldersFile: JSONFile<[Folder]>
@@ -73,6 +79,11 @@ final class Store {
         (sessionsFile, sessions) = open("sessions.json", Self.sessionsName, else: [], steps: [Self.finishedIntoSessions])
         (settingsFile, settings) = open("settings.json", Self.settingsName, else: AppSettings())
         (appStateFile, appState) = open("app-state.json", Self.appStateName, else: AppState())
+        // A file with a problem of its own needs no more: it is not written anyway, or nothing old is left in it.
+        if problems.contains(where: { $0.file == Self.setsName && $0.kind == .notOpened }), !problems.contains(where: { $0.file == Self.progressName }) {
+            problems.append(StoreProblem(file: Self.progressName, kind: .notOpened))
+            placesAreProtected = true
+        }
         self.problems = problems
     }
 
@@ -80,6 +91,10 @@ final class Store {
     func resetStats() {
         // The sessions last: if the app dies between the two, the old numbers still show, so the user sees it and resets again.
         // The other way round it would look done, and the old misses would come back.
+        if placesAreProtected {  // the user throws them away, so nothing is left to protect
+            placesAreProtected = false
+            problems.removeAll { $0.file == Self.progressName }
+        }
         progress = Progress()
         sessions = []
     }

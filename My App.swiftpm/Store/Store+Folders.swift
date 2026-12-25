@@ -27,24 +27,33 @@ extension Store {
     }
 
     /// Its sets stay, in no folder.
-    func deleteFolder(_ id: UUID) {
-        guard folders.contains(where: { $0.id == id }) else { return }
+    /// False: that did not reach the disk, where the sets would still point to the folder, so it stays. One that is gone already is fine.
+    @discardableResult
+    func deleteFolder(_ id: UUID) -> Bool {
+        guard folders.contains(where: { $0.id == id }) else { return true }
         // The sets first: a crash in between leaves an empty folder, which the user sees and can delete again.
-        changeFolder(to: nil) { $0.folder == id }
+        let changed = inFolder(nil) { $0.folder == id }
+        // Also when no set moves but the disk is behind: sets the app cannot see now can be in the folder.
+        if changed.map(\.folder) != sets.map(\.folder) || !setsAreOnDisk {
+            guard write(changed) else { return false }
+        }
         folders.removeAll { $0.id == id }
+        return true
     }
 
     /// nil: to no folder. A folder that does not exist changes nothing.
     func move(set id: UUID, to folder: UUID?) {
         guard folder == nil || folders.contains(where: { $0.id == folder }) else { return }
-        changeFolder(to: folder) { $0.id == id }
+        let changed = inFolder(folder) { $0.id == id }
+        if changed.map(\.folder) != sets.map(\.folder) { sets = changed }  // the file is written only when it really moves
     }
 
-    /// Writes the file once, and only when a set really moves.
-    private func changeFolder(to folder: UUID?, where belongs: (StudySet) -> Bool) {
-        var changed = sets
-        for index in changed.indices where belongs(changed[index]) { changed[index].folder = folder }
-        if changed.map(\.folder) != sets.map(\.folder) { sets = changed }
+    private func inFolder(_ folder: UUID?, where belongs: (StudySet) -> Bool) -> [StudySet] {
+        sets.map { set in
+            var set = set
+            if belongs(set) { set.folder = folder }
+            return set
+        }
     }
 
     private static func trimmed(_ name: String) -> String { name.trimmingCharacters(in: .whitespacesAndNewlines) }

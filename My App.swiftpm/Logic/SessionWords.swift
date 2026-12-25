@@ -44,7 +44,7 @@ extension SessionState {
         switch phase {
         case .idle, .question, .option, .window, .listening, .feedback, .permissionBox: nil
         case .askingScope:
-            SessionPage(title: "You missed \(missedCount) last time", text: ["\(name), \(total) cards"],
+            SessionPage(title: "You missed \(missedCount) last time", text: ["\(name), \(total.counted("card"))"],
                         buttons: [("Only the \(missedCount) I missed", .onlyMissed), ("The whole set", .wholeSet), ("Back", .exit)])
         case .confirming:
             SessionPage(title: "Did you mean \(answerToConfirm)?", text: ["That one was hard to read. Nod for yes, shake for no."],
@@ -143,10 +143,10 @@ extension SessionState {
 extension RoundRequest {
     /// Under the name of a set: "Start, 15 cards" or "Continue, question 7 of 15".
     var startWords: String {
-        guard let place else { return "Start, \(cards.filter(SessionRound.canBeAsked).count) cards" }
+        guard let place else { return "Start, \(cards.filter(SessionRound.canBeAsked).count.counted("card"))" }
         // Made to fit the cards as Continue does it, or a card that got another type would not be counted.
         var picker = CardPicker()
-        let fitting = picker.repaired(place, cards: cards, optionCount: optionCount)
+        let fitting = picker.repaired(place, cards: cards, difficulty: [:], optionCount: optionCount)  // the order changes no number
         let round = SessionRound(set: set, kind: kind, cards: cards, difficulty: [:], queue: fitting.queue, position: fitting.position)
         return round.isOver ? "Continue" : "Continue, question \(round.number) of \(round.bar.count)"
     }

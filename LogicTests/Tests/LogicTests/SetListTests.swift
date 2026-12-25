@@ -51,6 +51,15 @@ struct SetListTests {
         #expect(FolderSize((0..<5).map { set("\($0)", cards: 15) }).words == "5 sets, 75 cards")
     }
 
+    @Test @MainActor func oneCardIsNotCards() {
+        let card = Bench.card(.trueFalse, 1)
+        #expect(Bench.request([card]).startWords == "Start, 1 card")
+        #expect(Bench.request([card, Bench.card(.trueFalse, 2)]).startWords == "Start, 2 cards")
+        var state = SessionState()
+        (state.phase, state.name, state.total, state.missedCount) = (.askingScope, "Biology", 1, 1)
+        #expect(state.page?.text == ["Biology, 1 card"])
+    }
+
     @Test(arguments: [(0, 0, 0), (2, 2, 0), (3, 3, 0), (4, 3, 1), (5, 3, 2)])
     func threeCoversAndHowManyMore(sets: Int, shown: Int, more: Int) {
         let covers = FolderCovers((0..<sets).map { set("\($0)") })

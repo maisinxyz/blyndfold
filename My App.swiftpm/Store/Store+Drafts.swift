@@ -12,7 +12,10 @@ extension Store {
     }
 
     /// Call it at every change. A draft nothing was changed in is not kept, nor one of a set that is gone: it could never be opened.
+    /// While the real sets could not be opened, only a new set is kept. A draft of the starter set that shows instead would not have
+    /// the user's own cards, and saving it later would delete them.
     func keepDraft(_ draft: Draft) {
+        guard draft.editing == nil || setsWereOpened else { return }
         guard let fresh = freshDraft(editing: draft.editing), !draft.isUnchanged(from: fresh) else { return discardDraft(editing: draft.editing) }
         var all = drafts
         let index = all.firstIndex { $0.editing == draft.editing } ?? all.count

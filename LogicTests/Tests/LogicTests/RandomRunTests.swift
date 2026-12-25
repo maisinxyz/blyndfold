@@ -53,8 +53,10 @@ private final class RandomUser {
         var practised: [UUID: Int] = [:]
         var asked: Asked?                                   // has no answer yet, so it must be asked again
         var difficulty: [UUID: Double] = [:]
-        var isInSetOrder = false, wasEdited = false
-        var orderIsOld = false, isUnspaced = false          // see hardCards()
+        var isInSetOrder = false
+        var changed: Set<UUID> = []                         // cards edited since it was left
+        var top: UUID?                                      // where Continue must start, until it did
+        var isUnspaced = false                              // see hardCards()
         var left: [UUID] { cards.filter { card in !tries.contains { $0.card == card } } }
         var missed: [UUID] { tries.filter { $0.result != .right }.map(\.card) }
         init(_ kind: RoundKind, set: UUID?, cards: [UUID]) { (self.kind, self.set, self.cards) = (kind, set, cards) }
@@ -235,13 +237,15 @@ private final class RandomUser {
         if now == nil { begins(state) }
         guard let round = now, let card = state.card else { return must(false, "a question without a round") }
         let isTried = round.tries.contains { $0.card == card.id }
+        if let top = round.top { must(card.id == top, "Continue starts with another card") }
         if let asked = round.asked {
             must(asked == (card.id, state.isPractice, state.answers, state.flashcard?.termFirst), "another card than the one without an answer")
         } else {
             round.asked = (card.id, state.isPractice, state.answers, state.flashcard?.termFirst)
             if let flashcard = state.flashcard { count(flashcard.termFirst ? "term first" : "meaning first") }
-            if !state.isPractice { hardCards(round, card.id) }
+            if !state.isPractice, round.top == nil { hardCards(round, card.id) }
         }
+        round.top = nil
         must(round.cards.contains(card.id), "a card that is not in the round")
         must(isTried == state.isPractice, isTried ? "a way back to an answered question" : "practice of a new card")
         must(!state.isPractice || round.missed.contains(card.id), "practice of a right card")
@@ -258,12 +262,12 @@ private final class RandomUser {
     }
 
     /// 3.4: no third hard card in a row while an easier one is left. Practice may be a third one.
-    /// Known mistakes, left out here:
-    /// - the first card after Continue, when cards or their difficulty changed since (F3 in work/reports/26-rules.md)
+    /// Continue starts with the card where the user stopped, also when that one became hard since. The cards behind it are checked.
+    /// Known mistake, left out here:
     /// - only the missed of a set that was never finished (finding 1 in work/reports/26-random.md). Fixed: remove `isUnspaced`.
     private func hardCards(_ round: Round, _ card: UUID) {
         func isHard(_ card: UUID) -> Bool { round.difficulty[card, default: 0.5] > 0.6 }
-        guard !round.isInSetOrder, !round.isUnspaced, !round.orderIsOld, round.played.count >= 2, round.played.suffix(2).allSatisfy(isHard) else { return }
+        guard !round.isInSetOrder, !round.isUnspaced, round.played.count >= 2, round.played.suffix(2).allSatisfy(isHard) else { return }
         count("third after two hard")
         must(!isHard(card) || round.left.allSatisfy(isHard), "a third hard card in a row")
     }
@@ -283,9 +287,12 @@ private final class RandomUser {
             round.cards.removeAll { !known.contains($0) }
             round.tries.removeAll { !known.contains($0.card) }
             round.played.removeAll { !known.contains($0) }
-            if round.wasEdited { round.asked = nil }
-            round.orderIsOld = round.wasEdited || round.isUnspaced || round.cards.contains { round.difficulty[$0] != difficulty[$0] }
-            (round.wasEdited, round.isUnspaced) = (false, false)
+            if let asked = round.asked, !known.contains(asked.card) { round.asked = nil }
+            if let asked = round.asked, round.changed.contains(asked.card) {  // the same card, with new answers. asks() looks at those
+                round.asked?.answers = state.answers
+                round.asked?.termFirst = state.flashcard.map { asked.termFirst ?? $0.termFirst }
+            }
+            (round.changed, round.isUnspaced) = ([], false)
             now = round
             count("continued")
         } else {
@@ -308,7 +315,6 @@ private final class RandomUser {
     private func answered(_ round: Round, _ asked: Asked, _ result: Logic.Result) {
         round.asked = nil
         hasFailed = false
-        round.orderIsOld = false
         round.played.append(asked.card)
         guard !asked.isPractice else {
             count("practice")
@@ -660,6 +666,7 @@ private final class RandomUser {
             guard let request else { return must(next.cards.isEmpty, "nothing to play") }
             guard isFree else { return ignored { engine.start(request) } }
             wanted = next
+            if let place = continued?.place, let old = next.old { old.top = canBeAsked([place.queue[place.position].card]).first }
             let playable = canBeAsked(next.cards), wasMissed = playable.filter { missed[$0] == true }
             engine.start(request)
             if playable.isEmpty { return must([.idle, .finished].contains(state.phase), "plays nothing") }
@@ -711,15 +718,20 @@ private final class RandomUser {
         let set = number(0...1), cards = store.sets[set].cards, index = number(0...(cards.count - 1)), new = newCard()
         count("edits")
         step("edit") {
-            switch number(0...4) {
+            // The card where the user stopped can go too, so that hard cards come together (3.4).
+            let place = store.progress.places.last { $0.set == store.sets[set].id }
+            let top = place.flatMap { place in cards.firstIndex { $0.id == place.queue[place.position].card } }
+            switch number(0...6) {
             case 0 where cards.count > 1: store.sets[set].cards.remove(at: index)
+            case 5...6 where cards.count > 1: store.sets[set].cards.remove(at: top ?? index)
             case 1: store.sets[set].cards.insert(new, at: index)
             case 2: store.sets[set].cards.swapAt(index, 0)
             case 3: store.settings.optionCount = number(3...4)
-            default: store.sets[set].cards[index] = Card(id: cards[index].id, kind: new.kind, prompt: "Q", answer: new.answer, wrong: new.wrong)
+            default:
+                store.sets[set].cards[index] = Card(id: cards[index].id, kind: new.kind, prompt: "Q", answer: new.answer, wrong: new.wrong)
+                for round in open { round.changed.insert(cards[index].id) }
             }
         }
-        for round in open where round.set == store.sets[set].id { round.wasEdited = true }
     }
 
     /// iOS closes the app without a goodbye, and it is opened again. The files must hold everything.
