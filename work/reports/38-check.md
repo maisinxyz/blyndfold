@@ -57,3 +57,23 @@ print(row.questions, row.right, row.wrong)   // 9 questions, 6 right, 1 wrong
 
 ## Not run or not testable here
 Screens, screenshots, VoiceOver, Reduce Motion, large text, permissions, airplane mode, app build with Xcode, Simulator. AirPods motion, camera, vibration and stem presses: not testable here. Whether iOS lists two Apple voices with the same name (compact and enhanced), which Settings would show twice. The real ContinuousClock and notification delivery.
+
+## Retest (of a008797, Linux, Swift 6.1.3): FAIL, one new mistake from the fix of mistake 1
+| # | Point | Result |
+| --- | --- | --- |
+| 1 | Late `left()` | Pass. Two stacks, two late lefts each: before, between, paused, after the end, after exit; picked, missed, scope question. Random mix, 500 runs: 1337 stacks kept for a late goodbye, 1889 reopenings, 21414 answers: all in sessions.json, none extra. No event without `started` |
+| 2 | Last open card deleted | **FAIL**, below. The case of mistake 1 itself is fixed ("3 of 3 done"). Missed round: right. Opened, never answered: "0 of 3 done", right |
+| 3 | Stack without `back()` | Pass. Next swipe after the end is a new sitting with a new id. Streak 1 twice on one day, 2 the next day |
+| 4 | `Store.choose` | Pass. Kept after reopening, a late `left()` does not undo it, a deleted set changes nothing, break time stays |
+| 5 | Voice without a name | Pass. No row, the chosen one reads as Zoey |
+| 6 | The first check again | Pass. Full suite 530 tests, fresh build, 0 warnings. 571 finished sittings of today's files: same. Break 320000 presses, calendar: no difference |
+| 7 | Scope | Pass. Only Logic, Store, LogicTests, work/ |
+
+**New mistake: cards never seen show as done (small to medium).** `Store/SessionKeeper+Study.swift:13` and `:15`.
+Steps: set of 4 cards. Start, answer 1, Exit. Delete the 3 open cards, add 3 new ones. Read `progress(of:)`.
+Expected: the 3 new cards are not done: "1 of 4 done" or "0 of 4 done". Actual: row **"4 of 4 done"**, Study "Card 1 of 4", Start. Before the fix: "0 of 4 done".
+Also: delete the studied card too: "3 of 3 done" with no card of the set ever seen. The same after one swipe on Study and replacing all cards.
+Cause: `position > 0` is taken as "what is left is through", without looking whether what is left was in that round.
+
+Not counted: a screen that keeps a stack through a session without `left()` now saves nothing from it (by reading; against the comment at `CardStack.swift:17`). A late `left()` loses the flipping time since the last touch, as meant.
+Not run: merge with `sets-logic` (review 2 says an edit there brings mistake 1 back), Xcode, Simulator, iPhone, screens, VoiceOver, Reduce Motion, large text, airplane mode. AirPods motion, camera, vibration, stem presses: not testable here. No screenshots: there are no screens.
