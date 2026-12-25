@@ -877,7 +877,7 @@ Groups are 350 wide at x 20, 26 apart. Group names are 14/600 in #A4A8B2. Rows a
 | | Redo the warm-up | | Core |
 | | Replay the walkthrough | | Core |
 | Sound and feel | Sounds | Felt | Core |
-| | Voice | Automatic | Core |
+| | Voice | Zoey | Core |
 | | Voice speed | Normal | Core |
 | | Vibration | Switch, on | Core |
 | Reminder | Daily reminder | Switch, on | Later |
@@ -905,7 +905,7 @@ Bar: back arrow at (16, 49), the title 18/700, centred. Choices are 58 high with
 | Gesture strictness (81) | Relaxed: Small movements count. Normal. Strict: Only big, clear movements count | |
 | Multiple choice (82) | 3 answers. 4 answers | |
 | Sounds (24) | Felt: Warm and soft. Glass: Clear and bright. Drop: Round and playful | |
-| Voice (83) | Automatic: The best voice on this iPhone. Then the voices on the device, such as Samantha: American, Daniel: British, Karen: Australian | Only voices already on this iPhone show up here. |
+| Voice (83) | Zoey, Toby, Easton. Then the Apple voices on the device, such as Samantha: American, Daniel: British, Karen: Australian | Zoey, Toby and Easton come with Blyndfold. The others are already on this iPhone. |
 | Voice speed | Slow. Normal. Fast | |
 | Background (later) | Dots, Contour lines, Slashes, Waves, each with a 40-point picture | |
 
@@ -1296,7 +1296,7 @@ Each note below is: pitch, start in seconds, length in seconds, loudness. The ke
 - Missed cards come back in both ears, like any other card (Vince, 2026-12-24).
 - Bus mode plays its sound and shows a pop-up. It does not speak (D-27).
 - Follow the sound uses cues from the left, right, above and below (4.15).
-- The voice is an Apple voice on the device, at normal speed (D-43, D-75).
+- The voice is Zoey, at normal speed (D-43, D-75).
 - Starting a session pauses other audio, and it stays paused (D-90).
 
 ## 7. Accessibility and Reduce Motion
