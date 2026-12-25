@@ -5,14 +5,14 @@ import Testing
 @MainActor
 struct ShortWayTests {
     private struct Broken: Error {}
-    private final class Heard { var reports: [String] = [], noCuts = 0 }
+    private final class Heard { var reports: [String] = [], noCuts = 0, marks = 0 }
     private let maker = FakeMaker(), player = FakePlayer(), clock = FakeClock(), heard = Heard()
     private let voice: PhononVoice
     private nonisolated static let sentences = [ShortWay.sentence, .calmSentence]
 
     init() {
         voice = PhononVoice(maker: maker, player: player, clock: clock)
-        voice.onNoCut = { [heard] in heard.noCuts += 1 }
+        voice.onAlone = { [heard] in if $0 == nil { heard.marks += 1 } else { heard.noCuts += 1 } }
     }
 
     private func speak(_ text: String) async {
@@ -75,6 +75,26 @@ struct ShortWayTests {
         #expect(maker.texts == [sentence])
     }
 
+    /// The pause after the mark could be taken for the one before the text, and then "Left" is lost.
+    @Test(arguments: [
+        ("Left: Iron", "Left: Iron"), ("Paris, France", "Paris, France"), ("Mt. Everest", "Mt. Everest"), ("Iron (metal)", "Iron (metal)"),
+        ("cell - wall", "cell - wall"), ("DNA, RNA", "dee en ay, ar en ay"),
+    ], sentences)
+    func aTextWithAMarkBetweenItsWordsIsSaidAlone(text: (written: String, said: String), way: ShortWay) async {
+        voice.shortWay = way
+        await speak(text.written)
+        #expect(maker.texts == [text.said] && maker.temperatures == [way.temperature(PhononSettings())])
+        await make(sound(0.4) + sound(0.3, 0) + sound(0.4))
+        await hear()
+        #expect(heard.reports == ["\(text.written) finished"] && heard.marks == 1 && heard.noCuts == 0)
+    }
+
+    @Test(arguments: ["X-ray", "Newton's law", "(Iron)", "Cell wall,", "\"Iron\""]) func otherMarksDoNotMatter(text: String) async {
+        voice.shortWay = .sentence
+        await speak(text)
+        #expect(maker.texts.first?.hasPrefix("The answer is: ") == true && heard.marks == 0)
+    }
+
     // MARK: Only the word is heard
 
     @Test(arguments: sentences) func onlyTheWordIsHeardAndOnlyWhenAllIsMade(way: ShortWay) async {
@@ -95,7 +115,7 @@ struct ShortWayTests {
     func moreThanOneSpokenWordNeedsOnePauseOnly(text: String, isCut: Bool) async {
         voice.shortWay = .sentence
         await speak(text)
-        await make(sound(0.4) + sound(0.2, 0) + sound(0.1) + sound(0.2, 0) + sound(0.4))
+        await make(sound(0.55) + sound(0.2, 0) + sound(0.1) + sound(0.2, 0) + sound(0.4))
         #expect(maker.texts.count == (isCut ? 1 : 2) && heard.noCuts == (isCut ? 0 : 1))
     }
 

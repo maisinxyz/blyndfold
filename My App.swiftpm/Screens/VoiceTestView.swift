@@ -8,7 +8,7 @@ struct VoiceTestView: View {
         let word: String
         let way: ShortWay
         var firstSound: Double?
-        var isCut = true
+        var alone: String?  // why it was not said in a sentence
     }
     private static let ways: [(way: ShortWay, letter: String, meaning: String)] = [
         (.today, "A", "as it is now"),
@@ -26,6 +26,7 @@ struct VoiceTestView: View {
     @State private var next = 0  // the piece of the card that Next reads
     @State private var last: VoiceTestCard.Turn?
     @State private var reading = "Nothing read yet"
+    @State private var readings = 0  // the number of the text that is read. The same text can be read twice in a row
     @State private var typed = "You missed 3 last time. Nod for only those. Shake for the whole set."
     @State private var firstSound: Double?
     @State private var slowest: Double?
@@ -75,7 +76,7 @@ struct VoiceTestView: View {
                 slowest = max($0, slowest ?? 0)
                 take?.firstSound = $0
             }
-            phonon.onNoCut = { take?.isCut = false }
+            phonon.onAlone = { take?.alone = $0.map(noCutWords) ?? "It has a mark between its words, so it was said alone." }
             phonon.onWait = { waits.append($0) }
         }
     }
@@ -245,12 +246,11 @@ struct VoiceTestView: View {
 
     private func read(_ turn: VoiceTestCard.Turn, with speaker: any Speaking, way: ShortWay = PhononSettings().shortWay) {
         begin(way)
-        last = turn
         speaker.speed = speed
-        reading = "Reading: \(turn.text)"
+        let number = show(turn)
         speaker.speak(turn.text, in: turn.ear ?? ear) { wasStopped in
             // The report of a text that was stopped by the next one comes when that one is being read.
-            if reading == "Reading: \(turn.text)" || !wasStopped { reading = "\(wasStopped ? "Stopped" : "Finished"): \(turn.text)" }
+            if number == readings { showEnd(of: turn, wasStopped) }
         }
     }
 
@@ -265,15 +265,25 @@ struct VoiceTestView: View {
     /// Not read(): that calls stop(), which throws the prepared text away.
     private func readOn(_ turns: ArraySlice<VoiceTestCard.Turn>, pause: Double) {
         guard let turn = turns.first else { return }
-        let rest = turns.dropFirst(), now = "Reading: \(turn.text)"
-        last = turn
-        reading = now
+        let rest = turns.dropFirst(), number = show(turn)
         phonon.speak(turn.text, in: turn.ear ?? ear) { wasStopped in
-            guard reading == now else { return }  // something else is read by now
-            reading = "\(wasStopped ? "Stopped" : "Finished"): \(turn.text)"
+            guard number == readings else { return }  // something else is read by now
+            showEnd(of: turn, wasStopped)
             if !wasStopped { readOn(rest, pause: SessionSettings().betweenOptions) }
         }
         if let next = rest.first { phonon.prepare(next.text, pause: pause) }
+    }
+
+    /// Gives back the number of this reading.
+    private func show(_ turn: VoiceTestCard.Turn) -> Int {
+        last = turn
+        reading = "Reading: \(turn.text)"
+        readings += 1
+        return readings
+    }
+
+    private func showEnd(of turn: VoiceTestCard.Turn, _ wasStopped: Bool) {
+        reading = "\(wasStopped ? "Stopped" : "Finished"): \(turn.text)"
     }
 
     private func stop() {
@@ -295,8 +305,16 @@ struct VoiceTestView: View {
     private var takeWords: String {
         guard let take else { return "No word tapped yet" }
         let text = "\(take.word), way \(letter(of: take.way)). From tap to first sound: \(words(take.firstSound, "seconds"))."
+        guard let alone = take.alone else { return text }
         // Then E is said alone too, but still calm.
-        return take.isCut ? text : text + " No safe cut, so this was \(letter(of: take.way == .calmSentence ? .calm : .today))."
+        return "\(text) \(alone) So this was \(letter(of: take.way == .calmSentence ? .calm : .today))."
+    }
+
+    /// With what was measured, so it is known which number in PhononSettings is wrong.
+    private func noCutWords(_ pauses: [WordCut.Pause]) -> String {
+        let seconds = { (samples: Int) in words(Double(samples) / PhononSettings().sampleRate, "seconds") }
+        let quiet = pauses.map { "\(seconds($0.lasts)) of quiet, \(seconds($0.after)) after the voice began" }.joined(separator: "; ")
+        return "No safe cut: \(quiet.isEmpty ? "no quiet in the sentence" : quiet)."
     }
 
     private func letter(of way: ShortWay) -> String { Self.ways.first { $0.way == way }?.letter ?? "" }

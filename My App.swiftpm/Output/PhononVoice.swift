@@ -34,8 +34,10 @@ struct PhononSettings {
     // Where the word begins in that sentence. All guesses, not measured.
     var cutQuiet = 0.2            // seconds of quiet before the word, at least
     var cutBelow: Float = 0.005   // the height of a sample that still counts as quiet there. Higher than quietBelow, because a pause inside a sentence is less quiet
-    var leadInLasts = 0.35...0.9  // seconds. A pause that comes sooner or later is not the one before the word
-    var shortestWord = 0.1        // seconds from its first to its last speech
+    var leadInLasts = 0.5...0.9   // seconds. A pause that comes sooner or later is not the one before the word
+    var shortestWord = 0.2        // seconds from its first to its last speech
+    var softestWord: Float = 0.25 // its loudest sample, as a share of the loudest one of the lead-in. Softer is only a breath
+    var shownQuiet = 0.05         // seconds. shortcut: shorter quiet is not shown on the voice test page, remove with it
 }
 
 /// Turns text into sound, piece by piece. A protocol, so a fake can stand in during tests.
@@ -96,9 +98,9 @@ final class PhononVoice: Speaking {
     /// The seconds between the speech of two texts in a row, when both were heard.
     /// shortcut: only for the voice test page, remove with it.
     var onWait: (_ seconds: Double) -> Void = { _ in }
-    /// A text could not be cut out of its sentence, so it is made alone.
-    /// shortcut: only for the voice test page, remove with it.
-    var onNoCut: () -> Void = {}
+    /// A text that should be said in a sentence is made alone. With the quiet parts of the sentence if none of them was a safe cut,
+    /// or nil if it has a mark between its words. shortcut: only for the voice test page, remove with it.
+    var onAlone: (_ pauses: [WordCut.Pause]?) -> Void = { _ in }
     /// About the last text: the voice failed, so another one can still read it. Not when it was stopped or iOS took the sound away.
     private(set) var couldNotRead = false
     /// Only together with couldNotRead: other headphones ended it, and the voice itself is fine. So it can read the text again.
@@ -161,7 +163,7 @@ final class PhononVoice: Speaking {
         let words = Spelling.forVoice(text), way = ShortWay.fits(text, settings) ? shortWay : .today
         let temperature = way.temperature(settings)
         let pieces = way.isSentence
-            ? WordInSentence.pieces(of: words, temperature: temperature, from: maker, settings) { [weak self] in self?.onNoCut() }
+            ? WordInSentence.pieces(of: words, temperature: temperature, from: maker, settings) { [weak self] in self?.onAlone($0) }
             : maker.pieces(of: words, temperature: temperature)
         return pieces.map { ($0, maker.voice) }
     }
