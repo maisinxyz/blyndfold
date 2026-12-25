@@ -1,5 +1,5 @@
 /// The voice of a study session: Phonon's, and Apple's for every text that Phonon cannot read, such as while it
-/// still loads. Keeps the promises of `Speaking`.
+/// still loads. When other headphones cut Phonon off, it first tries once more itself. Keeps the promises of `Speaking`.
 @MainActor
 final class SessionVoice: Speaking {
     private final class Reading {}
@@ -24,13 +24,19 @@ final class SessionVoice: Speaking {
         stop()
         let reading = Reading()
         now.start(reading, whenDone: whenDone)
+        begin(text, in: ear, for: reading, mayReadAgain: true)
+    }
+
+    private func begin(_ text: String, in ear: Ear, for reading: Reading, mayReadAgain: Bool) {
         phonon.speak(text, in: ear) { [self] wasStopped in
             guard now.isReading(reading) else { return }  // stopped, or a new text began
-            // From the start again. In a call Apple's voice cannot start either, so that still counts as cut off.
             guard phonon.couldNotRead else {
                 now.end(wasStopped: wasStopped)
                 return
             }
+            // Only once, or headphones that keep changing would make it begin again and again.
+            if phonon.canReadAgain, mayReadAgain { return begin(text, in: ear, for: reading, mayReadAgain: false) }
+            // From the start too. In a call Apple's voice cannot start either, so that still counts as cut off.
             apple.speak(text, in: ear) { [self] in
                 if now.isReading(reading) { now.end(wasStopped: $0) }
             }

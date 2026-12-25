@@ -75,7 +75,7 @@ struct SessionVoiceTests {
         #expect(heard.reports == ["A stopped", "B finished"])
     }
 
-    enum Failure: CaseIterable { case notLoaded, noSound, brokenHalfway, madeNothing, otherHeadphones, hangs, hangsHalfway }
+    enum Failure: CaseIterable { case notLoaded, noSound, brokenHalfway, madeNothing, otherHeadphonesTwice, hangs, hangsHalfway }
 
     @Test(arguments: Failure.allCases) func whenPhononCannotReadAppleReadsTheWholeText(failure: Failure) async {
         maker.isLoaded = failure != .notLoaded
@@ -87,7 +87,11 @@ struct SessionVoiceTests {
             maker.making?.yield([1])
             maker.making?.finish(throwing: Broken())
         case .madeNothing: maker.making?.finish()
-        case .otherHeadphones: player.onLost(false)
+        case .otherHeadphonesTwice:
+            player.onLost(false)
+            await settle()
+            #expect(maker.texts == ["A", "A"] && log.lines == [])
+            player.onLost(false)
         case .hangs: clock.advance(PhononSettings().longestWait)
         case .hangsHalfway:
             maker.making?.yield([1])
@@ -109,9 +113,80 @@ struct SessionVoiceTests {
         #expect(log.lines == ["say A (right)"])
     }
 
-    @Test func stoppedRightAfterPhononFailedAppleNeverBegins() async {
+    // MARK: Other headphones
+
+    @Test func withOtherHeadphonesPhononReadsTheWholeTextAgain() async {
+        await speak("A", in: .left)
+        maker.making?.yield([Float](repeating: 0.02, count: 960))
+        await settle()
+        player.onLost(false)
+        await settle()
+        #expect(player.stops == 1)
+        #expect(player.starts.map(\.ear) == [.left, .left])
+        #expect(heard.reports == [])
+        await finishPhonon()
+        #expect(heard.reports == ["A finished"])
+        #expect(log.lines == [])
+        // Every text gets this chance.
+        await speak("B")
+        player.onLost(false)
+        await settle()
+        await finishPhonon()
+        #expect(heard.reports == ["A finished", "B finished"])
+        #expect(maker.texts == ["A", "A", "B", "B"])
+        #expect(log.lines == [])
+    }
+
+    @Test func whenPhononFailsTheSecondTimeAppleReads() async {
         await speak("A")
         player.onLost(false)
+        await settle()
+        maker.making?.finish(throwing: Broken())
+        await settle()
+        #expect(maker.texts == ["A", "A"])
+        #expect(log.lines == ["say A"])
+        apple.finish()
+        await settle()
+        #expect(heard.reports == ["A finished"])
+    }
+
+    @Test(arguments: [true, false]) func aCallAfterOtherHeadphonesCountsAsCutOff(atOnce: Bool) async {
+        await speak("A")
+        player.onLost(false)
+        if !atOnce { await settle() }
+        if atOnce { player.canStart = false }  // iOS gives no sound any more
+        player.onLost(true)
+        await settle()
+        // At once, Phonon's text was over already. Apple's voice cannot start in a call either, so that ends the text.
+        if atOnce { apple.cutOff() }
+        await settle()
+        #expect(heard.reports == ["A stopped"])
+    }
+
+    @Test(arguments: [true, false]) func stoppedAfterOtherHeadphonesNobodyBeginsAgain(atOnce: Bool) async {
+        await speak("A")
+        player.onLost(false)
+        if !atOnce { await settle() }
+        voice.stop()
+        await settle()
+        #expect(maker.texts == (atOnce ? ["A"] : ["A", "A"]))
+        #expect(log.lines == [])
+        #expect(heard.reports == ["A stopped"])
+    }
+
+    @Test func aNewTextAfterOtherHeadphonesIsTheOnlyOneRead() async {
+        await speak("A")
+        player.onLost(false)
+        await speak("B")
+        await finishPhonon()
+        #expect(maker.texts == ["A", "B"])
+        #expect(log.lines == [])
+        #expect(heard.reports == ["A stopped", "B finished"])
+    }
+
+    @Test func stoppedRightAfterPhononFailedAppleNeverBegins() async {
+        await speak("A")
+        clock.advance(PhononSettings().longestWait)
         voice.stop()
         await settle()
         #expect(log.lines == [])

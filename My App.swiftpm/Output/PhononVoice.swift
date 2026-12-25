@@ -58,6 +58,8 @@ final class PhononVoice: Speaking {
     var onFirstSound: (_ seconds: Double) -> Void = { _ in }  // from speak() until it was heard
     /// About the last text: the voice failed, so another one can still read it. Not when it was stopped or iOS took the sound away.
     private(set) var couldNotRead = false
+    /// Only together with couldNotRead: other headphones ended it, and the voice itself is fine. So it can read the text again.
+    private(set) var canReadAgain = false
     private let settings = PhononSettings()
     private let maker: any SpeechMaking
     private let player: any PiecePlaying
@@ -71,7 +73,7 @@ final class PhononVoice: Speaking {
         self.maker = maker
         self.player = player
         self.clock = clock ?? LiveClock()
-        player.onLost = { [weak self] in self?.cutOff(couldNotRead: !$0) }
+        player.onLost = { [weak self] in self?.cutOff(couldNotRead: !$0, canReadAgain: !$0) }
     }
 
     func speak(_ text: String, in ear: Ear, whenDone: @escaping (_ wasStopped: Bool) -> Void) {
@@ -83,6 +85,7 @@ final class PhononVoice: Speaking {
         }
         let reading = Reading(rate: rate)
         couldNotRead = false
+        canReadAgain = false
         restTimer?.cancel()
         now.start(reading, whenDone: whenDone)
         work = Task {
@@ -142,10 +145,11 @@ final class PhononVoice: Speaking {
 
     func stop() { cutOff(couldNotRead: false) }
 
-    private func cutOff(couldNotRead: Bool) {
+    private func cutOff(couldNotRead: Bool, canReadAgain: Bool = false) {
         // Ended first, so what the player says about it later is ignored.
         guard end(wasStopped: true) else { return }
         self.couldNotRead = couldNotRead
+        self.canReadAgain = canReadAgain
         work?.cancel()
         player.stop()
     }
