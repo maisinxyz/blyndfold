@@ -13,7 +13,7 @@ struct PhononSettings {
     var restAfter = 30.0      // seconds without a text until the player rests, and without a sound for SoundPlayer. Longer than the 8 s of silence in a session
 
     // Short texts are made equally loud. For that all of it must be made first, about 0.1 s for each second of speech.
-    var shortText = 30        // letters. Every answer of the starter sets is shorter, also with "Right: " before it
+    var shortText = 30        // letters as written, not as spelled for the maker. Every answer of the starter sets is shorter, also with "Right: " before it
     var level: Float = 0.095  // the usual level of a question, measured: the same for Zoey, Toby and Easton within 0.6 dB
     var loudest: Float = 0.9  // no sample gets higher, or it would crack
     var part = 480            // samples, 0.02 s. The level is measured in parts this long
@@ -92,7 +92,7 @@ final class PhononVoice: Speaking {
             guard now.isReading(reading) else { return }  // stopped before it began
             // Nothing to say it with, or nothing to say: go on as if it was read, or the session would wait for ever.
             let isBlank = !text.contains { !$0.isWhitespace }
-            guard !isBlank, let pieces = maker.pieces(of: text) else {
+            guard !isBlank, let pieces = maker.pieces(of: Spelling.forVoice(text)) else {
                 couldNotRead = !isBlank
                 end(wasStopped: false)
                 return
