@@ -10,12 +10,11 @@ struct FolderStats: Equatable {
 extension FolderStats {
     /// `allSets` tells which set a card of a picked round belongs to, the same way as in Stats.
     init(of inFolder: [StudySet], allSets: [StudySet], sessions: [SessionRecord]) {
-        let setOfCard = Dictionary(allSets.flatMap { set in set.cards.map { ($0.id, set.id) } }, uniquingKeysWith: { first, _ in first })
         // For all time it does not matter which day it is or when a week starts.
         let calendar = Calendar(identifier: .gregorian)
         let today = LocalDay(Date(timeIntervalSince1970: 0), calendar: calendar)
         let ids = Set(inFolder.map(\.id))
-        let rows = Stats(sessions: sessions, setOfCard: setOfCard, calendar: calendar)
+        let rows = Stats(sessions: sessions, setOfCard: SetLookup(allSets).setOfCard, calendar: calendar)
             .topSets(in: .allTime, today: today).filter { ids.contains($0.set) }
 
         var score = Score([])
