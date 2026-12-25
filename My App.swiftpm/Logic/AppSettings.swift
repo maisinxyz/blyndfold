@@ -28,9 +28,13 @@ struct AppSettings: Codable {
     var answerWith: AnswerMode?  // nil: best available
     var strictness = Strictness.normal
     var optionCount = 3          // answers of a multiple choice card: 3 or 4
-    var voice: String?           // the id of a voice. nil: automatic
+    var voice: String?           // the name of a voice. nil: Zoey
     var voiceSpeed = VoiceSpeed.normal
     var vibration = true
+
+    /// The voices that come with the app (D-43). The first one is the default (D-44).
+    static let phononVoices = ["Zoey", "Toby", "Easton"]
+    var phononVoice: String { Self.phononVoices.first { $0 == voice } ?? Self.phononVoices[0] }
 }
 
 /// What the app remembers about itself (engineering-spec 4.3).

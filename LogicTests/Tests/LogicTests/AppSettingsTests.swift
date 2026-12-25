@@ -8,9 +8,16 @@ struct AppSettingsTests {
         #expect(settings.answerWith == nil)  // best available
         #expect(settings.strictness == .normal)
         #expect(settings.optionCount == 3)
-        #expect(settings.voice == nil)       // automatic
+        #expect(settings.voice == nil)       // Zoey
         #expect(settings.voiceSpeed == .normal)
         #expect(settings.vibration)
+    }
+
+    /// D-43 and D-44. The names are also those of the files in Output/VoiceModel/voices.
+    @Test func theVoiceIsZoeyUnlessTobyOrEastonWasChosen() {
+        #expect(AppSettings().phononVoice == "Zoey")
+        #expect(["Zoey", "Toby", "Easton"].map { AppSettings(voice: $0).phononVoice } == ["Zoey", "Toby", "Easton"])
+        #expect(["", "toby", "com.apple.voice"].map { AppSettings(voice: $0).phononVoice } == ["Zoey", "Zoey", "Zoey"])
     }
 
     @Test func appStateStartsWithNothingDone() {
