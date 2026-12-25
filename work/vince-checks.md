@@ -85,3 +85,16 @@ First delete the old app from the iPhone, then press Run. The app keeps its own 
 7. Delete the app, install it, open it and close it at once. Open it again, wait a minute and start a set: Zoey reads.
 8. Pause, wait 40 seconds, then Keep going: the Play again sound still comes. Do the same on Set finished with Study again.
 9. VoiceOver on, start Biology, wait for the head, then Pause. Swipe right to the end and back: you hear only "Paused", the question number, Keep going and Exit. Do the same after Back.
+
+## Tricky words (task 41)
+Voice test > scroll to the bottom > Tricky words. 45 buttons, about 5 minutes. Choose Zoey and normal speed, and wait until the voice is loaded.
+
+1. Tap each text once and listen. If you are not sure, tap it again: the voice can say it a little differently each time.
+2. Write down only what is wrong: the text on the button, and what you heard. "TT: said 'tut'" is enough.
+3. **All 26 letters:** every letter must be clear. For a wrong one, write the letter and try other spellings in "Any text" (such as "gee" for G). Write down the one that sounds right.
+4. **From the starter sets:** is each word said right? Look out for Kyoto, Seoul, Brasília and São Paulo.
+5. **Also said as letters:** "16 GB" and "5 MW" are read as letters. Would you rather hear "gigabytes" and "megawatts"?
+6. **Left as written:** the app changes nothing here, so this shows what Zoey does by herself. Note each one that sounds wrong, above all TT, H2O, NaCl, Na+, 5 mL and U.S.
+7. Type these in "Any text": `DNA's shape`, `DNA-based`, `DNA/RNA`, `LEDCs`, `IT`, `IV drip`. Note what sounds wrong.
+8. Tap "Same text, Apple voice" after DNA: Apple's voice still says it in its own way.
+9. In a real session, Biology 12: DNA is said as letters, as loud as the answer "fat", and starts about as quickly.

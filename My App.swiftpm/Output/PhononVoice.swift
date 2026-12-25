@@ -17,7 +17,7 @@ struct PhononSettings {
     var keptQuiet = 0.05          // seconds that always stay next to the speech, for the end of a soft sound
 
     // Short texts are made equally loud. For that all of it must be made first, about 0.1 s for each second of speech.
-    var shortText = 30        // letters. Every answer of the starter sets is shorter, also with "Right: " before it
+    var shortText = 30        // letters as written, not as spelled for the maker. Every answer of the starter sets is shorter, also with "Right: " before it
     var level: Float = 0.095  // the usual level of a question, measured: the same for Zoey, Toby and Easton within 0.6 dB
     var loudest: Float = 0.9  // no sample gets higher, or it would crack
     var part = 480            // samples, 0.02 s. The level is measured in parts this long
@@ -139,7 +139,7 @@ final class PhononVoice: Speaking {
     }
 
     private func make(_ text: String) -> (pieces: AsyncThrowingStream<[Float], any Error>, voice: String)? {
-        maker.pieces(of: text).map { ($0, maker.voice) }
+        maker.pieces(of: Spelling.forVoice(text)).map { ($0, maker.voice) }
     }
 
     /// Gives the player every piece as it comes, or a short text as one piece. Ends when all is made. The player goes on after that.

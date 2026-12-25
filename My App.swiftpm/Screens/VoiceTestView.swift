@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// Hears the Phonon voice on this phone, next to the Apple voice.
-/// shortcut: a page to test the voice, remove after the check in Swift Playground. Logic/VoiceTestCard goes with it.
+/// shortcut: a page to test the voice, remove after the check in Swift Playground. Logic/VoiceTestCard and Logic/TrickyWords go with it.
 struct VoiceTestView: View {
     let model: PhononModel
     @State private var phonon: PhononVoice
@@ -37,6 +37,7 @@ struct VoiceTestView: View {
                     .accessibilityAddTraits(.startsMediaSession)
                 Text(reading).accessibilityIdentifier("Reading")
                 numbers
+                trickyWords  // last, because it is long
             }
             .background(PlainLook.background)
             .navigationTitle("Voice test")
@@ -122,6 +123,19 @@ struct VoiceTestView: View {
             }
         }
         .accessibilityIdentifier("Numbers")
+    }
+
+    @ViewBuilder private var trickyWords: some View {
+        heading("Tricky words")
+        note("Tap a text to hear it as in a study session.")
+        ForEach(TrickyWords.groups, id: \.name) { group in
+            note(group.name)
+            ForEach(group.texts, id: \.self) { text in
+                PlainButton { read(.init(text: text), with: phonon) } words: { Text(text) }
+                    .disabled(!isReady)
+                    .accessibilityAddTraits(.startsMediaSession)
+            }
+        }
     }
 
     private func heading(_ words: String) -> some View {

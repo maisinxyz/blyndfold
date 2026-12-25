@@ -193,6 +193,35 @@ struct PhononVoiceTests {
         #expect(player.added.isEmpty)
     }
 
+    /// Only the maker gets the names of the letters. `shortText` counts the letters as written, not those names.
+    @Test func anAbbreviationIsSpelledForTheMakerAndStillCountsAsShort() async {
+        let text = "DNA, RNA, ATP, USA, HIV"
+        let said = "dee en ay, ar en ay, ay tee pee, you ess ay, aitch eye vee"
+        #expect(text.count <= PhononSettings().shortText && said.count > PhononSettings().shortText)
+        speak(text)
+        await settle()
+        #expect(maker.texts == [said])
+        maker.making?.yield([Float](repeating: 0.02, count: 960))
+        maker.making?.yield([Float](repeating: 0.02, count: 960))
+        await settle()
+        #expect(player.added.isEmpty)
+        maker.making?.finish()
+        await settle()
+        #expect(player.added.map(\.count) == [240, 1920, 240])
+        player.hear()
+        await settle()
+        #expect(heard.reports == ["\(text) finished"])
+    }
+
+    @Test func applesVoiceGetsTheTextAsWritten() async {
+        maker.isLoaded = false
+        let log = OutputLog()
+        let both = SessionVoice(apple: FakeVoice(log: log), phonon: voice)
+        both.speak("DNA", in: .left) { _ in }
+        await settle()
+        #expect(log.lines == ["say DNA (left)"])
+    }
+
     // MARK: A model that hangs
 
     @Test(arguments: [long, "a plant,"]) func givesUpWhenNoFirstSoundComes(text: String) async {
