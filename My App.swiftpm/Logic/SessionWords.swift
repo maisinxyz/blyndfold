@@ -144,7 +144,10 @@ extension RoundRequest {
     /// Under the name of a set: "Start, 15 cards" or "Continue, question 7 of 15".
     var startWords: String {
         guard let place else { return "Start, \(cards.filter(SessionRound.canBeAsked).count) cards" }
-        let round = SessionRound(set: set, kind: kind, cards: cards, difficulty: [:], queue: place.queue, position: place.position)
+        // Made to fit the cards as Continue does it, or a card that got another type would not be counted.
+        var picker = CardPicker()
+        let fitting = picker.repaired(place, cards: cards, optionCount: optionCount)
+        let round = SessionRound(set: set, kind: kind, cards: cards, difficulty: [:], queue: fitting.queue, position: fitting.position)
         return round.isOver ? "Continue" : "Continue, question \(round.number) of \(round.bar.count)"
     }
 }

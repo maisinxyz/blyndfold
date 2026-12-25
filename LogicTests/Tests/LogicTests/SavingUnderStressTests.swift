@@ -60,7 +60,7 @@ struct SavingUnderStressTests {
 
     /// Copies the folder just before every write, so each copy is what a kill at that moment leaves behind.
     @MainActor
-    private final class Kills {
+    final class Kills {
         private(set) var copies: [URL] = []
         private let store: Store, from: URL, to: TestFolder
 

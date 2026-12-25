@@ -11,6 +11,7 @@ final class FakeListener: Listening {
     var asked = 0  // how often iOS asked for the microphone
     var stops = 0  // every call, also when the microphone was closed already
     var isOpen: Bool { open != nil }
+    var isAsking: Bool { box != nil }  // the box of iOS is on the screen
     private typealias Listen = (heard: (String) -> Void, done: (ListeningEnd) -> Void)
     private var open: Listen?
     private var late: [Listen] = []
