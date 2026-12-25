@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// Hears the Phonon voice on this phone, next to the Apple voice.
-/// shortcut: a page to test the voice, remove after the check in Swift Playground. Logic/VoiceTestCard goes with it.
+/// shortcut: a page to test the voice, remove after the check in Swift Playground. Logic/VoiceTestCard and Logic/TrickyWords go with it.
 struct VoiceTestView: View {
     let model: PhononModel
     @State private var phonon: PhononVoice
@@ -12,9 +12,11 @@ struct VoiceTestView: View {
     @State private var next = 0  // the piece of the card that Next reads
     @State private var last: VoiceTestCard.Turn?
     @State private var reading = "Nothing read yet"
+    @State private var run = 0  // every stop() begins a new one, so late reports of an old one are ignored
     @State private var typed = "You missed 3 last time. Nod for only those. Shake for the whole set."
     @State private var firstSound: Double?
     @State private var slowest: Double?
+    @State private var waits: [Double] = []  // of the card that was read in a row last
     @FocusState private var isTyping: Bool
     @Environment(\.dismiss) private var dismiss
     private let cards: [VoiceTestCard]
@@ -36,6 +38,7 @@ struct VoiceTestView: View {
                     .accessibilityAddTraits(.startsMediaSession)
                 Text(reading).accessibilityIdentifier("Reading")
                 numbers
+                trickyWords  // last, because it is long
             }
             .background(PlainLook.background)
             .navigationTitle("Voice test")
@@ -53,6 +56,7 @@ struct VoiceTestView: View {
                 firstSound = $0
                 slowest = max($0, slowest ?? 0)
             }
+            phonon.onWait = { waits.append($0) }
         }
     }
 
@@ -88,6 +92,10 @@ struct VoiceTestView: View {
         PlainButton(action: readNext) { Text(next == 0 ? "Read the question" : "Next") }
             .disabled(!isReady)
             .accessibilityAddTraits(.startsMediaSession)  // VoiceOver is silent then, so the voice can be heard
+        PlainButton(action: readInARow) { Text("Read it as in a session") }
+            .disabled(!isReady)
+            .accessibilityAddTraits(.startsMediaSession)
+        note("The question and its options in a row. Multiple choice stops after the first option. The waits are under Numbers.")
         note("With headphones, the two answers of This or that are read in their own ear.")
     }
 
@@ -106,6 +114,7 @@ struct VoiceTestView: View {
             heading("Numbers")
             Text("From tap to first sound: \(words(firstSound, "seconds"))")
             Text("Slowest so far: \(words(slowest, "seconds"))")
+            Text("Waits between the texts: \(waits.isEmpty ? "not known yet" : waits.map { words($0, "seconds") }.joined(separator: ", "))")
             Text("Times faster than real time: \(words(model.timesFaster, "times"))")
             TimelineView(.periodic(from: .now, by: 1)) { _ in
                 VStack(alignment: .leading, spacing: PlainLook.gap) {
@@ -115,6 +124,19 @@ struct VoiceTestView: View {
             }
         }
         .accessibilityIdentifier("Numbers")
+    }
+
+    @ViewBuilder private var trickyWords: some View {
+        heading("Tricky words")
+        note("Tap a text to hear it as in a study session.")
+        ForEach(TrickyWords.groups, id: \.name) { group in
+            note(group.name)
+            ForEach(group.texts, id: \.self) { text in
+                PlainButton { read(.init(text: text), with: phonon) } words: { Text(text) }
+                    .disabled(!isReady)
+                    .accessibilityAddTraits(.startsMediaSession)
+            }
+        }
     }
 
     private func heading(_ words: String) -> some View {
@@ -154,13 +176,39 @@ struct VoiceTestView: View {
         last = turn
         speaker.speed = speed
         reading = "Reading: \(turn.text)"
+        let thisRun = run
         speaker.speak(turn.text, in: turn.ear ?? ear) { wasStopped in
-            // The report of a text that was stopped by the next one comes when that one is being read.
-            if reading == "Reading: \(turn.text)" || !wasStopped { reading = "\(wasStopped ? "Stopped" : "Finished"): \(turn.text)" }
+            guard run == thisRun else { return }
+            reading = "\(wasStopped ? "Stopped" : "Finished"): \(turn.text)"
         }
     }
 
+    private func readInARow() {
+        stop()
+        isTyping = false
+        waits = []
+        phonon.speed = speed
+        let chosen = cards[card]
+        readOn(chosen.turns.prefix(chosen.kind == .multipleChoice ? 2 : chosen.turns.count), pause: SessionSettings().questionToOption)
+    }
+
+    /// Not read(): that calls stop(), which throws the prepared text away.
+    private func readOn(_ turns: ArraySlice<VoiceTestCard.Turn>, pause: Double) {
+        guard let turn = turns.first else { return }
+        let rest = turns.dropFirst(), thisRun = run
+        last = turn
+        reading = "Reading: \(turn.text)"
+        phonon.speak(turn.text, in: turn.ear ?? ear) { wasStopped in
+            guard run == thisRun else { return }  // also ends the row
+            reading = "\(wasStopped ? "Stopped" : "Finished"): \(turn.text)"
+            if !wasStopped { readOn(rest, pause: SessionSettings().betweenOptions) }
+        }
+        if let next = rest.first { phonon.prepare(next.text, pause: pause) }
+    }
+
     private func stop() {
+        run += 1
+        if reading.hasPrefix("Reading") { reading = "Stopped" + reading.dropFirst("Reading".count) }  // its own report comes too late
         phonon.stop()
         apple.stop()
     }

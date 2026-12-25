@@ -54,10 +54,15 @@ extension SessionEngine {
             case .flashcard: self.after(self.settings.answerNowDelay) { [weak self] in self?.startListening() }
             }
         }
+        switch card.kind {
+        case .multipleChoice: voice.prepare(state.answers[state.litOption ?? 0], pause: settings.questionToOption)
+        case .thisOrThat: voice.prepare(sideWords(0), pause: settings.questionToOption)
+        case .trueFalse, .flashcard: break
+        }
     }
 
+    /// Whoever cuts something off for it calls hush() first. After the question that would throw the prepared option away.
     func readOption(_ option: Int) {
-        hush()
         state.phase = .option
         state.litOption = option
         countsSince = countsSince ?? clock.now
@@ -67,13 +72,15 @@ extension SessionEngine {
     private func readSides() {
         state.phase = .option
         countsSince = countsSince ?? clock.now
-        let left = state.answers[0], right = state.answers[1]
-        say(hasHeadphones ? left : "Left: \(left)", in: hasHeadphones ? .left : .both) { [weak self] in
+        say(sideWords(0), in: hasHeadphones ? .left : .both) { [weak self] in
             guard let self else { return }
-            self.say(self.hasHeadphones ? right : "Right: \(right)", in: self.hasHeadphones ? .right : .both) { [weak self] in
-                self?.openWindow()
-            }
+            self.say(self.sideWords(1), in: self.hasHeadphones ? .right : .both) { [weak self] in self?.openWindow() }
         }
+        voice.prepare(sideWords(1), pause: settings.betweenOptions)
+    }
+
+    private func sideWords(_ side: Int) -> String {
+        hasHeadphones ? state.answers[side] : "\(side == 0 ? "Left" : "Right"): \(state.answers[side])"
     }
 
     func openWindow() {

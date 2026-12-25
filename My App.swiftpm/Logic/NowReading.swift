@@ -8,6 +8,7 @@ final class NowReading<Text: AnyObject> {
         now = (text, whenDone)
     }
 
+    var isIdle: Bool { now == nil }
     func isReading(_ text: Text) -> Bool { now?.text === text }
 
     /// Reports a moment later, never inside this call: the listener may start the next text, and that must not

@@ -223,4 +223,46 @@ struct SessionEngineStateTests {
             engine.studyAgain(); engine.studyMissed(); engine.permissionBox(isOpen: true); engine.permissionBox(isOpen: false)
         }
     }
+
+    // MARK: What the voice is told to prepare
+
+    @Test func theTextsOfACardAreReadInARow() {
+        let bench = Bench()
+        bench.start(.multipleChoice, .thisOrThat, .trueFalse)
+        bench.voice.finish()
+        #expect(bench.voice.inARow == ["0.5 A"])
+        bench.voice.finish()
+        #expect(bench.state.phase == .window)  // one option, then it waits (D-23)
+        bench.clock.advance(8)  // nothing: the question again, and then the option that was read last
+        bench.voice.finish()
+        #expect(bench.voice.inARow == ["0.5 A", "0.5 A"])
+        bench.head(.turnRight)
+        #expect(bench.voice.inARow.count == 2)
+        bench.head(.headDown)
+        bench.voice.finish()
+        #expect(bench.voice.inARow == ["0.5 A", "0.5 A", "0.5 B"])
+        bench.engine.skip()
+        bench.voice.finish()
+        bench.voice.finish()
+        #expect(bench.voice.inARow.suffix(2) == ["0.5 L", "0.3 R"])
+        bench.engine.skip()
+        bench.voice.finish()
+        #expect(bench.voice.inARow.count == 5)  // after a statement comes no text
+    }
+
+    @Test func withoutHeadphonesTheSidesArePreparedWithTheirWords() {
+        let bench = Bench()
+        bench.engine.hasHeadphones = false
+        bench.start(.thisOrThat)
+        bench.voice.finish()
+        bench.voice.finish()
+        #expect(bench.voice.inARow == ["0.5 Left: L", "0.3 Right: R"])
+    }
+
+    /// The turn starts the same option that was prepared. It was asked for now, so nothing waits before it.
+    @Test func aTurnDuringTheQuestionThrowsThePreparedOptionAway() {
+        let bench = standing(.multipleChoice, .question)
+        #expect(bench.after { bench.finger(.turnRight) } == "gotIt, say A > option")
+        #expect(bench.voice.inARow == [])
+    }
 }
