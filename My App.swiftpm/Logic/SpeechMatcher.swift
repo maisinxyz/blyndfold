@@ -8,16 +8,17 @@ struct SpeechMatcherSettings {
     var shortTerm = 4             // letters. Up to here only shortSpellingDistance is allowed
     var shortSpellingDistance = 1
 
-    /// Said without meaning anything. Alone they are silence.
-    var fillers: Set = ["um", "umm", "uh", "uhh", "uhm", "er", "erm", "ah", "oh", "eh", "hm", "hmm", "mm", "mhm", "like", "well", "so", "okay", "ok",
-                        "yeah", "basically", "actually"]
+    /// Sounds of thinking. They are left out before anything is read, so they may be inside a number too: "forty um six".
+    var sounds: Set = ["um", "umm", "uh", "uhh", "uhm", "er", "erm", "ah", "eh", "hm", "hmm", "mhm"]
+    /// Words said without meaning anything. Alone they are silence, like the sounds. "mm" is here because it can be a unit.
+    var fillers: Set = ["oh", "mm", "like", "well", "so", "okay", "ok", "yeah", "basically", "actually"]
     var articles: Set = ["the", "a", "an"]
     /// Words around an answer, as in "I think it's". Alone they are silence too. The spelling distance leaves them out.
     var leadIns: Set = ["the", "a", "an", "i", "think", "guess", "mean", "say", "you", "know", "it", "its", "is", "that", "this", "they", "are", "be",
                         "would", "must", "maybe", "probably", "called", "answer", "one"]
     /// These all count as "not", and so does every word that ends in "n't". The last ones are for cards typed without the apostrophe.
-    var nots: Set = ["not", "cannot", "never", "no", "without", "none", "neither", "nor", "non", "dont", "doesnt", "didnt", "isnt", "arent", "cant", "wont",
-                     "wasnt", "werent", "hasnt", "havent", "hadnt", "couldnt", "wouldnt", "shouldnt"]
+    var nots: Set = ["not", "cannot", "never", "no", "nothing", "nobody", "nowhere", "unable", "without", "none", "neither", "nor", "non",
+                     "dont", "doesnt", "didnt", "isnt", "arent", "cant", "wont", "wasnt", "werent", "hasnt", "havent", "hadnt", "couldnt", "wouldnt", "shouldnt"]
     /// Endings that say nothing here. Apple can cut them off as a word of their own.
     var endings = ["'s", "'m", "'re", "'ve", "'ll", "'d"]
     /// "one" before these is not a number: "the one that".
@@ -35,7 +36,13 @@ struct SpeechMatcherSettings {
     /// After these, "second" is always the unit of time. So it is after a number.
     var beforeUnits: Set = ["per"]
     /// What is under the line of 1/2 or 3/4. Only these, because 9/11 is a date.
-    var writtenParts = ["2": "half", "3": "third", "4": "quarter", "5": "fifth", "8": "eighth", "10": "tenth", "100": "hundredth", "1000": "thousandth"]
+    var writtenParts = ["2": "half", "3": "third", "4": "quarter", "5": "fifth", "6": "sixth", "7": "seventh", "8": "eighth", "9": "ninth", "10": "tenth",
+                        "12": "twelfth", "16": "sixteenth", "20": "twentieth", "100": "hundredth", "1000": "thousandth"]
+    /// Right after a number these are the same: "10 kg" is "ten kilograms".
+    var units = ["kilogram": ["kg", "kilograms", "kilo", "kilos"], "gram": ["g", "grams"], "milligram": ["mg", "milligrams"],
+                 "kilometer": ["km", "kilometers", "kilometre", "kilometres"], "meter": ["m", "meters", "metre", "metres"],
+                 "centimeter": ["cm", "centimeters", "centimetre", "centimetres"], "millimeter": ["mm", "millimeters", "millimetre", "millimetres"],
+                 "second": ["s", "seconds"], "milliliter": ["ml", "milliliters", "millilitre", "millilitres"]]
 }
 
 /// Decides if what was said means the same as the side of the card (engineering-spec 3.3). It is loose on purpose: the key words are enough.
@@ -66,7 +73,11 @@ struct SpeechMatcher: SpeechMatching {
     }
 
     func match(_ heard: String, with expected: String, isTerm: Bool) -> SpeechMatch {
-        let cardWords = read(expected), heardWords = read(heard)
+        let cardWords = read(knowledge.words(in: prepared(expected)))
+        let allHeard = knowledge.words(in: prepared(heard))
+        let sounds = settings.sounds.subtracting(cardWords.map(\.text))  // Er can be the answer
+        func isSound(_ word: KnownWord) -> Bool { sounds.contains(simple(word.text)) }
+        let heardWords = read(allHeard.filter { !isSound($0) })
         let card = joined(cardWords, like: heardWords), heard = joined(heardWords, like: cardWords)
         // Positions in `heard`, because the screen shows the filler words too.
         let said = heard.indices.filter { place in !settings.fillers.contains(heard[place].text) || card.contains { $0.isSame(as: heard[place]) } }
@@ -100,9 +111,10 @@ struct SpeechMatcher: SpeechMatching {
             }
             if card.contains(where: \.isNot) != words.contains(where: \.isNot) { isRight = false }
         }
-        return SpeechMatch(isRight: isRight, saysSomething: saysSomething, words: heard.enumerated().flatMap { place, word in
-            word.shown.map { HeardWord(text: $0, matches: matching.contains(place)) }
-        })
+        // The screen shows the sounds too, in gray and in their own place.
+        var shown = heard.enumerated().flatMap { place, word in word.shown.map { HeardWord(text: $0, matches: matching.contains(place)) } }
+        for (place, word) in allHeard.enumerated() where isSound(word) { shown.insert(HeardWord(text: word.text, matches: false), at: place) }
+        return SpeechMatch(isRight: isRight, saysSomething: saysSomething, words: shown)
     }
 
     // MARK: The rules
@@ -126,10 +138,10 @@ struct SpeechMatcher: SpeechMatching {
             .min { $0.distance < $1.distance }?.word
     }
 
-    /// Every number of the card is heard, also one inside a word such as B12, and no other number.
+    /// Every number of the card is heard, also one inside a word such as B12, and no other number or rank, as in "Elizabeth the second".
     private func numbersAgree(_ card: [Word], _ heard: [Word]) -> Bool {
         card.filter(\.hasDigit).allSatisfy { number in heard.contains(where: number.isSame) }
-            && heard.filter { $0.hasDigit && $0.text != settings.looseNumber }.allSatisfy { number in card.contains(where: number.isSame) }
+            && heard.filter { ($0.hasDigit || $0.rank != nil) && ($0.rank ?? $0.text) != settings.looseNumber }.allSatisfy { number in card.contains(where: number.isSame) }
     }
 
     /// Compares the whole answer with the whole term, without spaces: "photo synthesis" is Photosynthesis. Gives the places of the words it used.
@@ -169,15 +181,14 @@ struct SpeechMatcher: SpeechMatching {
 
     // MARK: Reading a text
 
-    private func read(_ text: String) -> [Word] {
-        let known = knowledge.words(in: prepared(text))
+    private func read(_ known: [KnownWord]) -> [Word] {
         var plain = known.map { word in
             let text = simple(word.text)
             return settings.romanNumbers[text] ?? text
         }
         func isThing(_ place: Int, _ kinds: Set<WordKind> = [.noun, .adjective]) -> Bool { known.indices.contains(place) && kinds.contains(known[place].kind) }
         // "A third" is one third, but "a third planet" is number 3.
-        for place in plain.indices.dropLast() where ["a", "an"].contains(plain[place]) {
+        for place in plain.indices.dropLast() where settings.articles.contains(plain[place]) && plain[place] != "the" {
             let isRank = SpokenNumber(startOf: plain[(place + 1)...])?.isOrdinal == true && isThing(place + 2, [.noun])
             if SpokenNumber.part(plain[place + 1]) != nil, !isRank { plain[place] = "one" }
         }
@@ -192,22 +203,43 @@ struct SpeechMatcher: SpeechMatching {
                 continue
             }
             let isLooseOne = text == "one" && settings.afterLooseOne.contains(next)
-            // "Second" is the unit of time in "one second" and "per second", and the number 2 before a thing, as in "second law". Else it may be both.
-            let isTime = text == "second" && (words.last?.isNumber == true || place > 0 && settings.beforeUnits.contains(plain[place - 1]))
-            let isOpen = text == "second" && !isTime && !isThing(place + 1)
-            if !isLooseOne, !isTime, !isOpen, let number = SpokenNumber(startOf: plain[place...]) {
+            let isAfterNumber = words.last?.isNumber == true
+            let second = text == "second" ? meaningOfSecond(after: place > 0 ? plain[place - 1] : "", isAfterNumber, isBeforeThing: isThing(place + 1)) : nil
+            if !isLooseOne, second == nil || second == .number, let number = SpokenNumber(startOf: plain[place...]) {
                 words.append(Word(shown: known[place..<place + number.count].map(\.text), text: number.text, stem: number.text, kind: .number, isNumber: true,
                                   rank: number.text == "2" && !number.isOrdinal ? nil : number.text))
                 place += number.count
                 continue
             }
-            let isNot = settings.nots.contains(text) || text.hasSuffix("n't")
-            words.append(Word(shown: [known[place].text], text: isNot ? "not" : text, stem: isNot ? "not" : simple(known[place].stem),
-                              kind: isLooseOne ? .other : known[place].kind, isNot: isNot,
-                              rank: isOpen ? "2" : isThing(place - 1, [.noun]) ? settings.romanLetters[text] : nil))
+            var word = Word(shown: [known[place].text], text: text, stem: simple(known[place].stem), kind: isLooseOne ? .other : known[place].kind)
+            if settings.nots.contains(text) || text.hasSuffix("n't") {
+                (word.text, word.stem, word.isNot) = ("not", "not", true)
+            } else if second == .either {
+                word.rank = "2"
+            } else if isAfterNumber, let unit = settings.units.first(where: { $0.key == text || $0.value.contains(text) }) {
+                (word.stem, word.kind) = (unit.key, .noun)
+            } else if isThing(place - 1, [.noun]) {
+                readRomanLetter(&word)
+            }
+            words.append(word)
             place += 1
         }
         return words
+    }
+
+    private enum Second { case time, number, either }
+
+    /// "Second" is the unit of time in "one second" and "per second", and the number 2 before a thing, as in "second law".
+    /// Else it may be either, as in "Elizabeth the second".
+    private func meaningOfSecond(after before: String, _ isAfterNumber: Bool, isBeforeThing: Bool) -> Second {
+        if isAfterNumber || settings.beforeUnits.contains(before) { return .time }
+        return isBeforeThing ? .number : .either
+    }
+
+    /// For a letter after a noun. The V of Henry V must be heard, like any number. The I of World War I may be left out, like every first.
+    private func readRomanLetter(_ word: inout Word) {
+        word.rank = settings.romanLetters[word.text]
+        if let number = word.rank, number != settings.looseNumber { word.text = number }
     }
 
     /// Puts words together when that makes one word of the other side: "h two o" is H2O, "non-metal" is "nonmetal" and "half-life" is "halflife".
@@ -247,11 +279,17 @@ struct SpeechMatcher: SpeechMatching {
 
     /// Before the words are cut: signs become words, 1/2 and ½ become "1 half", "10kg" becomes "10 kg", and a small ₂ becomes a 2.
     private func prepared(_ text: String) -> String {
-        let text = withoutRaisedDigits(text).precomposedStringWithCompatibilityMapping
+        // In a sum, so with "=" or after a single letter, "-" is minus: "x - 5". In "1939 - 1945" it is not. B-12 is a name, so a capital needs the space.
+        let minus = text.contains("=") ? "-" : "(?<=(?<![A-Za-z])(?:[a-z]|[A-Za-z] ))-"
+        let text = withoutRaisedDigits(text)
+            .replacingOccurrences(of: "−", with: " minus ")
+            .replacingOccurrences(of: minus + " *(?=[0-9])", with: " minus ", options: .regularExpression)
+            .replacingOccurrences(of: "(?<=[0-9]) ?(?=[¼-¾⅐-⅞])", with: " and ", options: .regularExpression)  // 1½
+            .precomposedStringWithCompatibilityMapping
             .map { settings.signs[$0].map { " \($0) " } ?? String($0) }.joined()
         return settings.writtenParts
             .reduce(text) { $0.replacingOccurrences(of: "(?<![0-9/⁄.,])([0-9]+)[/⁄]\($1.key)(?![0-9A-Za-z/])", with: "$1 \($1.value)", options: .regularExpression) }
-            .replacingOccurrences(of: #"(?<![0-9A-Za-z)])[-−](?=[0-9])"#, with: " minus ", options: .regularExpression)
+            .replacingOccurrences(of: #"(?<![0-9A-Za-z)])-(?=[0-9])"#, with: " minus ", options: .regularExpression)
             .replacingOccurrences(of: #"(?<![0-9A-Za-z.,])([0-9][0-9.,]*)(?!(?:st|nd|rd|th|s)\b)(?=[A-Za-z])"#, with: "$1 ", options: .regularExpression)
     }
 

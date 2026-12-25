@@ -287,6 +287,114 @@ struct SpeechMatcherTests {
         .term("Henry the fifth", "Henry V", true),
     ]
 
+    /// From the independent check and the review (task 34).
+    static let checked: [SpokenPair] = [
+        // ½ after a digit
+        .meaning("1½ hours", "one and a half hours", true),
+        .meaning("1½ hours", "five and a half hours", false),
+        .meaning("1½ hours", "5.5 hours", false),
+        .meaning("1½ hours", "11 halves hours", false),
+        .meaning("2½", "two and a half", true),
+        .meaning("2 ½", "2.5", true),
+        .meaning("2½", "10.5", false),
+        .meaning("2¼", "2.25", true),
+        .meaning("3¾", "three and three quarters", true),
+        // A rank the other side does not have
+        .term("Elizabeth I", "Elizabeth the second", false),
+        .term("Charles I", "Charles the second", false),
+        .term("World War I", "world war second", false),
+        .term("Elizabeth", "Elizabeth the second", false),
+        .term("Elizabeth the Second", "Elizabeth", false),
+        .term("Elizabeth the Second", "Elizabeth I", false),
+        .term("Henry V", "Henry", false),
+        .term("Henry", "Henry V", false),
+        .term("Henry V", "henry v", true),
+        .term("Queen Elizabeth I", "queen Elizabeth the first", true),
+        // More words that mean not
+        .meaning("It reacts with nothing", "it reacts with everything", false),
+        .meaning("It reacts with nothing", "it does not react", true),
+        .meaning("Nothing can escape a black hole", "something can escape a black hole", false),
+        .meaning("Nobody knows", "somebody knows", false),
+        .meaning("Life is nowhere", "life is everywhere", false),
+        .meaning("It is unable to react", "it is able to react", false),
+        // Minus in a sum, and the dash of a range
+        .meaning("x - 5", "x minus five", true),
+        .meaning("x-5", "x minus five", true),
+        .meaning("x minus five", "x - 5", true),
+        .meaning("x - 5", "x plus five", false),
+        .meaning("x-5", "x plus five", false),
+        .meaning("x + 5", "x - 5", false),
+        .meaning("10 - 4 = 6", "ten minus four equals six", true),
+        .meaning("10-4=6", "ten minus four equals six", true),
+        .meaning("10 - 4 = 6", "ten plus four equals six", false),
+        .meaning("y = 2x - 3", "y equals two x minus three", true),
+        .meaning("y = 2x - 3", "y equals two x plus three", false),
+        .meaning("2x - 3", "two x minus three", true),
+        .meaning("10 − 4", "ten minus four", true),
+        .meaning("10−4", "ten minus four", true),
+        .meaning("10 − 4", "ten plus four", false),
+        .meaning("The war of 1939 - 1945", "the war of 1939 to 1945", true),
+        .meaning("The war of 1939-1945", "the war of 1939 to 1945", true),
+        .meaning("An atom - 2 charges", "an atom with two charges", true),
+        .meaning("Vitamin B-12", "vitamin B12", true),
+        // Sounds of thinking inside a number
+        .meaning("46", "forty um six", true),
+        .meaning("46", "forty um seven", false),
+        .meaning("1945", "nineteen um forty five", true),
+        .meaning("3.5", "three um point uh five", true),
+        .meaning("1066", "ten um sixty um six", true),
+        .meaning("-5", "minus um five", true),
+        .meaning("5", "minus um five", false),
+        .term("Er", "er", true),
+        .term("Er", "um er", true),
+        // More written parts, decimals and tens
+        .meaning("5/6", "five sixths", true),
+        .meaning("5/6", "five six", false),
+        .meaning("7/16", "seven sixteenths", true),
+        .meaning("1/7", "one seventh", true),
+        .meaning("1/9", "a ninth", true),
+        .meaning("1/12", "one twelfth", true),
+        .meaning("1/20", "one twentieth", true),
+        .meaning("3.14", "three point fourteen", true),
+        .meaning("3.14", "three point one four", true),
+        .meaning("3.25", "three point twenty five", true),
+        .meaning("0.5", "point five", true),
+        .meaning("Point five", "0.5", true),
+        .meaning("5", "point five", false),
+        .meaning("6.02", "six point oh two", true),
+        .meaning("6.2", "six point oh two", false),
+        .meaning("0.05", "point oh five", true),
+        .meaning("The 1920s", "the nineteen twenties", true),
+        .meaning("The 80s", "the eighties", true),
+        .meaning("The eighties", "the 80s", true),
+        .meaning("The 60s", "the sixties", true),
+        .meaning("The 60s", "the seventies", false),
+        // Units right after a number, both ways
+        .meaning("10 kg", "ten kilograms", true),
+        .meaning("ten kilograms", "10 kg", true),
+        .meaning("5 g", "five grams", true),
+        .meaning("five grams", "5 g", true),
+        .meaning("5 mg", "five milligrams", true),
+        .meaning("five milligrams", "5 mg", true),
+        .meaning("5 km", "five kilometers", true),
+        .meaning("five kilometers", "5 km", true),
+        .meaning("5 m", "five meters", true),
+        .meaning("five meters", "5 m", true),
+        .meaning("50 cm", "fifty centimeters", true),
+        .meaning("fifty centimeters", "50 cm", true),
+        .meaning("5 mm", "five millimeters", true),
+        .meaning("five millimeters", "5 mm", true),
+        .meaning("5 s", "five seconds", true),
+        .meaning("five seconds", "5 s", true),
+        .meaning("5 ml", "five milliliters", true),
+        .meaning("five milliliters", "5 ml", true),
+        .meaning("10kg", "ten kilos", true),
+        .meaning("One second", "1 s", true),
+        .meaning("10 kg", "ten grams", false),
+        .meaning("10 kg", "five kilograms", false),
+        .term("H2S", "h two s", true),
+    ]
+
     static let blanksAndScripts: [SpokenPair] = [
         .term(Cards.ion.prompt, "", false),
         .term("K", " \n ", false),
@@ -304,7 +412,7 @@ struct SpeechMatcherTests {
         .meaning("й", "и", false),
     ]
 
-    @Test(arguments: terms + numbers + meanings + seconds + parts + digitsInWords + raisedDigits + nots + bothWays + blanksAndScripts)
+    @Test(arguments: terms + numbers + meanings + seconds + parts + digitsInWords + raisedDigits + nots + bothWays + checked + blanksAndScripts)
     func aPersonWouldSayTheSame(_ pair: SpokenPair) {
         #expect(matcher.match(pair.said, with: pair.side, isTerm: pair.isTerm).isRight == pair.isRight)
     }
@@ -316,6 +424,9 @@ struct SpeechMatcherTests {
         // Two letters apart, or close in meaning, but another word
         .term("Mitosis", "meiosis", false),
         .term("DNA", "RNA", false),
+        .term("ATP", "ADP", false),
+        .term("Hypotonic", "hypertonic", false),
+        .term("Austria", "Australia", false),
         .term("Anion", "cation", false),
         .term("Ion", "iron", false),
         .term("K", "C", false),
@@ -339,7 +450,9 @@ struct SpeechMatcherTests {
         .meaning("The strands of DNA", "the two strands of DNA", true),
         // Numbers that are not read yet
         .meaning("500,000 people", "half a million people", true),
-        .meaning("The 60s", "the sixties", true),
+        .meaning("The 1920s", "the twenties", true),
+        .meaning("3/4", "three over four", true),
+        .meaning("24/7", "twenty four seven", true),  // read as 24 sevenths
         .meaning("1.5 million people", "one and a half million people", true),
         .meaning("2 1/2 hours", "two and a half hours", true),
         .meaning("The 100th day", "the hundredth day", true),  // alone, "hundredth" is a part
@@ -350,10 +463,13 @@ struct SpeechMatcherTests {
         .meaning("Distance in one second", "distance per second", true),
         .term("World War 2", "world war second", true),
         .term("World War I", "world war", false),
+        .term("Queen Elizabeth the Second", "queen Elizabeth", false),
+        .meaning("The unit of time", "the unit of time, the second", true),
         // A formula counts as a number, and plus and minus are no key words
         .meaning("Water", "water, H2O", true),
         .meaning("O²⁻", "O 2 plus", false),
         // Any "not" counts, also in a hesitation
+        .meaning("It has no charge", "it's neutral", true),
         .term("Osmosis", "It's osmosis, isn't it?", true),
         .term("Osmosis", "no wait, osmosis", true),
         .meaning("Water moving through a membrane", "I'm not sure, water moving through a membrane", true),
@@ -403,6 +519,24 @@ struct SpeechMatcherTests {
         #expect(!matcher.match(said, with: term, isTerm: false).isRight)  // a meaning has no spelling limit
     }
 
+    /// Knows "saw" as a thing after "a", else as a form of "see".
+    private struct Saws: WordKnowledge {
+        func words(in text: String) -> [KnownWord] {
+            var before = ""
+            return text.split(separator: " ").map(String.init).map { word in
+                defer { before = word }
+                return KnownWord(text: word, stem: word == "saw" && before != "a" ? "see" : word, kind: word == "a" ? .other : .noun)
+            }
+        }
+        func distance(_ one: String, _ other: String) -> Double? { nil }
+    }
+
+    @Test func oneHeardWordCountsForOneKeyWord() {
+        let matcher = SpeechMatcher(knowledge: Saws())
+        #expect(!matcher.match("saw", with: "see a saw", isTerm: false).isRight)
+        #expect(matcher.match("see a saw", with: "see a saw", isTerm: false).isRight)
+    }
+
     /// Apple can also cut "doesn't" into two words.
     @Test func notCanBeCutOff() {
         let matcher = SpeechMatcher(knowledge: Plain())
@@ -438,6 +572,12 @@ struct SpeechMatcherTests {
     @Test func everyWordOfANumberLightsUp() {
         let match = matcher.match("it was forty six", with: Cards.chromosomes.answer, isTerm: false)
         #expect(match.words.filter(\.matches).map(\.text) == ["forty", "six"])
+    }
+
+    @Test func aSoundInsideANumberStaysGray() {
+        let match = matcher.match("Um, forty um six uh", with: "46", isTerm: false)
+        #expect(match.words.map(\.text) == ["Um", "forty", "um", "six", "uh"])
+        #expect(match.words.map(\.matches) == [false, true, false, true, false])
     }
 
     @Test func everyPartOfAFormulaLightsUp() {
@@ -492,6 +632,9 @@ struct SpokenNumberTests {
         // Where a number ends
         ("one two three", "1", 1), ("ten and five", "10", 1), ("one hundred and water", "100", 2), ("three point nothing", "3", 1),
         ("1945 200", "1945", 1), ("first one", "1", 1),
+        // After the point, and tens as years
+        ("point five", "0.5", 2), ("point oh five", "0.05", 3), ("six point oh two", "6.02", 4), ("three point fourteen", "3.14", 3),
+        ("three point twenty five", "3.25", 4), ("minus point five", "-0.5", 3), ("nineteen twenties", "1920", 2), ("eighties", "80", 1),
         // Parts of a whole
         ("one thousandth", "0.001", 2), ("millionth", "1e-06", 1), ("two hundredth", "0.02", 2), ("half", "0.5", 1), ("three quarters", "0.75", 2),
         ("two thirds", "0.666666666667", 2), ("minus one half", "-0.5", 3), ("twenty third", "23", 2), ("first third", "1", 1), ("one second", "1", 1),
@@ -502,7 +645,7 @@ struct SpokenNumberTests {
         #expect(number?.text == text && number?.count == count)
     }
 
-    @Test(arguments: ["water", "", "minus", "point five", "oh", "and", "h2o", "1.2.3", "1,,", "second-hand", "seconds", "firsts"])
+    @Test(arguments: ["water", "", "minus", "point", "point oh", "oh", "and", "h2o", "1.2.3", "1,,", "second-hand", "seconds", "firsts"])
     func isNoNumber(words: String) {
         #expect(SpokenNumber(startOf: words.split(separator: " ").map(String.init)[...]) == nil)
     }

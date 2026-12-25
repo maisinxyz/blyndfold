@@ -12,7 +12,9 @@ enum ListeningAccess {
 
 enum ListeningEnd {
     case stopped   // by stop(), or by a new listen()
-    case finished  // the speech to text ended by itself. What was heard is the answer
+    /// The speech to text ended by itself. What was heard is the answer, so this comes only after a text was reported.
+    /// If speech to text gives up in silence, the listener starts it again itself. That is not `failed` either.
+    case finished
     case cutOff    // iOS took the microphone: a call, Siri, headphones lost, the app left
     case failed    // listening does not work, though access said ready
 }
@@ -20,6 +22,8 @@ enum ListeningEnd {
 /// Turns speech into text on the device. The sound is never saved.
 /// The engine plays Answer now and calls listen() at the same moment. Opening the microphone may not cut that sound off, the sound
 /// may not be heard as speech, and the change of the audio route that we cause ourselves may not pause the session (T-02).
+/// So the listener never changes the sound session. `AudioSession` owns it: one setting for play and record, on for as long as
+/// flashcards are played. The listener only starts and stops its input. T-02 decides if this works.
 @MainActor
 protocol Listening: AnyObject {
     var access: ListeningAccess { get }
@@ -68,6 +72,7 @@ struct KnownWord: Equatable {
     var kind: WordKind
 }
 
+/// Always set English. Never let Apple guess the language: one or two words are too few for that.
 protocol WordKnowledge {
     /// The words of a text in order, without spaces and punctuation. Works for every script. "3.5" and "1,000" are one word.
     /// Names of people, places and organisations are nouns.

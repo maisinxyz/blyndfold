@@ -46,19 +46,21 @@ struct FakeWords: WordKnowledge {
         rock rocks, wind winds, planet planets, sun, dog dogs, animal animals, vitamin vitamins, dna, rna, mitosis, meiosis, meter meters metre metres,
         heat, side sides, triangle triangles, time, number numbers, movement movements, instruction instructions, history, president presidents,
         moon moons, meaning, answer answers, word words, idea ideas, battle battles, state states, matter, room rooms, gas gases, strand strands, blood, proton protons, neutron neutrons, second seconds, unit units, distance distances, thing things, metal metals,
-        half halves, quarter quarters, delay delays, elizabeth, henry, louis
+        half halves, quarter quarters, delay delays, elizabeth, henry, louis, charles, queen queens,
+        kg, g, mg, km, m, cm, mm, s, ml, kilogram kilograms, gram grams, milligram milligrams, kilometer kilometers, centimeter centimeters,
+        millimeter millimeters, milliliter milliliters, hour hours
         """
     private static let verbs = """
         be is are was were been being, have has had having, do does did doing, move moves moved moving, go goes went going gone,
         release releases released releasing, give gives gave giving given, use uses used using, make makes made making, carry carries carried carrying,
         hold holds held holding, react reacts reacted reacting, equal equals equaled, boil boils boiled boiling, split splits splitting,
         wear wears wore worn wearing, pass passes passed passing, dissolve dissolves dissolved dissolving, orbit orbits orbited orbiting,
-        lose loses lost losing, gain gains gained gaining, know knows knew known, think thinks thought, multiply multiplies multiplied, last lasts lasted,
+        escape escapes escaped, lose loses lost losing, gain gains gained gaining, know knows knew known, think thinks thought, multiply multiplies multiplied, last lasts lasted,
         start starts started, live lives lived living, end ends ended
         """
     private static let adjectives = """
         thin thinner, genetic, electric, electrical, other, human, large larger, big bigger, small smaller, hot hotter, cold colder,
-        solid, liquid, red, blue, green, long longer, different, tiny, huge, white
+        solid, liquid, red, blue, green, long longer, different, tiny, huge, white, able, unable
         """
     private static let near: [(String, String, Double)] = [
         ("move", "go", 0.75), ("move", "movement", 0.7), ("release", "give", 0.95), ("carry", "hold", 0.75), ("large", "big", 0.45), ("small", "tiny", 0.5),

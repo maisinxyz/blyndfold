@@ -196,7 +196,10 @@ struct WholeFlashcardSetTests {
             var asked: [UUID] = [], practiced: [UUID: Int] = [:]
             /// Plays up to this question. Practice of card 4 is wrong the first time, practice of card 7 is tapped, all other practice is right.
             func play(_ app: App, until number: Int) throws {
+                var steps = 0
                 while app.state.phase != .finished, app.state.isPractice || app.state.number < number {
+                    steps += 1
+                    try #require(steps < 60, "The round never ends, seed \(seed)")
                     let card = try #require(app.state.card).id
                     if let flashcard = app.state.flashcard { sides[card, default: []].insert(flashcard.termFirst) }
                     if app.state.isPractice {
@@ -401,7 +404,9 @@ struct WholeFlashcardSetTests {
         first.store.sets[0].cards[1].answer = ""
         let app = try App(folder, [], clock)
         try app.start(app.keeper.continueRound(of: set.id))
-        while app.state.phase == .question {
+        var steps = 0
+        while app.state.phase == .question, steps < 20 {
+            steps += 1
             #expect(app.state.card?.id != set.cards[1].id && !app.state.isPractice)
             try app.play(.right)
         }

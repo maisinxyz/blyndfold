@@ -433,6 +433,7 @@ struct SessionEngineFlashcardTests {
         #expect(bench.after { bench.answer("meaning") } == "micOff, right(inARow: 2) > feedback")
     }
 
+    /// `Listening` promises that `finished` comes only after a text. The two cases without an answer are only a safety net.
     @Test func listeningIsFinished() {
         var bench = Bench.flashcard(at: .listening)
         bench.listener.hear("meaning")

@@ -66,14 +66,9 @@ struct SpokenNumber {
                 canBeYear = false
             } else if word == "and", !isFirst, room >= 100, let next, Self.value(next)?.value ?? 0 > 0 {
                 // "one hundred and five"
-            } else if word == "point", !isFirst, let next, Self.small.prefix(10).contains(next) {
-                rest.removeFirst()
-                var place = 0.1
-                while let digit = rest.first.flatMap(Self.small.prefix(10).firstIndex) {
-                    group += Double(digit) * place
-                    place /= 10
-                    rest.removeFirst()
-                }
+            } else if word == "point", let decimals = Self.decimals(rest.dropFirst()), !isFirst || decimals.value > 0 {
+                group += decimals.value
+                rest.removeFirst(1 + decimals.count)
                 room = 0
                 canBeYear = false
                 continue reading
@@ -107,10 +102,21 @@ struct SpokenNumber {
         return 1 / value
     }
 
+    /// What comes after "point": "one four", "oh two", "fourteen" or "twenty five".
+    private static func decimals(_ words: ArraySlice<String>) -> (value: Double, count: Int)? {
+        var digits = words.prefix { small.prefix(10).contains($0) || $0 == "oh" || $0 == "o" }.map { String(small.firstIndex(of: $0) ?? 0) }
+        if digits.isEmpty, let first = words.first, let ten = value(first), !ten.isOrdinal {
+            let one = words.dropFirst().first.flatMap(small.prefix(10).firstIndex) ?? 0
+            digits = ten.value >= 20 && one > 0 ? [String(Int(ten.value) + one), ""] : [String(Int(ten.value))]
+        }
+        return Double("0." + digits.joined()).flatMap { digits.isEmpty ? nil : ($0, digits.count) }
+    }
+
     /// One word up to ninety, and if it is an ordinal such as "third".
     private static func value(_ word: String) -> (value: Double, isOrdinal: Bool)? {
         if let number = small.firstIndex(of: word) { return (Double(number), false) }
-        if let number = tens.firstIndex(of: word), number > 0 { return (Double(number * 10), false) }
+        let ten = word.hasSuffix("ies") ? word.dropLast(3) + "y" : word  // "the eighties"
+        if let number = tens.firstIndex(of: ten), number > 0 { return (Double(number * 10), false) }
         if let number = smallOrdinals.firstIndex(of: word), number > 0 { return (Double(number), true) }
         if let number = tenOrdinals.firstIndex(of: word), number > 0 { return (Double(number * 10), true) }
         return nil
