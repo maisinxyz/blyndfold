@@ -269,7 +269,7 @@ struct QuestionMakerTests {
     }
 
     @Test func symbolsKeepTheirLetters() async throws {
-        for (note, prompt, answer) in [("bb: blue eyes", "bb", "Blue eyes"), ("green: go", "Green", "Go"), ("speed: m/s", "Speed", "m/s"), ("mass: kg", "Mass", "kg"), ("force: m * a", "Force", "m * a"),
+        for (note, prompt, answer) in [("bb: blue eyes", "bb", "Blue eyes"), ("green: go", "Green", "go"), ("F = ma", "F", "ma"), ("force: ma", "Force", "ma"), ("x: ab", "x", "ab"), ("ounce: oz", "Ounce", "oz"), ("speed: m/s", "Speed", "m/s"), ("mass: kg", "Mass", "kg"), ("force: m * a", "Force", "m * a"),
                                        ("osmosis: water moving", "Osmosis", "Water moving"), ("well-known man: a star", "Well-known man", "A star")] {
             let card = try await cards(note).first
             #expect(card?.prompt == prompt && card?.answer == answer)

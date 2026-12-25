@@ -1,5 +1,3 @@
-import Foundation
-
 /// A term and what the notes say about it.
 struct Fact: Sendable {
     /// How the notes link the two.
@@ -80,12 +78,7 @@ extension String {
         let words = split(separator: " ", maxSplits: 2)
         guard let word = words.first else { return false }
         if word.contains(where: { $0.isNumber || "/*^+=<>±°%·×÷_!".contains($0) }) || word.dropFirst().contains("(") { return true }
-        return String(word).isShortSymbol && !String(word).isShortWord && (words.count == 1 || !String(words[1]).saysSomething)
-    }
-
-    /// "go", "up". Not "kg", "x" or "aa".
-    private var isShortWord: Bool {
-        count > 1 && Set(self).count > 1 && folding(options: .diacriticInsensitive, locale: nil).contains { "aeiouy".contains($0) }
+        return String(word).isShortSymbol && (words.count == 1 || !String(words[1]).saysSomething)
     }
 
     /// "The" becomes "the", for the middle of a sentence.
