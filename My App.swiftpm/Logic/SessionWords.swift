@@ -1,9 +1,9 @@
 // The words of a session and what its buttons do, so they can be tested without a screen.
-// The words are from ui-spec 4.1, 4.6, 4.9, 4.10, 4.11 and 4.26.
+// The words are from ui-spec 4.1, 4.6, 4.9, 4.10, 4.11, 4.25 and 4.26.
 
-/// Everything a button on a page without a question can do.
+/// Everything a button on a page without a question can do, and the two of a flashcard without a microphone.
 enum SessionAction {
-    case onlyMissed, wholeSet, yes, no, keepGoing, exit, studyMissed, studyAgain
+    case onlyMissed, wholeSet, yes, no, keepGoing, exit, studyMissed, studyAgain, knewIt, missedIt
 }
 
 /// What covers the question, or comes before or after it: a title, some words and buttons.
@@ -29,6 +29,8 @@ extension SessionEngine {
         case .exit: exit()
         case .studyMissed: studyMissed()
         case .studyAgain: studyAgain()
+        case .knewIt: answerMyself(knewIt: true)
+        case .missedIt: answerMyself(knewIt: false)
         }
     }
 }
@@ -40,9 +42,9 @@ extension SessionState {
     /// nil while the question itself is what the user must see.
     var page: SessionPage? {
         switch phase {
-        case .idle, .question, .option, .window, .feedback, .permissionBox: nil
+        case .idle, .question, .option, .window, .listening, .feedback, .permissionBox: nil
         case .askingScope:
-            SessionPage(title: "You missed \(missedCount) last time", text: ["\(name), \(total) cards"],
+            SessionPage(title: "You missed \(missedCount) last time", text: ["\(name), \(total.counted("card"))"],
                         buttons: [("Only the \(missedCount) I missed", .onlyMissed), ("The whole set", .wholeSet), ("Back", .exit)])
         case .confirming:
             SessionPage(title: "Did you mean \(answerToConfirm)?", text: ["That one was hard to read. Nod for yes, shake for no."],
@@ -88,24 +90,51 @@ extension SessionState {
         return phase == .option ? .reading : .current
     }
 
-    /// What a finger on the head can do now. Empty when nothing counts.
+    /// What a finger on the head can do now. Empty when nothing counts, and for a flashcard, which has no head.
     var hint: String {
-        guard !finger.isEmpty else { return "" }
+        guard !finger.isEmpty, kind != .flashcard else { return "" }
         let words = switch kind {
         case .multipleChoice:  // picking comes last, so the rest stays in place when the first answer starts and it can be picked
             ["Right: next answer", "Left: the one before", "Down and hold: repeat"] + (litOption == nil ? [] : ["Down and let go: pick"])
         case .trueFalse:
             ["Down and let go: true", "Left and right: false", "Down and hold: repeat"]
         case .thisOrThat: ["Left or right: pick that side", "Down and hold: repeat"]
-        case .flashcard: [String]()  // no head to drag
+        case .flashcard: [String]()
         }
         return words.joined(separator: ". ") + "."
     }
 
+    // MARK: A flashcard
+
+    /// What to do, above the card. It stays when the card turns.
+    var flashcardLine: String {
+        guard let flashcard else { return "" }
+        guard flashcard.canListen else { return "Think of the answer, then tap the card." }
+        return flashcard.termFirst ? "Say what it means, in your own words." : "Say the term out loud."
+    }
+
+    /// Under the card: "Listening" until the first word is heard, then how it went. Empty after a skip.
+    var flashcardStatus: String {
+        switch flashcard?.result {
+        case .right: "Right"
+        case .wrong: "Not quite"
+        case .skipped: ""
+        case nil: phase == .listening && flashcard?.heard.isEmpty == true ? "Listening" : ""
+        }
+    }
+
+    /// Without a microphone, until it is answered.
+    var flashcardButtons: [(title: String, action: SessionAction)] {
+        guard flashcard?.canListen == false, phase == .question || phase == .window else { return [] }
+        return [("Knew it", .knewIt), ("Missed it", .missedIt)]
+    }
+
+    // MARK: The screen
+
     /// While the app reads or waits for an answer, "whole set or missed" too (engineering-spec 3.6).
     var keepsScreenOn: Bool {
         switch phase {
-        case .askingScope, .question, .option, .window, .confirming, .feedback, .permissionBox: true
+        case .askingScope, .question, .option, .window, .listening, .confirming, .feedback, .permissionBox: true
         case .idle, .paused, .finished: false
         }
     }
@@ -114,8 +143,11 @@ extension SessionState {
 extension RoundRequest {
     /// Under the name of a set: "Start, 15 cards" or "Continue, question 7 of 15".
     var startWords: String {
-        guard let place else { return "Start, \(cards.filter(SessionRound.canBeAsked).count) cards" }
-        let round = SessionRound(set: set, kind: kind, cards: cards, difficulty: [:], queue: place.queue, position: place.position)
+        guard let place else { return "Start, \(cards.filter(SessionRound.canBeAsked).count.counted("card"))" }
+        // Made to fit the cards as Continue does it, or a card that got another type would not be counted.
+        var picker = CardPicker()
+        let fitting = picker.repaired(place, cards: cards, difficulty: [:], optionCount: optionCount)  // the order changes no number
+        let round = SessionRound(set: set, kind: kind, cards: cards, difficulty: [:], queue: fitting.queue, position: fitting.position)
         return round.isOver ? "Continue" : "Continue, question \(round.number) of \(round.bar.count)"
     }
 }

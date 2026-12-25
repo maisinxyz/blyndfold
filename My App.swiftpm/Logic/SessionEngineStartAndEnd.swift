@@ -49,7 +49,7 @@ extension SessionEngine {
         let difficulty = request.inSetOrder ? [:] : request.difficulty
         state.roundKind = request.kind
         if let old = request.place {
-            let place = picker.repaired(old, cards: request.cards, optionCount: request.optionCount)
+            let place = picker.repaired(old, cards: request.cards, difficulty: difficulty, optionCount: request.optionCount)
             round = SessionRound(set: request.set, kind: request.kind, cards: request.cards, difficulty: difficulty,
                                  queue: place.queue, position: place.position, answers: place.answers, seconds: place.activeSeconds)
         } else {
@@ -82,6 +82,7 @@ extension SessionEngine {
         let score = Score(round?.answers ?? [])
         state.phase = .finished
         state.card = nil
+        state.flashcard = nil
         state.answers = []
         state.litOption = nil
         state.picked = nil

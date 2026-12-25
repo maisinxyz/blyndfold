@@ -33,15 +33,15 @@ struct Numbers {
         let grid = studied.month(of: today, calendar: calendar)
         let month = names.monthSymbols[(today.parts.month ?? 1) - 1]
         self.month = month
-        facts = [("Today", Self.count(studied.minutes(on: today), "minute")),
-                 ("Daily streak", Self.count(studied.streak(today: today), "day")),
-                 ("Best streak", Self.count(studied.bestStreak, "day")),
-                 ("Studied in \(month)", Self.count(grid.daysStudied, "day"))]
+        facts = [("Today", studied.minutes(on: today).counted("minute")),
+                 ("Daily streak", studied.streak(today: today).counted("day")),
+                 ("Best streak", studied.bestStreak.counted("day")),
+                 ("Studied in \(month)", grid.daysStudied.counted("day"))]
         dayLetters = Array(letters[first...] + letters[..<first])
         emptyBefore = grid.emptyBefore
         days = grid.days.map { day, seconds in
             let number = day.parts.day ?? 0, minutes = studied.minutes(on: day)
-            let time = seconds > 0 ? ", " + Self.count(minutes, "minute") : day > today ? "" : ", no studying"
+            let time = seconds > 0 ? ", " + minutes.counted("minute") : day > today ? "" : ", no studying"
             return Day(number: number, minutes: seconds > 0 ? "\(minutes) min" : "",
                        spoken: (day == today ? "Today, " : "") + "\(weekdays[day.weekday]), \(month) \(number)" + time, isToday: day == today)
         }
@@ -51,13 +51,11 @@ struct Numbers {
         topSets = StatsPeriod.allCases.map { period in
             (Self.name(of: period), stats.topSets(in: period, today: today).compactMap { row in
                 guard let set = sets.first(where: { $0.id == row.set }) else { return nil }  // a deleted set has no name any more
-                return SetRow(id: set.id, name: set.name, text: "\(Self.count(row.questions, "question")), \(Int(row.seconds / 60)) min. "
+                return SetRow(id: set.id, name: set.name, text: "\(row.questions.counted("question")), \(Int(row.seconds / 60)) min. "
                     + "\(row.right) right, \(row.wrong) wrong, \(row.skipped) skipped")
             })
         }
     }
-
-    private static func count(_ number: Int, _ unit: String) -> String { "\(number) \(unit)\(number == 1 ? "" : "s")" }
 
     private static func name(of period: StatsPeriod) -> String {
         switch period {

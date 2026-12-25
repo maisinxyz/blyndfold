@@ -181,7 +181,7 @@ struct SessionWordsTests {
 
     @Test func startOrContinue() {
         let cards = Bench.cards(.trueFalse, .flashcard, .multipleChoice, .thisOrThat)
-        #expect(Bench.request(cards).startWords == "Start, 3 cards")  // no flashcards yet
+        #expect(Bench.request(cards).startWords == "Start, 4 cards")
         let bench = Bench()
         bench.engine.start(Bench.request(cards))
         bench.engine.skip()
@@ -189,10 +189,10 @@ struct SessionWordsTests {
         var place = Place(set: UUID(), kind: .wholeSet, queue: round.queue, position: round.position, answers: round.answers,
                           activeSeconds: 0, saved: Date(timeIntervalSince1970: 0))
         let request = Bench.request(cards, place: place)
-        #expect(request.startWords == "Continue, question 2 of 3")
+        #expect(request.startWords == "Continue, question 2 of 4")
         let again = Bench()
         again.engine.start(request)
-        #expect(again.state.whereItIs == "Biology, question 2 of 3")  // the button did not lie
+        #expect(again.state.whereItIs == "Biology, question 2 of 4")  // the button did not lie
         place.position = place.queue.count
         #expect(Bench.request(cards, place: place).startWords == "Continue")
     }

@@ -37,8 +37,10 @@ protocol CardPicking {
     mutating func afterAnswer(_ result: Result, at position: Int, in queue: [QueuedCard], difficulty: [UUID: Double]) -> [QueuedCard]
 
     /// A saved place made to fit the cards as they are now: some can be deleted or edited, and its numbers can be broken.
-    /// The queue can come back empty, when none of its cards are left.
-    mutating func repaired(_ place: Place, cards: [Card], optionCount: Int) -> Place
+    /// The queue can come back empty, when none of its cards are left. What was played stays in its order, and the
+    /// card at `position` stays the next one if it is still there: that is where the user stopped. New cards behind it can change
+    /// places, as in `afterAnswer`, so hard cards stay spaced after a change. Pass [:] in a round in set order.
+    mutating func repaired(_ place: Place, cards: [Card], difficulty: [UUID: Double], optionCount: Int) -> Place
 }
 
 // MARK: Rounds

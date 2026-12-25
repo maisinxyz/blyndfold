@@ -12,17 +12,21 @@ struct SessionRound {
     var time: ActiveTime
     private(set) var rightInARow = 0  // of this sitting, up to the last answer. Practice counts too
 
-    /// Not a card without a wrong answer to choose, and no flashcards.
-    /// MODULE 6: let flashcards through here.
+    /// Not a card without a wrong answer to choose, and not a flashcard with an empty side.
     static func canBeAsked(_ card: Card) -> Bool {
-        card.kind != .flashcard && (card.kind == .trueFalse || !card.wrong.isEmpty)
+        switch card.kind {
+        case .multipleChoice, .thisOrThat: !card.wrong.isEmpty
+        case .trueFalse: true
+        case .flashcard: [card.prompt, card.answer].allSatisfy { side in side.contains { !$0.isWhitespace } }
+        }
     }
 
     /// Entries of the queue that cannot be asked are left out, also those whose card is gone.
     init(set: UUID?, kind: RoundKind, cards: [Card], difficulty: [UUID: Double], queue: [QueuedCard], position: Int = 0, answers: [AnswerRecord] = [], seconds: Double = 0) {
         let cardOf = Dictionary(cards.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         func canBeAsked(_ turn: QueuedCard) -> Bool {
-            cardOf[turn.card].map(Self.canBeAsked) == true && turn.shownAnswers.count >= 2
+            guard let card = cardOf[turn.card], Self.canBeAsked(card) else { return false }
+            return card.kind == .flashcard || turn.shownAnswers.count >= 2
         }
         self.set = set
         self.kind = kind

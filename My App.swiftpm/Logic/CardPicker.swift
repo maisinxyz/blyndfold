@@ -135,7 +135,7 @@ struct CardPicker: CardPicking {
 
     // MARK: A saved place
 
-    mutating func repaired(_ place: Place, cards: [Card], optionCount: Int) -> Place {
+    mutating func repaired(_ place: Place, cards: [Card], difficulty: [UUID: Double], optionCount: Int) -> Place {
         let cardOf = Dictionary(cards.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         var place = place, queue: [QueuedCard] = [], position = 0
         var new = Set<UUID>(), answered = Set<UUID>()
@@ -148,7 +148,12 @@ struct CardPicker: CardPicking {
         }
         // Without a new card ahead the round is over, and practice still waiting is dropped.
         if !queue[position...].contains(where: { !$0.isPractice }) { queue.removeSubrange(position...) }
-        place.queue = queue
+        // A deleted card, or a difficulty that changed since, can bring hard cards together. Only the cards behind the one where the
+        // user stopped can move: that one stays first, also as a third hard one [P]. If it is gone, all that wait can move.
+        let top = place.queue.indices.contains(place.position) ? place.queue[place.position] : nil
+        let staysFirst = queue[position...].first.map { $0.card == top?.card && $0.isPractice == top?.isPractice } ?? false
+        let fixed = Array(queue[..<(staysFirst ? position + 1 : position)])
+        place.queue = fixed + spaced(Array(queue[fixed.count...]), after: fixed, difficulty: difficulty)
         place.position = position
         place.answers = place.answers.filter { cardOf[$0.card] != nil && answered.insert($0.card).inserted }
         place.activeSeconds = place.activeSeconds.asStudySeconds
