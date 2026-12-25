@@ -1,5 +1,6 @@
 # Task 26, round 2: status
 - Finished: merged `brains-5-and-7`, tests of the old way back removed, 384 tests pass on Linux.
-- Running: every old finding again on the new code (`26-recheck.md`), random runs, days.
+- Finished: old findings repeated (`26-recheck.md`). To fix: Saving 2, 3, 4 (class a).
+- Running: random runs, days, the three fixes.
 - Next: fixes of plain mistakes, one commit each, retest, then `26-cloud-check.md`. This file goes at the end.
 - Swift here: swift.org is blocked. 6.1.3 comes from Ubuntu's archive (release "resolute") in its own root. `Loudness.swift` needs Apple's Accelerate, so a small stand-in outside the repo is used.
