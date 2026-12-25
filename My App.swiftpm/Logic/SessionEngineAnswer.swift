@@ -104,7 +104,7 @@ extension SessionEngine {
         }
     }
 
-    /// Saves at once. After the last new card the round is saved as finished too, before its feedback plays.
+    /// Saves at once. The last new card saves the round as finished, before its feedback plays.
     private func record(_ result: Result, seconds: Double) {
         if let answer = round?.answer(result, seconds: seconds, mode: mode, picker: &picker) {
             save(.answered(answer))

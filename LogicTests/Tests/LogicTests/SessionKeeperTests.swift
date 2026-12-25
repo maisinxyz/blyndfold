@@ -153,6 +153,38 @@ struct SessionKeeperTests {
         #expect(store.progress.cards[biology.cards[0].id]?.difficulty == 0.75)  // counted once
     }
 
+    /// The app can close right after any save, so the last answer has to bring the end with it.
+    @Test(arguments: [RoundKind.wholeSet, .missedOnly, .picked], [Logic.Result.right, .wrong, .skipped])
+    func theLastNewCardEndsTheRound(_ kind: RoundKind, _ last: Logic.Result) throws {
+        let (store, keeper) = open()
+        var request = try #require(kind == .picked ? keeper.pickedRound(of: Set(biology.cards.map(\.id))) : keeper.newRound(of: biology.id))
+        request.kind = kind
+        let sitting = try start(request, keeper)
+        sitting.round.queue.append(QueuedCard(card: biology.cards[0].id, isPractice: true, shownAnswers: ["true", "false"], termFirst: true))
+        sitting.answer(.wrong, .right, .right)
+        #expect(store.sessions.map(\.finished) == [false])
+        sitting.answer(last)  // practice still waits, and is dropped
+        for isAgain in [false, true] {
+            let saved = open().0
+            #expect(saved.sessions.map(results) == [[.wrong, .right, .right, last]] && saved.sessions.map(\.finished) == [true])
+            #expect(saved.sessions.map(\.activeSeconds) == [40] && saved.progress.places.isEmpty)
+            let card = saved.progress.cards[biology.cards[3].id]
+            #expect(card?.missed == (last != .right))
+            #expect(card?.difficulty == [.right: 0.35, .wrong: 0.75, .skipped: 0.6][last])  // counted once
+            if !isAgain { sitting.send(.finished) }  // the engine says it too, and it changes nothing
+        }
+    }
+
+    /// A card that was answered before the user flipped back adds no answer, but it can be the last one.
+    @Test func aLastCardThatKeepsItsAnswerEndsTheRoundToo() throws {
+        let (store, keeper) = open()
+        let sitting = try start(keeper.newRound(of: biology.id), keeper)
+        sitting.answer(.right, .right, .right)
+        sitting.round.position = 4
+        sitting.send(.moved)
+        #expect(store.sessions.map(\.finished) == [true] && store.progress.places.isEmpty)
+    }
+
     // MARK: Days
 
     @Test func midnightDoesNotSplitASitting() throws {

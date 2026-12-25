@@ -61,8 +61,10 @@ final class Store {
 
     /// Clears sessions, streak, study time, difficulty, the missed lists and every open round (engineering-spec 3.9).
     func resetStats() {
-        sessions = []
+        // The sessions last: if the app dies between the two, the old numbers still show, so the user sees it and resets again.
+        // The other way round it would look done, and the old misses would come back.
         progress = Progress()
+        sessions = []
     }
 
     /// Version 1 of sessions.json kept the ids of the finished sessions in a list next to them.

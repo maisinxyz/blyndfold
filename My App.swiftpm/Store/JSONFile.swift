@@ -55,12 +55,17 @@ struct JSONFile<Value: Codable> {
         let data = try JSONEncoder().encode(Whole(version: version, content: value))
         try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
         let new = url.appendingPathExtension("new")
-        try data.write(to: new)
-        // Without this an empty battery could keep the swap and lose the content.
-        let handle = try FileHandle(forWritingTo: new)
-        try handle.synchronize()
-        try handle.close()
-        guard rename(new.path, url.path) == 0 else { throw CocoaError(.fileWriteUnknown) }
+        do {
+            try data.write(to: new)
+            // Without this an empty battery could keep the swap and lose the content.
+            let handle = try FileHandle(forWritingTo: new)
+            try handle.synchronize()
+            try handle.close()
+            guard rename(new.path, url.path) == 0 else { throw CocoaError(.fileWriteUnknown) }
+        } catch {
+            unlink(new.path)  // on a full phone the half file would keep the space the other files need. It never removes a folder
+            throw error
+        }
     }
 
     private func read(_ data: Data) throws -> Value {

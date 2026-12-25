@@ -70,7 +70,7 @@ extension SessionEngine {
 
     // MARK: Finishing
 
-    /// `finished` is the last thing that is saved of a round.
+    /// `finished` is the last thing that is handed over of a round.
     func finishRound() {
         round?.time.stop(at: clock.now)
         save(.finished)
