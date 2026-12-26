@@ -5,22 +5,26 @@ Run:  python3 ui-kit/sounds/make-pause-page.py
 Everything is inside the page and it uses no network. The WAV files go in unchanged, so Together stays in time.
 Look and player are those of listen.html.
 """
-import base64, json, pathlib
+import base64, importlib.util, json, pathlib, sys
 
 HERE = pathlib.Path(__file__).resolve().parent
 TODAY = HERE.parents[1] / "My App.swiftpm" / "Resources"
 NEW = HERE / "pause-ideas"
-ANSWER_AT = .84                 # seconds from question to answer, as in make-pause-sounds.py
+sys.dont_write_bytecode = True  # importing must not leave files in the folder
+_spec = importlib.util.spec_from_file_location("pause_sounds", HERE / "make-pause-sounds.py")
+_sounds = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(_sounds)
+ANSWER_AT = _sounds.SETTINGS["answer_at"]       # seconds from question to answer
 ANSWER_AT_TODAY = .48           # four steps of 0.12, the rhythm of today's Play again
 GAP = 1.2                       # seconds between Right, Got it and Wrong
 
 PAIRS = (("Today", "The two sounds in the app now."),
          ("1", "The bare idea: two notes down, two notes up."),
-         ("2", "New: the first note is knocked twice, da-da-dum."),
+         ("2", "New: one note more, da-da-dum. The question knocks twice before it falls, the answer knocks twice on its home note."),
          ("3", "New: the tune walks in steps instead of jumping."),
          ("4", "New: soft low chords, one that leans and one that lets go."),
          ("5", "New: the question curls up at its end, and the answer gets two tiny high notes."))
-ENDS = (("Today", "The sound in the app now."),
+ENDS = (("Today", "The sound in the app now. It is louder than the new ones."),
         ("1", "The bare climb, one note at a time."),
         ("2", "New: Play again 1 closes it, so it comes home twice."),
         ("3", "New: it waits in the middle, then walks home as Play again 3 does."),
@@ -45,7 +49,7 @@ h2 { font-size: 1.4rem; letter-spacing: -.03em; color: #FFF; margin: 32px 0 4px 
 h3 { font-size: 1.1rem; letter-spacing: -.02em; color: #FFF }
 section { background: #131417; border: 1px solid #2B2C30; border-radius: 20px; padding: 16px; margin-top: 10px }
 section p { font-size: .94rem; color: #A4A8B2; margin: 2px 0 12px }
-.row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px }
+.row { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 5.8em), 1fr)); gap: 8px }
 .row .wide { grid-column: 1 / -1 }
 button { min-height: 52px; min-width: 0; padding: 4px; border: 1px solid #33353C; border-radius: 16px; background: #1A1B20; color: #FFF;
   font: 650 1rem/1.15 -apple-system, system-ui, sans-serif; touch-action: manipulation; -webkit-tap-highlight-color: transparent }

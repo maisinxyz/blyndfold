@@ -14,7 +14,7 @@ import numpy as np
 # ---------------------------------------------------------------- every number to tune
 SETTINGS = dict(
     seed=45,
-    beat=.28,                                        # seconds. Notes are written in seconds, this is for the page and the checks
+    beat=.28,                                        # seconds, only for the checks. The notes in MUSIC are written in seconds: changing this does not move them
     answer_at=.84,                                   # beat 4: here the answer starts after the question
     # For each kind: lufs (wanted loudness), ring (all notes ring this many times as long), after (seconds from the last
     # tune note until a soft hand comes down), hand (how slowly it stops the bars), tail (seconds of file after the
@@ -37,17 +37,27 @@ SETTINGS = dict(
     thin=170,                                        # no mud: parts get weaker below this Hz
     touch=(.035, 300, 1600, .0025, .009),            # felt noise: level, lowest Hz, highest Hz, attack, ring
     layers=dict(tune=1., chord=.21, high=.30),       # strength of the soft chords and of the tiny high notes
-    lean=1.15,                                       # the one chord note that moves at the end of set-finished-5 is this much stronger
     roll=dict(chord=.007, home=.016),                # chord notes start this long after each other, low to high. home: the last big chord
     legato=(.10, .10),                               # a tune note rings on this long after the next starts, then this soft a stop
     step=(.03, .05),                                 # shorter if the next note is right beside it: together they would buzz
-    again=(.006, .012),                              # the same bar struck again: the mallet stops the old note this long before, this fast
+    again=(.020, .012),                              # the same bar struck again: the mallet stops the old note this long before, this fast
     chord_stop=(.05, .07),                           # the same for chords
     place=dict(tune=.12, chord=.55, high=.5, parts=.10),     # how far notes sit from the middle, and overtones from their note
     human=dict(time=.002, cents=1.2, strength=.05, parts=.12),   # small fixed differences between notes
     start_fade=.0010, rumble=28, highest=14000,
     # What the written files must pass. Most are the task's numbers. Chosen here: chord_under (LU against the tune),
     # steep (dB a second, see measure) and apart (times the difference that other dice make).
+    # How the meters look, in seconds unless it says otherwise.
+    meter=dict(
+        voice=.05,                                   # the voice may start when windows this long are all quiet enough
+        steep=(.05, .08, .02),                       # last note: from this long after its start, the fall over this long, smoothed
+        end=.02,                                     # the very end of the file
+        pitch=(1.6, .03),                            # a pitch is read until the next note, times this. Rolled notes this close count as one
+        start=(.06, .016),                           # a start is looked for this far to both sides, smoothed over this
+        # All starts in a mix: window and step in samples, how much stronger the spectrum got over how many steps, the
+        # least that counts (share of the biggest), the least space between two, in steps. With a window much shorter
+        # than 1536 (35 ms), two low chord notes beating look like a new start.
+        hits=dict(size=1536, hop=44, gap=6, least=.12, apart=40)),
     limits=dict(lufs=.3, spread=4., faded={"pause": 1.0, "play-again": .80, "set-finished": 9},
                 length={"pause": 1.10, "play-again": .95, "set-finished": 2.19}, peak=-1., dc=.0005, quiet=-45., small=4.,
                 high=(5000, 3.), low=(150, 10.), mono=3., ears=1.5, cents=10., late=.015, present=-30., tiny=-12.,
@@ -63,7 +73,9 @@ SR = tools.SR
 
 # ---------------------------------------------------------------- the music
 # free: these end earlier, so the last note may ring this many times as long.
-# tune and high: (start s, note, strength). chord: (start s, stops at s or None for the end, notes from low to high).
+# tune and high: (start s, note, strength).
+# chord: (start s, stops at s or None for the end, notes from low to high), all of strength 1. A note that is different
+# stands behind it: {note: (stops at s, strength)}.
 Q_WALK = ((0, "A5", .80), (.14, "A5", .62), (.28, "F#5", .80), (.56, "E5", 1.))
 A_WALK = ((0, "A5", .74), (.14, "B5", .66), (.28, "D6", 1.))
 Q_CHORDS = ((0, .28, "D4 F#4"), (.28, .56, "B3 D4"), (.56, None, "A3 G4 C#5"))
@@ -79,19 +91,19 @@ MUSIC = {
     "pause-4": dict(tune=Q_WALK, chord=Q_CHORDS),
     "pause-5": dict(tune=Q_WALK[:3] + ((.42, "D5", .64),) + Q_WALK[3:], chord=Q_CHORDS),
     "play-again-1": dict(tune=((0, "A5", .78), (.28, "D6", 1.))),
-    "play-again-2": dict(tune=((0, "A5", .78), (.14, "A5", .62), (.28, "D6", 1.))),
+    "play-again-2": dict(tune=((0, "A5", .78), (.14, "D6", .50), (.28, "D6", 1.))),
     "play-again-3": dict(tune=A_WALK),
     "play-again-4": dict(tune=A_WALK, chord=A_CHORDS),
     "play-again-5": dict(tune=A_WALK, chord=A_CHORDS, high=((.35, "A6", 1.), (.42, "D7", .9))),
     "set-finished-1": dict(tune=S_CLIMB + ((.56, "D6", 1.),)),
     "set-finished-2": dict(tune=S_CLIMB + ((.56, "D6", .86), (.84, "A5", .72), (1.12, "D6", 1.))),
     "set-finished-3": dict(tune=S_WALK),
-    "set-finished-4": dict(tune=S_WALK, chord=S_CHORDS + ((1.12, None, "D3 A3 D4 F#4 A4"),)),
-    # G4 stands where F#4 will be, and lets go
-    "set-finished-5": dict(tune=S_WALK, chord=S_CHORDS + ((1.12, None, "D3 A3 D4 G4 A4"), (1.40, None, "F#4")),
+    "set-finished-4": dict(tune=S_WALK, chord=S_CHORDS + ((1.12, None, "D3 A3 D4 F#4 D5"),)),
+    # In the last chord G4 stands where F#4 will be. At 1.40 it lets go, and F#4 takes its place. Both a little stronger
+    "set-finished-5": dict(tune=S_WALK, chord=S_CHORDS + ((1.12, None, "D3 A3 D4 G4 D5", {"G4": (1.40, 1.15)}),
+                                                          (1.40, None, "F#4", {"F#4": (None, 1.15)})),
                            high=((1.26, "A6", 1.), (1.40, "D7", .9))),
 }
-FALLS = {"set-finished-5": ("G4", 1.12, 1.40)}       # this note of the last chord stops when F#4 comes
 
 
 def kind_of(name):
@@ -109,13 +121,12 @@ def events(name):
             wait, softly = S["step"] if apart <= 2 else S["legato"]
             stop = (after + wait, softly)
         out.append(("tune", at, note, power, (-1) ** i * S["place"]["tune"], *stop))
-    for at, until, notes in MUSIC[name].get("chord", ()):
-        notes = notes.split()
+    for at, until, notes, *other in MUSIC[name].get("chord", ()):
+        notes, other = notes.split(), other[0] if other else {}
         roll = S["roll"]["home" if len(notes) > 3 else "chord"]
         for i, note in enumerate(notes):
-            end = FALLS[name][2] if FALLS.get(name, ())[:2] == (note, at) else until
+            end, power = other.get(note, (until, 1.))
             stop = (end + S["chord_stop"][0], S["chord_stop"][1]) if end else (None, None)
-            power = S["lean"] if len(notes) == 1 or end != until else 1.
             place = S["place"]["chord"] * (2 * i / (len(notes) - 1) - 1) if len(notes) > 1 else S["place"]["chord"] / 2
             out.append(("chord", at + i * roll, note, power, place, *stop))
     for i, (at, note, power) in enumerate(MUSIC[name].get("high", ())):
@@ -203,23 +214,24 @@ def smooth(x, seconds):
 
 
 def start_of(x, at, f):
-    """When a note starts: the level at its own pitch rises fastest here. Looks 60 ms to both sides of the written time."""
+    """When a note starts: near its written time, the level at its own pitch rises fastest here."""
+    around, soft = SETTINGS["meter"]["start"]
     pad = round(.1 * SR)
     mono = np.pad(x.sum(1), pad)
-    level = abs(smooth(mono * np.exp(-2j * np.pi * f * np.arange(len(mono)) / SR), .016))
-    i, r = pad + round(at * SR), round(.06 * SR)
+    level = abs(smooth(mono * np.exp(-2j * np.pi * f * np.arange(len(mono)) / SR), soft))
+    i, r = pad + round(at * SR), round(around * SR)
     return at + (np.gradient(level)[i - r:i + r].argmax() - r) / SR
 
 
-def hits(x, floor=.12):
+def hits(x):
     """All starts in a mix, without knowing the notes: where the spectrum suddenly gets stronger."""
-    size, hop = 1536, 44                             # 35 ms: shorter, and two low chord notes beating look like a new start
+    H = SETTINGS["meter"]["hits"]
+    size, hop, gap, near = H["size"], H["hop"], H["gap"], H["apart"]
     y = np.pad(x.sum(1), size // 2)
     frames = np.lib.stride_tricks.sliding_window_view(y, size)[::hop] * np.hanning(size)
     s = abs(np.fft.rfft(frames, axis=1))
-    gap = 6                                          # frames, 6 ms
     more = np.maximum(s[gap:] - s[:-gap], 0).sum(1)
-    peaks = [i for i in range(len(more)) if more[i] > floor * more.max() and more[i] == more[max(0, i - 40):i + 41].max()]
+    peaks = [i for i in range(len(more)) if more[i] > H["least"] * more.max() and more[i] == more[max(0, i - near):i + near + 1].max()]
     return [(i + gap / 2) * hop / SR for i in peaks]
 
 
@@ -257,22 +269,23 @@ def levels(name):
 
 def measure(name, kind, steps):
     """Everything the task asks, from the samples of the written file. Returns (column, text, passed)."""
-    k, M = kind_of(name), SETTINGS["limits"]
+    k, M, W = kind_of(name), SETTINGS["limits"], SETTINGS["meter"]
     x = steps / 32768
     loud, big = tools.loudness(x), abs(steps).max(1)
     faded = np.nonzero(big > big.max() * .01)[0][-1] / SR
-    w = round(.05 * SR)
+    w = round(W["voice"] * SR)
     e = np.concatenate([[0], np.cumsum((x ** 2).sum(1))])
     e = 10 * np.log10(np.maximum(e[w:] - e[:-w], 1e-12))
-    voice = np.nonzero(e > e.max() + M["voice"])[0][-1] / SR       # start of the last 50 ms that is too loud ...
+    voice = np.nonzero(e > e.max() + M["voice"])[0][-1] / SR       # start of the last window that is too loud ...
     voice += 1 / SR                                                  # ... so from the next one on it is quiet
     # Choked? Today's right-1 falls 192 dB a second at its steepest, the dry new-a pause and play-again 227 and 250.
-    # The steepest fall of the last note over 80 ms, while it is still within 40 dB of the top.
+    # The steepest fall of the last note, while it is still within 40 dB of the top.
     last = MUSIC[name]["tune"][-1][0]
-    env = 10 * np.log10(np.maximum(smooth((x ** 2).sum(1), .02).real, 1e-12))
-    env = env[round((last + .05) * SR):round(faded * SR)]
-    h = round(.08 * SR)
-    steep = (env[:-h] - env[h:]).max() / .08
+    wait, over, soft = W["steep"]
+    env = 10 * np.log10(np.maximum(smooth((x ** 2).sum(1), soft).real, 1e-12))
+    env = env[round((last + wait) * SR):round(faded * SR)]
+    h = round(over * SR)
+    steep = (env[:-h] - env[h:]).max() / over
     energy = (abs(np.fft.rfft(x, len(x) * 2, axis=0)) ** 2).sum(1)
     f = np.fft.rfftfreq(len(x) * 2, 1 / SR)
     high, low = (100 * energy[m].sum() / energy.sum() for m in (f > M["high"][0], f < M["low"][0]))
@@ -280,11 +293,12 @@ def measure(name, kind, steps):
     mono = loud - tools.loudness(np.repeat(x.mean(1, keepdims=True), 2, 1))
     balance = 10 * np.log10((x[:, 0] ** 2).sum() / (x[:, 1] ** 2).sum())
     peak, dc = tools.true_peak(x), abs(x.mean(0)).max()
-    quiet = db(np.sqrt((x[-SR // 50:] ** 2).mean()) / abs(x).max())
+    quiet = db(np.sqrt((x[-round(W["end"] * SR):] ** 2).mean()) / abs(x).max())
     notes = events(name)
-    until = {(at, note): min([b[1] for b in notes if b[0] == layer and b[1] > at + .03], default=len(x) / SR)
+    reach, close = W["pitch"]
+    until = {(at, note): min([b[1] for b in notes if b[0] == layer and b[1] > at + close], default=len(x) / SR)
              for layer, at, note, *_ in notes}
-    pitch = {(layer, at, note): tools.off_pitch(x, at, tools.hz(note), (until[at, note] - at) * 1.6) for layer, at, note, *_ in notes}
+    pitch = {(layer, at, note): tools.off_pitch(x, at, tools.hz(note), (until[at, note] - at) * reach) for layer, at, note, *_ in notes}
     tune = [abs(c) for (layer, *_), (c, _) in pitch.items() if layer != "chord"]
     late = max((start_of(x, at, tools.hz(note)) - at for layer, at, note, *_ in notes if layer != "chord"), key=abs)
     chords = [p for (layer, *_), (c, p) in pitch.items() if layer == "chord"]
