@@ -8,5 +8,10 @@
 	<!-- Without this, 120 Hz iPhones may hold the head to 60 frames a second (D-55). -->
 	<key>CADisableMinimumFrameDurationOnPhone</key>
 	<true/>
+	<!-- What the boxes of iOS say. Without these two the app is closed when it asks (engineering-spec 3.11). -->
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Blyndfold listens when you say the answer to a flashcard. Sound is never saved.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>Blyndfold turns your spoken answer into text on this device to check it.</string>
 </dict>
 </plist>
