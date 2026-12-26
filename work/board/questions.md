@@ -1,1 +1,2 @@
+- 2026-12-26 05:47 DOING 48 look-base, with ALSO the covers (Resources/*.webp), logo and icon image sets (Assets.xcassets) and a cover view in Screens/LookPictures.swift: tabs, do not make those twice. Also 48.1 microphone, 48.2 word list and plain flashcard page, and stand-ins for SwiftUI so app files can be type checked on Linux: I will share them.
 - 2026-12-26 05:43 DOING task look-base, then module-6 and module-8 side by side.
