@@ -30,3 +30,15 @@ None. All 15 files meet the task's numbers, and the page works.
 
 ## Could not be checked here
 How anything sounds, in the hand, on an iPhone speaker or headphones. If an untrained ear hears 1 and 2 apart. iPhone Safari: silent switch, a call during a sound, and how Vince opens the page (the Files preview may not run scripts).
+
+## Round 2
+**Must-fix:** none. Same own code, only what changed. Nothing was played.
+- **Files:** pause-1, play-again-1, -3, -4, -5 and set-finished-1, -2, -3 are byte for byte the same; the 7 named ones changed. The script gives the same bytes, ALL PASS, and changes nothing without `--write`.
+- **Levels:** -21.00 and -20.50 LUFS, peak -10.5 dBTP at most, at -40 dB by 0.992 (Pause), 0.741 (Play again 2) and 1.996 s (Set finished 5). First and last samples 0. Set finished 4 and 5 still last past the app's 1.5 s (14 and 10 dB under their loudest there).
+- **Play again 2:** A5 0, D6 .14, D6 .28, each on pitch within 1 cent and 4 ms late. The light D6 is 6.6 dB under home. It ends on 1 and opens with a clear leap.
+- **Is 5-1-1 a known tune?** It is how the Bridal Chorus ("Here Comes the Bride", 5-1-1-1) and "O Tannenbaum" (5-1-1-1-2) begin. Both need a fourth note, and this stops after three in an even rhythm, so it is a weaker likeness than "Taps", but not none. Optional: tell Vince.
+- **Second knock:** Pause 2 to 5 now rise 11 to 13 dB out of the dip (was 5 to 8), Play again 2's home knock 17. The old note drops 4 to 6 dB deeper within about 20 ms. No click: above 6 kHz it stays 78 dB or more under the peak.
+- **2 against 1:** Play again 6.5 dB (was 3.6), Pause 3.1 (was 3.0). Pause 2 is still the closest step: only the extra knock tells it from 1.
+- **Together:** every tune note within 3 ms of the half beat, answer at 0.84 s, home at 1.12 s.
+- **Last chord of Set finished 4 and 5:** C#5 now goes up to D5. D5 is 15 to 16 dB under D6 at 1.2 s, in octaves with D4 and D6, and shows no slow beating. In 5, G4 is 8 dB under F#4 at 1.45 s and 11 at 1.6: no lasting clash. The whole step A4 to G4 is gone.
+- **Page:** all 28 buttons start the right new file, sample for sample. One row at 390 and 375 wide, two lines at 320. At 200% no text overflows, no sideways scroll. No request or console error. The two new sentences are true.
