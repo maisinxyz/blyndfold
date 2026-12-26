@@ -315,3 +315,14 @@ struct BreakScreenWordsTests {
         #expect(timer.nextLook(now: clocks.now, steady: clocks.steady) == nil)
     }
 }
+
+@MainActor
+struct LiveBreakClockTests {
+    @Test func bothClocksGoOnTogether() async throws {
+        let clock = LiveBreakClock()
+        let first = (now: clock.now, steady: clock.steady)
+        try await Task.sleep(for: .milliseconds(30))
+        let steady = clock.steady - first.steady
+        #expect(steady >= 0.03 && abs(clock.now.timeIntervalSince(first.now) - steady) < 0.5)
+    }
+}

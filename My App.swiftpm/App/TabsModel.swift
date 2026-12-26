@@ -6,12 +6,15 @@ import Observation
 @MainActor @Observable
 final class TabsModel {
     let session: SessionModel
+    let breakModel: BreakModel  // the break goes on whatever tab is open, and during a session
     private(set) var tab = AppTab.first
     private(set) var today: LocalDay
 
     init(session: SessionModel) {
         self.session = session
         today = LocalDay(Date(), calendar: .current)
+        breakModel = BreakModel(store: session.store, sounds: session.sounds, isInSession: { [weak session] in session?.state.phase != .idle })
+        breakModel.runner.openStudy = { [weak self] in self?.open(.study) }
     }
 
     var store: Store { session.store }
