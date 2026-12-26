@@ -341,17 +341,13 @@ struct QuestionMakerTests {
         await #expect(throws: CancellationError.self) { try await task.value }
     }
 
-    /// The best of three tries counts, because other tests run at the same time.
     /// A list, one long paragraph of sentences, one line without any end mark, and questions with answers.
     @Test(arguments: [("Term#: meaning number # of the list here", "\n", 1250), ("The part# is meaning number # of the list.", " ", 1100),
                       ("loose words here", " ", 3300), ("the word is a thing: and - so on", " ", 1250), ("is", " ", 10_000), ("x:", " ", 10_000),
                       ("Romeo: he says line # to you all\nJuliet: she says line # to you all", "\n", 700), ("What is number # of the list? It is answer#.", "\n", 1000)])
     func tenThousandWordsAreFast(_ pattern: String, _ separator: String, _ times: Int) async throws {
         let notes = (1...times).map { pattern.replacingOccurrences(of: "#", with: "\($0)") }.joined(separator: separator)
-        var best = Duration.seconds(1000)
-        for _ in 1...3 where best >= .seconds(2) {
-            best = min(best, try await ContinuousClock().measure { _ = try await cards(notes) })
-        }
+        let best = try await ThreadTime.best(under: .seconds(2)) { _ in _ = try await cards(notes) }
         #expect(best < .seconds(2))
     }
 }
