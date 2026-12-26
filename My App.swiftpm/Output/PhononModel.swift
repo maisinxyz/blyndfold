@@ -10,7 +10,12 @@ final class PhononModel: SpeechMaking {
     private(set) var isBusy = false
     private(set) var status = "The voice is not loaded yet."
     private(set) var timesFaster: Double?  // seconds of sound made in one second, for the last whole text
+    var isCalmLoaded: Bool { calm != nil }
     @ObservationIgnored private var phonon: Phonon?
+    /// A second copy, only for texts with a temperature. Phonon cannot tell or restore the model's own temperature,
+    /// so the first copy never gets another one.
+    private var calm: Phonon?
+    @ObservationIgnored private var calmMaking: Task<Void, Never>?  // the last one
 
     init(voice: String) { self.voice = voice }
 
@@ -23,14 +28,31 @@ final class PhononModel: SpeechMaking {
             let seconds: Double = (ContinuousClock.now - start) / .seconds(1)
             status = "Loaded in \(seconds.formatted(.number.precision(.fractionLength(2)))) seconds. "
                 + (isFirst ? "This was the first load." : "Not the first load.")
+            let settings = PhononSettings()
+            if settings.shortWay.temperature(settings) != nil { try await loadCalmCopy() }
+        }
+    }
+
+    /// After load(). Until it is done, and when it fails, the first copy says the calm texts too, as it says all others.
+    func loadCalm() {
+        status = "Loading the calm copy."
+        work { [self] in
+            try await loadCalmCopy()
+            status = "The calm copy is ready."
         }
     }
 
     func use(_ voice: String) {
         guard let phonon else { return self.voice = voice }  // load() takes the voice that is chosen then
         work { [self] in
-            try await phonon.setVoice(voice)
-            self.voice = voice
+            do {
+                try await phonon.setVoice(voice)
+                self.voice = voice
+                try await calm?.setVoice(voice)
+            } catch {
+                calm = nil  // the two copies must never have different voices
+                throw error
+            }
             status = "\(voice) is ready."
         }
     }
@@ -70,6 +92,17 @@ final class PhononModel: SpeechMaking {
         return isFirst
     }
 
+    /// From the folder that the first copy uses. No second try as in loadModel(): that throws this folder away.
+    private func loadCalmCopy() async throws {
+        let copy = try await Phonon.load(models: PhononModels.defaultDirectory, language: .english)
+        var given: String
+        repeat {
+            given = voice
+            try await copy.setVoice(given)
+        } while given != voice  // another one was chosen meanwhile
+        calm = copy
+    }
+
     private nonisolated static func prepareAndLoad(_ shipped: URL, voice: String) async throws -> (phonon: Phonon, isFirst: Bool) {
         let folder = try PhononModels.install(bundled: shipped)
         let isFirst = Phonon.needsCompiling(folder)  // also true when it is prepared again
@@ -78,12 +111,20 @@ final class PhononModel: SpeechMaking {
         return (phonon, isFirst)
     }
 
-    func pieces(of text: String) -> AsyncThrowingStream<[Float], any Error>? {
+    func pieces(of text: String, temperature: Float?) -> AsyncThrowingStream<[Float], any Error>? {
         guard let phonon else { return nil }
+        let calm = temperature == nil ? nil : calm
+        let before = calmMaking
         return AsyncThrowingStream { pieces in
             let making = Task {
                 do {
-                    let stats = try await phonon.speak(text) { pieces.yield($0) }
+                    if let calm, let temperature {
+                        // Setting it and speaking are two steps. Another calm text between them would change the temperature of this one.
+                        await before?.value
+                        guard !Task.isCancelled else { return }
+                        try await calm.setTemperature(temperature)
+                    }
+                    let stats = try await (calm ?? phonon).speak(text) { pieces.yield($0) }
                     if !Task.isCancelled { timesFaster = stats.realtimeFactor }
                     pieces.finish()
                 } catch {
@@ -91,6 +132,7 @@ final class PhononModel: SpeechMaking {
                     pieces.finish(throwing: error)
                 }
             }
+            if calm != nil { calmMaking = making }
             pieces.onTermination = { _ in making.cancel() }
         }
     }

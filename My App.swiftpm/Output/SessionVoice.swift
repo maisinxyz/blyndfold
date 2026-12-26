@@ -21,7 +21,7 @@ final class SessionVoice: Speaking {
     }
 
     func speak(_ text: String, in ear: Ear, whenDone: @escaping (_ wasStopped: Bool) -> Void) {
-        stop()
+        if !now.isIdle { stop() }  // between two texts it would throw the prepared one away
         let reading = Reading()
         now.start(reading, whenDone: whenDone)
         begin(text, in: ear, for: reading, mayReadAgain: true)
@@ -43,8 +43,12 @@ final class SessionVoice: Speaking {
         }
     }
 
+    /// While Apple's voice reads, Phonon reads nothing and ignores it.
+    func prepare(_ text: String, pause: Double) { phonon.prepare(text, pause: pause) }
+
     func stop() {
-        guard now.end(wasStopped: true) else { return }
+        now.end(wasStopped: true)
+        // Also when nothing is read: Phonon can have the next text prepared.
         phonon.stop()
         apple.stop()
     }

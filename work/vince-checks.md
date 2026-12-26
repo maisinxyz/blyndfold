@@ -85,3 +85,45 @@ First delete the old app from the iPhone, then press Run. The app keeps its own 
 7. Delete the app, install it, open it and close it at once. Open it again, wait a minute and start a set: Zoey reads.
 8. Pause, wait 40 seconds, then Keep going: the Play again sound still comes. Do the same on Set finished with Study again.
 9. VoiceOver on, start Biology, wait for the head, then Pause. Swipe right to the end and back: you hear only "Paused", the question number, Keep going and Exit. Do the same after Back.
+
+## Tricky words (task 41)
+Voice test > scroll to the bottom > Tricky words. 45 buttons, about 5 minutes. Choose Zoey and normal speed, and wait until the voice is loaded.
+
+1. Tap each text once and listen. If you are not sure, tap it again: the voice can say it a little differently each time.
+2. Write down only what is wrong: the text on the button, and what you heard. "TT: said 'tut'" is enough.
+3. **All 26 letters:** every letter must be clear. For a wrong one, write the letter and try other spellings in "Any text" (such as "gee" for G). Write down the one that sounds right.
+4. **From the starter sets:** is each word said right? Look out for Kyoto, Seoul, Brasília and São Paulo.
+5. **Also said as letters:** "16 GB" and "5 MW" are read as letters. Would you rather hear "gigabytes" and "megawatts"?
+6. **Left as written:** the app changes nothing here, so this shows what Zoey does by herself. Note each one that sounds wrong, above all TT, H2O, NaCl, Na+, 5 mL and U.S.
+7. Type these in "Any text": `DNA's shape`, `DNA-based`, `DNA/RNA`, `LEDCs`, `IT`, `IV drip`. Note what sounds wrong.
+8. Tap "Same text, Apple voice" after DNA: Apple's voice still says it in its own way.
+9. In a real session, Biology 12: DNA is said as letters, as loud as the answer "fat", and starts about as quickly.
+
+## Shorter waits (task 42)
+Choose Zoey and normal speed, and wait until the voice is loaded. Do 1 to 4 on the phone speaker and again with AirPods.
+
+1. **Biology, Multiple choice:** does the first option start after about half of the wait before? Too quick is also a mistake.
+2. **This or that:** are the two answers about 0.3 seconds apart, clearly two answers and not one sentence?
+3. **Voice test > One card > "Read it as in a session"**, once for Multiple choice and once for This or that. Write down "Waits between the texts" under Numbers. Aim: about 0.50, and for This or that 0.50 and 0.30. AirPods may add a little.
+4. **Trust your ear over the number.** If the wait sounds clearly longer than the page says, tell us: then the quiet around the words is not cut.
+5. **First and last sounds:** listen to words that begin or end softly, such as "fat", "half", "helium", "the nucleus". Is a sound missing or cut short?
+6. While the question is read: Skip, Pause, Repeat, and turn to the next option. It is silent at once, and you never hear an option you did not ask for. After Pause and Keep going the question begins again.
+7. Change the speed to Slow and to Fast: the waits feel the same.
+8. The Answer now sound can come a little sooner after the last word than before. Is that all right?
+
+## One word (task 44)
+Voice test > One word. About 10 minutes, with the headphones or speaker you study with. Zoey, normal speed. Wait until the voice is loaded, then tap "Load the calm voice for B, C and E" and wait for "The calm copy is ready." at the top.
+
+The letters: A is today. B is calmer. C is as calm as it can be. D is cut out of a sentence. E is D and B together.
+
+1. For Iron, tap A to E, each three times: the voice varies, so one good take says little. Then do the same for Sulfur, Fat and Mitochondria.
+2. Write down for each word: the letter that sounds smoothest, and every letter that sounded wrong in any take. "Iron: D best, B once dull" is enough.
+3. **D and E:** listen to the start and the end. Is a bit of "is" before the word? Is the first sound missing, above all the S of Sulfur and the F of Fat? Write down the word and the letter.
+4. **Cell wall and DNA** in D and E, five times each: is "cell" or the "D" ever gone? One time is enough to write it down.
+5. The line above the words says "No safe cut" when D or E did not work. Count how often you see it, and copy one or two of those lines with their numbers. If it is almost always there, stop and tell us: then the numbers are wrong and D and E cannot be judged yet.
+6. The same line shows the seconds from tap to sound. Write down a usual one for A, B and D.
+7. Take your best two letters and try Osmosis, Paris, True and two answers of your own.
+8. Numbers on the same page: write down "Memory in use" before and after you load the calm voice.
+9. Close the app fully before you study again. That frees the memory of the calm voice.
+
+**Tell us:** the letter you choose, and a second one in case the first is too slow. Until then a session sounds as before.

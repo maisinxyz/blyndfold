@@ -193,6 +193,35 @@ struct PhononVoiceTests {
         #expect(player.added.isEmpty)
     }
 
+    /// Only the maker gets the names of the letters. `shortText` counts the letters as written, not those names.
+    @Test func anAbbreviationIsSpelledForTheMakerAndStillCountsAsShort() async {
+        let text = "DNA, RNA, ATP, USA, HIV"
+        let said = "dee en ay, ar en ay, ay tee pee, you ess ay, aitch eye vee"
+        #expect(text.count <= PhononSettings().shortText && said.count > PhononSettings().shortText)
+        speak(text)
+        await settle()
+        #expect(maker.texts == [said])
+        maker.making?.yield([Float](repeating: 0.02, count: 960))
+        maker.making?.yield([Float](repeating: 0.02, count: 960))
+        await settle()
+        #expect(player.added.isEmpty)
+        maker.making?.finish()
+        await settle()
+        #expect(player.added.map(\.count) == [240, 1920, 240])
+        player.hear()
+        await settle()
+        #expect(heard.reports == ["\(text) finished"])
+    }
+
+    @Test func applesVoiceGetsTheTextAsWritten() async {
+        maker.isLoaded = false
+        let log = OutputLog()
+        let both = SessionVoice(apple: FakeVoice(log: log), phonon: voice)
+        both.speak("DNA", in: .left) { _ in }
+        await settle()
+        #expect(log.lines == ["say DNA (left)"])
+    }
+
     // MARK: A model that hangs
 
     @Test(arguments: [long, "a plant,"]) func givesUpWhenNoFirstSoundComes(text: String) async {
@@ -345,5 +374,233 @@ struct PhononVoiceTests {
         voice.stop()
         clock.advance(PhononSettings().restAfter)
         #expect(player.rests == 1)
+    }
+
+    // MARK: The next text
+
+    /// Reads "A" and prepares a text. All of "A" is made then, so the maker makes the next one.
+    private func prepare(_ next: String, pause: Double = 0.5) async {
+        speak("A")
+        voice.prepare(next, pause: pause)
+        await settle()
+        #expect(maker.texts == ["A"])
+        maker.making?.yield(sound(1))
+        await settle()
+        #expect(maker.texts == ["A"])  // not before all of "A" is made
+        maker.making?.finish()
+        await settle()
+        #expect(maker.texts == ["A", next])
+    }
+    private func hear() async {
+        player.hear()
+        await settle()
+    }
+
+    @Test(arguments: [long, "B"], [true, false]) func aPreparedTextIsMadeOnceAlsoWhenItIsHalfMade(next: String, isAllMade: Bool) async {
+        await prepare(next)
+        maker.making?.yield(sound(1))
+        if isAllMade { maker.making?.finish() }
+        await settle()
+        let before = player.added.count
+        await hear()
+        #expect(heard.reports == ["A finished"])
+        #expect(player.added.count == before)  // nobody hears it before speak()
+        speak(next, in: .left)
+        await settle()
+        if !isAllMade {
+            maker.making?.yield(sound(1))
+            maker.making?.finish()
+        }
+        await settle()
+        #expect(player.starts.last?.ear == .left)
+        #expect(player.added.dropFirst(before + 1).dropLast().map(\.count).reduce(0, +) == sound(isAllMade ? 1 : 2).count)
+        await hear()
+        #expect(heard.reports == ["A finished", "\(next) finished"])
+        #expect(maker.texts == ["A", next] && maker.dropped == [])
+    }
+
+    enum Loss: CaseIterable { case stop, otherText, sameText, cutOff, failed, speed, hangs }
+
+    @Test(arguments: Loss.allCases, [true, false]) func thePreparedTextIsThrownAwayAndItsMakingEnds(loss: Loss, isBetween: Bool) async {
+        await prepare("B")
+        if isBetween { await hear() }
+        #expect(maker.dropped == [])
+        let before = player.added.count
+        switch loss {
+        case .stop: voice.stop()
+        case .otherText: speak("C")
+        case .sameText: speak("A")  // a repeat
+        case .cutOff: player.onLost(true)
+        case .failed: player.onLost(false)
+        case .speed: voice.speed = .fast
+        case .hangs: clock.advance(PhononSettings().restAfter)  // between two texts the player rests
+        }
+        maker.making?.yield(sound(1))
+        await settle()
+        #expect(maker.dropped == ["B"])
+        #expect(player.added.count == before)
+        guard loss != .otherText, loss != .sameText else { return }
+        speak("B")
+        await settle()
+        maker.making?.yield(sound(1))
+        maker.making?.finish()
+        await settle()
+        #expect(maker.texts == ["A", "B", "B"])
+        #expect(player.added.dropFirst(before).first?.count == 240)  // no pause either
+    }
+
+    @Test func interruptedByThePreparedTextItIsMadeAgain() async {
+        await prepare("B")
+        speak("B")  // "A" was not heard to its end
+        await settle()
+        #expect(maker.texts == ["A", "B", "B"] && maker.dropped == ["B"])
+    }
+
+    @Test func anotherVoiceMakesItAgainAndTheOldMakingEndsFirst() async {
+        await prepare("B")
+        await hear()
+        maker.voice = "Toby"
+        speak("B")
+        await settle()
+        #expect(maker.texts == ["A", "B", "B"] && maker.dropped == ["B"])
+    }
+
+    @Test func aPreparedTextThatIsStoppedBeforeItBeganEnds() async {
+        await prepare("B")
+        await hear()
+        speak("B")
+        voice.stop()
+        await settle()
+        #expect(maker.dropped == ["B"])
+        #expect(heard.reports == ["A finished", "B stopped"])
+    }
+
+    @Test func aPreparedTextThatHangsGivesUpFourSecondsAfterSpeak() async {
+        await prepare("B")
+        await hear()
+        clock.advance(3)
+        speak("B")
+        await settle()
+        clock.advance(PhononSettings().longestWait - 0.1)
+        await settle()
+        #expect(heard.reports == ["A finished"])
+        clock.advance(0.1)
+        await settle()
+        #expect(heard.reports == ["A finished", "B stopped"])
+        #expect(voice.couldNotRead && maker.dropped == ["B"])
+    }
+
+    /// "From tap to first sound" is about a tap. A text that follows waits on purpose.
+    @Test func theFirstSoundIsNotReportedOfATextThatFollows() async {
+        var firsts = 0, waits = 0
+        voice.onFirstSound = { _ in firsts += 1 }
+        voice.onWait = { _ in waits += 1 }
+        await prepare("B")
+        await hear()
+        #expect(firsts == 1 && waits == 0)
+        speak("B")
+        await settle()
+        maker.making?.yield(sound(1))
+        maker.making?.finish()
+        await settle()
+        await hear()
+        #expect(firsts == 1 && waits == 1)
+    }
+
+    @Test func aHintIsIgnoredWhenNothingIsRead() async {
+        voice.prepare("B", pause: 0.5)
+        await prepare("C")
+        await hear()
+        voice.prepare("B", pause: 0.5)  // does not take the place of "C"
+        speak("C")
+        await settle()
+        #expect(maker.texts == ["A", "C"] && maker.dropped == [])
+    }
+
+    @Test func nothingStaysPreparedWhenTheVoiceIsNotLoaded() async {
+        var waits = 0
+        voice.onWait = { _ in waits += 1 }
+        maker.isLoaded = false
+        speak("A")
+        voice.prepare("B", pause: 0.5)
+        await settle()
+        maker.isLoaded = true
+        speak("B")
+        await settle()
+        maker.making?.yield(sound(1))
+        maker.making?.finish()
+        await settle()
+        await hear()
+        #expect(heard.reports == ["A finished", "B finished"])
+        #expect(waits == 0)  // it does not follow a text that was heard
+    }
+
+    // MARK: The pause
+
+    /// Quiet, sound, quiet. Quiet that is kept and quiet that is cut off.
+    private func inQuiet(_ before: Double, _ after: Double) -> [Float] {
+        let quiet = { [Float](repeating: 0.0001, count: Int($0 * PhononSettings().sampleRate)) }
+        return quiet(before) + sound(1) + quiet(after)
+    }
+
+    @Test(arguments: [VoiceSpeed.slow, .normal, .fast], [(0.4, 0.4), (0.0, 0.01)])
+    func theSpeechOfTwoTextsIsThePauseApartAtEverySpeed(speed: VoiceSpeed, edges: (before: Double, after: Double)) async throws {
+        for (gone, expected) in [(0.0, 0.5), (0.2, 0.5), (2.0, nil)] {
+            let maker = FakeMaker(), player = FakePlayer(), clock = FakeClock()
+            let voice = PhononVoice(maker: maker, player: player, clock: clock)
+            var waits: [Double] = []
+            voice.onWait = { waits.append($0) }
+            voice.speed = speed
+            voice.speak("A", in: .both) { _ in }
+            voice.prepare("B", pause: 0.5)
+            for _ in 1...2 {
+                await settle()
+                maker.making?.yield(inQuiet(edges.before, edges.after))
+                maker.making?.finish()
+            }
+            await settle()
+            #expect(player.added.count == 3)
+            player.hear()
+            await settle()
+            clock.advance(gone)
+            voice.speak("B", in: .both) { _ in }
+            await settle()
+            let rate = Double(try #require(player.starts.last).rate), added = player.added
+            #expect(added.count == 6)
+            // From the last loud sample of "A" to the first one of "B", as it is played.
+            let loud: (Float) -> Bool = { abs($0) > 0.01 }
+            let end = try #require(added[1].lastIndex(where: loud)), start = try #require(added[4].firstIndex(where: loud))
+            let samples = added[1].count - 1 - end + added[2].count + added[3].count + start
+            let wait = gone + Double(samples) / PhononSettings().sampleRate / rate
+            if let expected { #expect(abs(wait - expected) < 0.001) } else { #expect(added[3].count == 240) }
+            // The page hears the same number, when the player says it was heard.
+            clock.advance(Double(added[3].count) / PhononSettings().sampleRate / rate)
+            player.hear()
+            #expect(waits.count == 1 && abs(waits[0] - wait) < 0.001)
+        }
+    }
+
+    @Test func thePauseCountsAsSoundThatStillPlays() async {
+        await prepare(Self.long, pause: 10)
+        await hear()
+        speak(Self.long)
+        maker.making?.yield(sound(1))
+        await settle()
+        clock.advance(10 + PhononSettings().longestWait)
+        await settle()
+        #expect(heard.reports == ["A finished"])
+        clock.advance(1.1)
+        await settle()
+        #expect(heard.reports == ["A finished", "\(Self.long) stopped"])
+    }
+
+    @Test(arguments: [long, "B"]) func aTextThatIsAllQuietMadeNoSound(text: String) async {
+        speak(text)
+        await settle()
+        maker.making?.yield([Float](repeating: 0.0001, count: 9600))
+        maker.making?.finish()
+        await settle()
+        #expect(voice.couldNotRead)
+        #expect(player.added.isEmpty)
     }
 }
