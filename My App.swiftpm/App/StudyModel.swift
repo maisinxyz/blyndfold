@@ -21,7 +21,8 @@ final class StudyModel {
     private let store: Store, keeper: SessionKeeper
     @ObservationIgnored private var stack: CardStack?
     @ObservationIgnored private var firstCard = 0
-    private var middleCover: Int  // goes up at each next set. Its rest after dividing is the place in `tab.sets`
+    /// Goes up at each next set and down at each previous one. Its rest after dividing is the place in `tab.sets`.
+    private(set) var middleCover: Int
     private static let behind = StudySettings().cardsBehind
     @ObservationIgnored private let clock: any SessionClock
 
@@ -46,6 +47,11 @@ final class StudyModel {
 
     func next() { go { $0.next() } by: { _ in 1 } }
     func previous() { go { $0.previous() } by: { _ in -1 } }
+
+    /// What a swipe on a cover came to: 1, -1 or 0.
+    func go(by step: Int) {
+        if step > 0 { next() } else if step < 0 { previous() }
+    }
 
     /// A tile. It is one of the next sets in the order, so the covers move on by that many.
     func choose(_ id: UUID) {

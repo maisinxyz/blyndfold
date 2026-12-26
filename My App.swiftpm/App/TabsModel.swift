@@ -8,6 +8,8 @@ final class TabsModel {
     let session: SessionModel
     private(set) var tab = AppTab.first
     private(set) var today: LocalDay
+    /// The folder that shows on Sets. nil: Sets itself. Set it before `open(.sets)`.
+    var folder: UUID?
 
     init(session: SessionModel) {
         self.session = session

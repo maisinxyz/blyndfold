@@ -126,6 +126,16 @@ struct StudyModelTests {
         }
     }
 
+    @Test func aSwipeOnACoverThatWasTooShortChangesNothing() {
+        let model = open(isWide: true), first = model.middleCover
+        model.go(by: 0)
+        #expect(model.middleCover == first && model.current?.id == sets[0].id)
+        model.go(by: 1)
+        #expect(model.middleCover == first + 1 && app.store.appState.currentSet == model.current?.id)
+        model.go(by: -1)
+        #expect(model.current?.id == sets[0].id)
+    }
+
     @Test func aTileIsTheCurrentSetThen() throws {
         let model = open(isWide: true)
         let tile = try #require(model.tab.tiles.last), middle = model.covers[2].id
