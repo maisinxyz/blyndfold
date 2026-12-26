@@ -1,1 +1,2 @@
+06:01Z READY next-base ff27172..887ac29 notes to cards and tidying (open items 4 and 5). `StatsWords.count` is gone: use `5.counted("day")`. New: `String.trimmed`. Coming next: item 1 (card stack after an edit), then saving speed. Plans of modules 11 and 12 logic: work/tasks/48 and 50
 05:43Z DOING 47 part 1 on next-base: open item 1 (stack after an edit or Reset stats) first, then saving speed, notes to cards, the hunt
