@@ -18,7 +18,7 @@ struct ContentView: View {
 
 private struct SessionView: View {
     let model: SessionModel
-    @State private var tabs: TabsModel  // it stays while a session runs, so the same tab is open after it
+    @State private var tabs: TabsModel  // it stays while a session runs, the tabs themselves do not
     @Environment(\.scenePhase) private var scenePhase
 
     init(model: SessionModel) {
@@ -41,6 +41,7 @@ private struct SessionView: View {
                     .background(PlainLook.background)
             }
         }
+        .environment(\.lookVibration, model.store.settings.vibration)
         .onChange(of: scenePhase) {
             if scenePhase != .active { model.engine.pause(.leftApp) }
         }

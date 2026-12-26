@@ -8,7 +8,7 @@ struct SetsTabView: View {
         VStack(spacing: 0) {
             TopRow(facts: model.topRow)
             PlainPage(problems: model.problems) {
-                Text("Sets").font(.largeTitle.bold()).accessibilityAddTraits(.isHeader)
+                Text("Sets").look(.screenTitle).accessibilityAddTraits(.isHeader)
             }
         }
     }

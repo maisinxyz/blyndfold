@@ -1,8 +1,7 @@
 /// How far a finger must go to change tabs ([P]).
 struct TabSwipeSettings {
     var sideways = 1.5    // this many times more sideways than up or down, or the page scrolls
-    var distance = 60.0   // points
-    var flick = 400.0     // points in a second. This fast, a shorter swipe is enough
+    var distance = 50.0   // points, as for the covers on Study
 }
 
 /// The five tabs, in the order of the bar (D-49).
@@ -29,13 +28,10 @@ enum AppTab: CaseIterable, Identifiable {
         abs(x) > settings.sideways * abs(y)
     }
 
-    /// The tab after a swipe. To the left brings the next one, as if the pages lay next to each other. There is nothing past the ends.
-    /// `moved` is in points and `speed` in points a second, both to the right.
-    func afterSwipe(moved: Double, speed: Double, settings: TabSwipeSettings = TabSwipeSettings()) -> AppTab {
-        // A finger that turned back at the end changed its mind.
-        let turnedBack = moved * speed < 0 && abs(speed) >= settings.flick
-        let isFlick = moved * speed > 0 && abs(speed) >= settings.flick
-        guard !turnedBack, isFlick || abs(moved) >= settings.distance, let place = Self.allCases.firstIndex(of: self) else { return self }
+    /// The tab once a finger has moved this many points to the right. To the left brings the next one, as if the pages lay next
+    /// to each other. There is nothing past the ends.
+    func afterSwipe(moved: Double, settings: TabSwipeSettings = TabSwipeSettings()) -> AppTab {
+        guard abs(moved) >= settings.distance, let place = Self.allCases.firstIndex(of: self) else { return self }
         let next = place + (moved < 0 ? 1 : -1)
         return Self.allCases.indices.contains(next) ? Self.allCases[next] : self
     }
