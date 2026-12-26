@@ -3,7 +3,6 @@ import SwiftUI
 /// The numbers of the Break screen (ui-spec 4.15). The ones marked * are only in the drawing Break.
 private enum BreakLook {
     static let gap: CGFloat = 24                 // * between the parts, and above the title
-    static let widest: CGFloat = 520             // on an iPad (ui-spec 4.23)
     static let titleTrim: CGFloat = -4           // * the drawing has less space above and under the title than SwiftUI
     static let lengthGap: CGFloat = 7            // *
     static let lengthHeight: CGFloat = 50
@@ -16,7 +15,7 @@ private enum BreakLook {
     static let back = LookFont(19, .semibold, spacing: -0.02)  // *
 
     static let glowFade = 1.0                    // seconds
-    static let glowMiddle: CGFloat = 321         // * from the top of the screen: the middle of the ring, a little lower
+    static let glowMiddle: CGFloat = 274         // * from the status bar: the middle of the ring, a little lower
     static let glowReach: CGFloat = 558          // *
     static let glow = Gradient(stops: [
         .init(color: LookColors.breakGlow, location: 0),
@@ -53,13 +52,10 @@ struct BreakTabView: View {
                     }
                 }
                 .padding(BreakLook.gap)
-                .frame(maxWidth: BreakLook.widest)
-                .frame(maxWidth: .infinity)
             }
             .scrollBounceBehavior(.basedOnSize)
         }
         .background { glow }
-        .background { LookBackground() }
         .onChange(of: isOver) { _, isOver in
             // [P] The words change without a touch, so VoiceOver would say nothing.
             if isOver { AccessibilityNotification.Announcement(BreakTimer.notification(set: model.store.currentSetName)).post() }
@@ -69,11 +65,12 @@ struct BreakTabView: View {
     // MARK: The glow
 
     private var glow: some View {
-        GeometryReader { space in
-            RadialGradient(gradient: BreakLook.glow, center: UnitPoint(x: 0.5, y: BreakLook.glowMiddle / max(1, space.size.height)),
-                           startRadius: 0, endRadius: BreakLook.glowReach)
+        GeometryReader { page in
+            // Bigger than the page: it goes on under the status bar, and past the sides on an iPad. The tab bar covers the rest.
+            RadialGradient(gradient: BreakLook.glow, center: .center, startRadius: 0, endRadius: BreakLook.glowReach)
+                .frame(width: BreakLook.glowReach * 2, height: BreakLook.glowReach * 2)
+                .position(x: page.size.width / 2, y: BreakLook.glowMiddle)
         }
-        .ignoresSafeArea()
         .opacity(glows ? 1 : 0)
         .animation(reduceMotion ? nil : .easeInOut(duration: BreakLook.glowFade), value: glows)
         .allowsHitTesting(false)
