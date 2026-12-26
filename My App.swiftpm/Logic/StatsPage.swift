@@ -68,7 +68,7 @@ struct StatsPage {
         isEmpty = !sessions.contains(where: \.finished)
         minutesToday = studied.minutes(on: today)
         streak = studied.streak(today: today)
-        bestStreak = StatsWords.count(studied.bestStreak, "day")
+        bestStreak = studied.bestStreak.counted("day")
 
         let letters = StatsWords.names.veryShortWeekdaySymbols, first = calendar.firstWeekday - 1
         let last = (0..<settings.barDays).reversed().map { today.adding(-$0) }, longest = last.map(studied.seconds(on:)).max() ?? 0
@@ -79,7 +79,7 @@ struct StatsPage {
 
         let grid = studied.month(of: today, calendar: calendar)
         month = StatsWords.names.monthSymbols[(today.parts.month ?? 1) - 1]
-        daysStudied = StatsWords.count(grid.daysStudied, "day") + " studied"
+        daysStudied = grid.daysStudied.counted("day") + " studied"
         dayLetters = Array(letters[first...] + letters[..<first])
         emptyBefore = grid.emptyBefore
         days = grid.days.map { day, seconds in
@@ -99,7 +99,7 @@ struct StatsPage {
         let sets = stats.topSets(in: period, today: today).compactMap { row -> SetRow? in
             guard let set = lookup.set(row.set) else { return nil }  // a deleted set has no name any more
             let answered = Double(max(1, row.right + row.wrong))
-            return SetRow(id: set.id, name: set.name, cover: set.cover, questions: StatsWords.count(row.questions, "question"),
+            return SetRow(id: set.id, name: set.name, cover: set.cover, questions: row.questions.counted("question"),
                           minutes: "\(Int(row.seconds / 60)) min", right: "\(row.right) right", wrong: "\(row.wrong) wrong",
                           rightShare: Double(row.right) / answered, wrongShare: Double(row.wrong) / answered)
         }

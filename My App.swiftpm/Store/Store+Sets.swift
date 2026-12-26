@@ -19,7 +19,7 @@ extension Store {
         let halfFilled = draft.halfFilled
         guard halfFilled.isEmpty else { return .waits(halfFilled) }
 
-        let name = draft.name.trimmingCharacters(in: .whitespacesAndNewlines)
+        let name = draft.name.trimmed
         var all = sets, cards = draft.finishedCards, gone = Set<UUID>()
         let id: UUID
         if let index = all.firstIndex(where: { $0.id == draft.editing }) {

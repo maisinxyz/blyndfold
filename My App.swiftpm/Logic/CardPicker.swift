@@ -148,16 +148,20 @@ struct CardPicker: CardPicking {
         }
         // Without a new card ahead the round is over, and practice still waiting is dropped.
         if !queue[position...].contains(where: { !$0.isPractice }) { queue.removeSubrange(position...) }
-        // A deleted card, or a difficulty that changed since, can bring hard cards together. Only the cards behind the one where the
-        // user stopped can move: that one stays first, also as a third hard one [P]. If it is gone, all that wait can move.
         let top = place.queue.indices.contains(place.position) ? place.queue[place.position] : nil
-        let staysFirst = queue[position...].first.map { $0.card == top?.card && $0.isPractice == top?.isPractice } ?? false
-        let fixed = Array(queue[..<(staysFirst ? position + 1 : position)])
-        place.queue = fixed + spaced(Array(queue[fixed.count...]), after: fixed, difficulty: difficulty)
+        place.queue = spacedAgain(queue, from: position, top: top, difficulty: difficulty)
         place.position = position
         place.answers = place.answers.filter { cardOf[$0.card] != nil && answered.insert($0.card).inserted }
         place.activeSeconds = place.activeSeconds.asStudySeconds
         return place
+    }
+
+    /// A deleted card, or a difficulty that changed since, can bring hard cards together. Only the cards behind `top`, the one where
+    /// the user stopped, can move: that one stays first, also as a third hard one [P]. If it is gone, all that wait can move.
+    private func spacedAgain(_ queue: [QueuedCard], from position: Int, top: QueuedCard?, difficulty: [UUID: Double]) -> [QueuedCard] {
+        let staysFirst = queue[position...].first.map { $0.card == top?.card && $0.isPractice == top?.isPractice } ?? false
+        let fixed = Array(queue[..<(staysFirst ? position + 1 : position)])
+        return fixed + spaced(Array(queue[fixed.count...]), after: fixed, difficulty: difficulty)
     }
 
     /// Whether answers that were shown before can still be shown for this card. How many there are is left alone.

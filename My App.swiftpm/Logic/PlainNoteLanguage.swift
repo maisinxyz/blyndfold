@@ -66,7 +66,7 @@ struct PlainNoteLanguage: NoteLanguage {
             place = next
         }
         found.append(String(text[start...]))
-        return found.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty }
+        return found.map(\.trimmed).filter { !$0.isEmpty }
     }
 
     /// "5! = 120", "n! is"

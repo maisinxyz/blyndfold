@@ -132,7 +132,6 @@ enum NoteWords {
 }
 
 extension String {
-    var trimmed: String { trimmingCharacters(in: .whitespacesAndNewlines) }
     /// "$", "°", "+". Not "?" or "-": they stand for a meaning that is still to come.
     var isOneSign: Bool { count == 1 && !saysSomething && !"?？؟._…-–—*".contains(self) && !allSatisfy(\.isWhitespace) }
     /// "kg", "Tt", "n"

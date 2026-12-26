@@ -9,8 +9,6 @@ enum StatsWords {
         return names
     }()
 
-    static func count(_ number: Int, _ unit: String) -> String { "\(number) \(unit)\(number == 1 ? "" : "s")" }
-
     /// Whole minutes, rounded down. Under one is "0 min".
     static func minutes(_ seconds: Double) -> String { "\(Int(seconds.asStudySeconds / 60)) min" }
 

@@ -12,7 +12,7 @@ extension Store {
     /// Returns the id of the new folder. nil: the name is blank, so nothing was made.
     @discardableResult
     func makeFolder(named name: String, now: Date) -> UUID? {
-        let name = Self.trimmed(name)
+        let name = name.trimmed
         guard !name.isEmpty else { return nil }
         let folder = Folder(id: UUID(), name: name, made: now)
         folders.append(folder)
@@ -21,7 +21,7 @@ extension Store {
 
     /// A blank name keeps the old one.
     func renameFolder(_ id: UUID, to name: String) {
-        let name = Self.trimmed(name)
+        let name = name.trimmed
         guard !name.isEmpty, let index = folders.firstIndex(where: { $0.id == id }), folders[index].name != name else { return }
         folders[index].name = name
     }
@@ -55,6 +55,4 @@ extension Store {
             return set
         }
     }
-
-    private static func trimmed(_ name: String) -> String { name.trimmingCharacters(in: .whitespacesAndNewlines) }
 }
