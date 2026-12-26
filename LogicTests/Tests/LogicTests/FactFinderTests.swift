@@ -422,4 +422,16 @@ struct FactFinderTests {
         #expect(try open("TT: tall\n\ntt:\n\nTT:") == ["tt"])
         #expect(try open("Osmosis: movement of water\n\nosmosis:") == [])
     }
+
+    /// An ox is an Ox. But "Ab" and "ab" are two gametes, "Mg" and "mg" magnesium and milligram, "ID" and "id" two things (D-35).
+    @Test func anOpenShortWordIsKnownWithACapital() throws {
+        for notes in ["Ox: a castrated bull\n\nox:", "ox: a castrated bull\n\nOx:", "Ox: a castrated bull\n\nan ox:", "Go: a board game\n\ngo:",
+                      "Pi is the ratio of circumference to diameter.\n\npi:"] {
+            #expect(try open(notes) == [], "\(notes)")
+        }
+        #expect(try open("Ab: a gamete of the plant\n\nab:") == ["ab"])
+        #expect(try open("Mg: a light metal\n\nmg:") == ["mg"])
+        #expect(try open("ID: a card with your name\n\nid:") == ["id"])
+        #expect(try open("ox:\n\nOx:").count == 1)
+    }
 }
