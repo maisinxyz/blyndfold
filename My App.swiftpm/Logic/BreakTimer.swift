@@ -48,6 +48,10 @@ struct BreakTimer {
     var canBeLonger: Bool { phase == .ready && total < longest }
     mutating func shorter() { choose(minutes: total / 60 - settings.step) }
     mutating func longer() { choose(minutes: total / 60 + settings.step) }
+    /// The quick button that is chosen, if any.
+    func isChosen(minutes: Double) -> Bool { phase == .ready && total == minutes * 60 }
+    /// At 5 or 30 minutes, where minus or plus ends: a firmer tick.
+    var isAtAnEnd: Bool { total <= shortest || total >= longest }
     mutating func choose(minutes: Double) {
         guard phase == .ready, minutes.isFinite else { return }
         total = min(longest, max(shortest, minutes * 60))
@@ -120,6 +124,18 @@ struct BreakTimer {
         case .running(let ends): min(total, max(0, ends.timeIntervalSince(now)))
         case .paused(let left): left
         case .over, .finished: 0
+        }
+    }
+
+    /// Seconds until something changes on the screen: the next second on the clock, the end, or the moment to go to Study.
+    /// nil while nothing moves by itself.
+    func nextLook(now: Date, steady: TimeInterval) -> TimeInterval? {
+        switch phase {
+        case .running:
+            let left = left(at: now)
+            return left - max(0, left.rounded(.up) - 1)
+        case .over(let since): return max(0, settings.overFor - (steady - since))
+        case .ready, .paused, .finished: return nil
         }
     }
 
