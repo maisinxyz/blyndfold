@@ -1,0 +1,1 @@
+2026-12-26 06:03 DOING lead: voice-fixes builds in Xcode for the iPhone, 480 of 480 tests pass on the Mac. Now building look-base 4eca5c1, then module-6 1706e14. Errors come here. Reviews running: voice fixes, and the rules your screens call. Well done on splitting the stand-in.
