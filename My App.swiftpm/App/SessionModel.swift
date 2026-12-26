@@ -14,8 +14,10 @@ final class SessionModel {
     let engine: SessionEngine
     let source = ManualSource()
     let phonon: PhononModel  // shortcut: the voice test page reads it, make it private when that page goes
-    private let store: Store
-    private let keeper: SessionKeeper
+    let store: Store
+    let keeper: SessionKeeper
+    let sounds: any SoundPlaying
+    let haptics: Haptics
     @ObservationIgnored private var watching: Set<AnyCancellable> = []
 
     /// Fails when the starter sets cannot be read. Then nothing is made, so an empty list can never be saved.
@@ -23,12 +25,13 @@ final class SessionModel {
         let sets = try StarterSets.load(from: AppFiles.url("starter-sets", ext: "json"))
         store = Store(folder: .applicationSupportDirectory, starterSets: sets)
         keeper = SessionKeeper(store: store, date: { Date() }, calendar: { .current })
-        let haptics = Haptics()
+        sounds = SoundPlayer()
+        haptics = Haptics()
         haptics.isOn = store.settings.vibration
         phonon = PhononModel(voice: store.settings.phononVoice)
         phonon.load()  // goes on by itself, the start does not wait for it
         let voice = SessionVoice(apple: Speaker(), phonon: PhononVoice(maker: phonon, player: PiecePlayer()))
-        engine = SessionEngine(voice: voice, sounds: SoundPlayer(), vibration: haptics, clock: LiveClock(),
+        engine = SessionEngine(voice: voice, sounds: sounds, vibration: haptics, clock: LiveClock(),
                                picker: CardPicker(), keeper: keeper)
         // shortcut: read once, when the app opens. Module 9 builds Settings, then a change there must come here too.
         engine.mode = store.settings.answerWith ?? .manual
@@ -50,10 +53,14 @@ final class SessionModel {
         store.sets.map { ($0, request(for: $0.id)?.startWords ?? "Nothing to study yet") }
     }
 
-    func start(_ set: UUID) {
-        if let request = request(for: set) { engine.start(request) }
+    func start(_ request: RoundRequest) {
+        engine.start(request)
         // Also when the engine found nothing in it that can be asked.
         message = state.phase == .idle ? "There is nothing to study in this set yet." : nil
+    }
+
+    func start(_ set: UUID) {  // only the old StartView, it goes with it
+        if let request = request(for: set) { start(request) }
     }
 
     private func request(for set: UUID) -> RoundRequest? { keeper.continueRound(of: set) ?? keeper.newRound(of: set) }
