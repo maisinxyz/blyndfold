@@ -42,7 +42,7 @@ enum LookColors {
     static let dots = hex(0x54575F)
     static let dimmed = hex(0x050507).opacity(0.62)
 
-    private static func hex(_ value: UInt32) -> Color {
+    static func hex(_ value: UInt32) -> Color {
         Color(.sRGB, red: Double(value >> 16 & 0xFF) / 255, green: Double(value >> 8 & 0xFF) / 255, blue: Double(value & 0xFF) / 255)
     }
 }
