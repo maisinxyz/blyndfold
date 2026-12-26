@@ -29,7 +29,8 @@ final class SessionModel {
         phonon.load()  // goes on by itself, the start does not wait for it
         let voice = SessionVoice(apple: Speaker(), phonon: PhononVoice(maker: phonon, player: PiecePlayer()))
         engine = SessionEngine(voice: voice, sounds: SoundPlayer(), vibration: haptics, clock: LiveClock(),
-                               picker: CardPicker(), keeper: keeper)
+                               picker: CardPicker(), keeper: KeeperSwitch(real: keeper),
+                               speech: (SpeechListener(), SpeechMatcher(knowledge: AppleWords())))
         // shortcut: read once, when the app opens. Module 9 builds Settings, then a change there must come here too.
         engine.mode = store.settings.answerWith ?? .manual
         engine.strictness = store.settings.strictness
@@ -50,8 +51,20 @@ final class SessionModel {
         store.sets.map { ($0, request(for: $0.id)?.startWords ?? "Nothing to study yet") }
     }
 
-    func start(_ set: UUID) {
-        if let request = request(for: set) { engine.start(request) }
+    func start(_ set: UUID) { play(request(for: set)) }
+    /// shortcut: goes when real flashcards can be made, with KeeperSwitch.
+    func startTestFlashcards() { play(TestFlashcards.round()) }
+
+    private func play(_ request: RoundRequest?) {
+        if let request {
+            // Every card that can come is in here, also for the rounds after this one. So it is set once, before the first
+            // text, and changes nothing between the voice and the microphone.
+            if request.cards.contains(where: { $0.kind == .flashcard }) {
+                AudioSession.recordsToo = true
+                Task.detached { AppleWords.load() }
+            }
+            engine.start(request)
+        }
         // Also when the engine found nothing in it that can be asked.
         message = state.phase == .idle ? "There is nothing to study in this set yet." : nil
     }
@@ -72,6 +85,8 @@ final class SessionModel {
     private func show(_ new: SessionState) {
         if new.question != state.question { source.setUp(for: new.kind, question: new.question) }
         state = new
+        // The user left the round, or it never began. Not at Set finished: its sound still plays, and the next round can follow.
+        if new.phase == .idle, AudioSession.recordsToo { AudioSession.recordsToo = false }
         problems = store.problems.map(\.text)
     }
 

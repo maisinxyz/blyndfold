@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// One question: its answers as buttons, and the head to answer with.
+/// One question: its answers as buttons, and the head to answer with. A flashcard has no answers to pick and no head.
 struct QuestionView: View {
     let model: SessionModel
     @Environment(\.dynamicTypeSize) private var textSize
@@ -20,12 +20,14 @@ struct QuestionView: View {
                             withAnimation(reduceMotion ? nil : .default) { page.scrollTo(marked) }
                         }
                 }
-                HeadPanel(model: model, size: min(HeadSettings().size, screen.size.width, (screen.size.height * share).rounded()))
-                    .layoutPriority(1)  // or the words above the head shrink to make room for the scrolling part
+                if model.state.kind != .flashcard {
+                    HeadPanel(model: model, size: min(HeadSettings().size, screen.size.width, (screen.size.height * share).rounded()))
+                        .layoutPriority(1)  // or the words above the head shrink to make room for the scrolling part
+                        .onDisappear(perform: model.putHeadAway)  // also when a flashcard comes, or a finger on it would never lift
+                }
             }
             .frame(maxWidth: .infinity)
         }
-        .onDisappear(perform: model.putHeadAway)
     }
 
     private var marks: [AnswerMark?] { model.state.answers.indices.map(model.state.mark(ofAnswer:)) }
@@ -50,7 +52,6 @@ struct QuestionView: View {
 
     @ViewBuilder private var question: some View {
         let state = model.state
-        let marked = textSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading)) : AnyLayout(HStackLayout())
         Text(state.whereItIs)
             .id("top")
             .font(.subheadline)
@@ -58,6 +59,15 @@ struct QuestionView: View {
         ProgressView(value: Double(state.bar.filter { $0 != nil }.count), total: Double(max(state.total, 1)))
             .tint(.white)
             .accessibilityLabel("Answered")
+        if state.kind == .flashcard {
+            PlainFlashcardView(state: state, engine: model.engine)
+        } else {
+            answers(state)
+        }
+    }
+
+    @ViewBuilder private func answers(_ state: SessionState) -> some View {
+        let marked = textSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading)) : AnyLayout(HStackLayout())
         Text(state.card?.prompt ?? "")
             .font(.title3.bold())
             .accessibilityAddTraits(.isHeader)
