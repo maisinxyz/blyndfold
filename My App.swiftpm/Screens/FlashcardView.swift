@@ -100,7 +100,7 @@ struct FlashcardView: View {
 
     @ViewBuilder private func card(width: CGFloat) -> some View {
         if let card = state.card, let flashcard = state.flashcard {
-            FlashcardPaper(term: card.prompt, meaning: card.answer, showsTerm: flashcard.showsTerm, width: width, tap: model.engine.tappedCard)
+            FlashcardPaper(term: card.prompt, meaning: card.answer, showsTerm: flashcard.showsTerm, width: width, tap: model.engine.tapCard)
                 .id(state.question)
                 .transition(.identity)  // the old card goes at once, also halfway a turn
         }
