@@ -8,16 +8,38 @@ import os
 enum AudioSession {
     static let log = Logger(subsystem: "Blyndfold", category: "Output")
 
+    /// On for as long as a round with flashcards is played, so nothing changes between the voice and the microphone.
+    /// Set it before the round starts. On counts at once: a player that still runs from before does not call activate() again.
+    /// Off counts from the next activate(), so it never cuts off the last sound of the round.
+    static var recordsToo = false {
+        didSet {
+            guard recordsToo, !oldValue else { return }
+            do { try setCategory() } catch { log.error("Cannot record now: \(error.localizedDescription)") }  // activate() tries again
+        }
+    }
+
+    // T-02 decides this line. A2DP keeps the voice in the AirPods in full quality, so the phone's own microphone listens and not theirs.
+    // Without headphones the sound comes out of the speaker, not out of the part for the ear.
+    private static let whileRecording: AVAudioSession.CategoryOptions = [.allowBluetoothA2DP, .defaultToSpeaker]
+
     /// Call it before playing. False if iOS says no, such as during a call.
-    /// Playback plays with the silent switch on and pauses other apps. It is never switched off again, so they stay paused (D-90).
+    /// Both ways play with the silent switch on and pause other apps. It is never switched off again, so they stay paused (D-90).
     static func activate() -> Bool {
         do {
-            try AVAudioSession.sharedInstance().setCategory(.playback)
+            try setCategory()
             try AVAudioSession.sharedInstance().setActive(true)
             return true
         } catch {
             log.error("No audio now: \(error.localizedDescription)")
             return false
+        }
+    }
+
+    private static func setCategory() throws {
+        if recordsToo {
+            try AVAudioSession.sharedInstance().setCategory(.playAndRecord, options: whileRecording)
+        } else {
+            try AVAudioSession.sharedInstance().setCategory(.playback)
         }
     }
 
