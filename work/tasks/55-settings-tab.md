@@ -16,3 +16,4 @@ Module 9. ui-spec 3.7, 4.16, 4.17. engineering-spec 3.1, 3.11, 3.12. D-43, D-44,
 8. About: the text exactly as in `SettingsRow.page`.
 9. Under the last group a plain group "Tests" with Sounds and voice and Voice test, as today. It is taken out at the end.
 10. Pages slide 36 points in 0.3 s, fade with Reduce Motion. A swipe from the left edge goes back.
+11. **Make `TabsModel` once.** Today `SessionView.init` in `ContentView` makes it, and SwiftUI may run that init often: each time a second break timer would start and take the notification of the real one away. Make it in `MyApp` together with the `SessionModel` (smallest edit), and hand it down.
