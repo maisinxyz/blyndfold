@@ -8,7 +8,7 @@ extension AppState {
     }
 }
 
-extension Store {
+extension Store: BreakSaving {
     /// The break when the app opens. One that ended meanwhile is `finished`, and already gone from the file.
     func openBreak(now: Date, steady: TimeInterval) -> BreakTimer {
         let timer = BreakTimer(saved: appState.savedBreak, now: now, steady: steady)

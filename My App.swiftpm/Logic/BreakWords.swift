@@ -18,6 +18,23 @@ extension BreakTimer {
         }
     }
 
+    /// The clock for VoiceOver: "6 minutes 53 seconds left". Before the start "10 minutes", at the end only "Break is over".
+    func spokenClock(at now: Date) -> String {
+        switch phase {
+        case .ready: Self.spoken(total)
+        case .running: Self.spoken(left(at: now)) + " left"
+        case .paused: Self.spoken(left(at: now)) + " left, paused"
+        case .over, .finished: line
+        }
+    }
+
+    /// "12 minutes 30 seconds". A part that is 0 is left out.
+    private static func spoken(_ time: TimeInterval) -> String {
+        let seconds = Int(time.rounded(.up))
+        let parts = [(seconds / 60, "minute"), (seconds % 60, "second")].filter { $0.0 > 0 }
+        return parts.isEmpty ? "0 seconds" : parts.map { "\($0.0) \($0.1)" + ($0.0 == 1 ? "" : "s") }.joined(separator: " ")
+    }
+
     /// The button at the end. `set` is the name of the current set, nil without one.
     static func back(to set: String?) -> String {
         let name = (set ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
