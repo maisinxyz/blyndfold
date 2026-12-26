@@ -8,7 +8,7 @@ struct StudyTabView: View {
         VStack(spacing: 0) {
             TopRow(facts: model.topRow)
             PlainPage(problems: model.problems) {
-                Text("Study").font(.largeTitle.bold()).accessibilityAddTraits(.isHeader)
+                Text("Study").look(.screenTitle).accessibilityAddTraits(.isHeader)
                 if let message = model.message { Text(message) }
                 ForEach(SetList(sets: model.store.sets, folders: model.store.folders).sets) { set in
                     if let request = model.keeper.continueRound(of: set.id) ?? model.keeper.newRound(of: set.id) {

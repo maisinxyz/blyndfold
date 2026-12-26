@@ -30,9 +30,12 @@ final class TabsModel {
         open(.study)
     }
 
-    /// Every button that begins to study goes through here. `ContentView` then shows the session instead of the tabs. At its end
-    /// the tabs come back with this one open.
-    func start(_ request: RoundRequest) { session.start(request) }
+    /// Every button that begins to study goes through here. `ContentView` then shows the session instead of the tabs.
+    func start(_ request: RoundRequest) {
+        session.start(request)
+        // Exit, Back and Done all go to Study (ui-spec 4.9 to 4.11). A session that did not start leaves the user where they are.
+        if session.state.phase != .idle { tab = .study }
+    }
 
     /// After midnight, and when the user comes back to the app.
     func checkDay() {

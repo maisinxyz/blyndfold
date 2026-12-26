@@ -9,7 +9,7 @@ struct StatsTabView: View {
         VStack(spacing: 0) {
             TopRow(facts: model.topRow)
             PlainPage(problems: model.problems) {
-                Text("Stats").font(.largeTitle.bold()).accessibilityAddTraits(.isHeader)
+                Text("Stats").look(.screenTitle).accessibilityAddTraits(.isHeader)
                 PlainButton { showsNumbers = true } words: { Text("Numbers") }
             }
         }
