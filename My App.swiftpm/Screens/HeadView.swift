@@ -54,7 +54,7 @@ struct HeadView: View {
         .onChange(of: reduceMotion, initial: true) { rig.reduceMotion = reduceMotion }
         .accessibilityElement()
         .accessibilityLabel("Head")
-        .accessibilityHint("Drag to turn, nod or lean the head.")
+        .accessibilityHint("Double tap and hold, then drag to turn, nod or lean the head.")
         .accessibilityHidden(!loaded)  // no head on screen: VoiceOver must not announce one
     }
 }
