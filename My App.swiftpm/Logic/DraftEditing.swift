@@ -78,7 +78,7 @@ extension DraftCard {
     var state: CardState {
         // True or false always has a chosen button, so only its statement tells whether anything was typed.
         let typed = card.kind == .trueFalse ? [.prompt] : fields
-        if typed.allSatisfy({ Self.trimmed(self[$0]).isEmpty }) { return .empty }
+        if typed.allSatisfy({ self[$0].trimmed.isEmpty }) { return .empty }
         let unfilled = unfilledFields
         return unfilled.isEmpty ? .full : .halfFilled(unfilled)
     }
@@ -88,14 +88,14 @@ extension DraftCard {
 
     /// The card as it is saved: trimmed, without the texts that do not show.
     var finished: Card {
-        let wrong = fields.filter { $0 != .prompt && $0 != .answer }.map { Self.trimmed(self[$0]) }
-        return Card(id: card.id, kind: card.kind, prompt: Self.trimmed(card.prompt), answer: Self.trimmed(card.answer), wrong: wrong)
+        let wrong = fields.filter { $0 != .prompt && $0 != .answer }.map { self[$0].trimmed }
+        return Card(id: card.id, kind: card.kind, prompt: card.prompt.trimmed, answer: card.answer.trimmed, wrong: wrong)
     }
 
     private var unfilledFields: [DraftField] {
         var choices: Set<String> = []
         return fields.filter { field in
-            let text = Self.trimmed(self[field])
+            let text = self[field].trimmed
             if text.isEmpty { return true }
             if field == .prompt { return false }
             if card.kind == .trueFalse { return text != "true" && text != "false" }  // a damaged file
@@ -118,8 +118,6 @@ extension DraftCard {
             && (textAnswer ?? "") == (other.textAnswer ?? "") && originalWords == other.originalWords
             && (0..<max(card.wrong.count, other.card.wrong.count)).allSatisfy { self[.wrong($0)] == other[.wrong($0)] }
     }
-
-    fileprivate static func trimmed(_ text: String) -> String { text.trimmingCharacters(in: .whitespacesAndNewlines) }
 }
 
 // MARK: The whole draft
@@ -133,7 +131,7 @@ extension Draft {
         self.init(editing: set.id, name: set.name, cover: set.cover, cards: set.cards.map { DraftCard($0) }, notes: "")
     }
 
-    var hasName: Bool { !DraftCard.trimmed(name).isEmpty }
+    var hasName: Bool { !name.trimmed.isEmpty }
 
     /// The cards that make the save wait, in their order.
     var halfFilled: [HalfFilledCard] {
@@ -179,14 +177,14 @@ extension Draft {
     var notesToUse: String {
         guard let usedNotes, hasCards else { return notes }
         var used: [String: Int] = [:]  // how often a line may still be left out
-        for line in Self.lines(of: usedNotes) { used[DraftCard.trimmed(String(line)), default: 0] += 1 }
+        for line in Self.lines(of: usedNotes) { used[String(line).trimmed, default: 0] += 1 }
         let new = Self.lines(of: notes).filter { line in
-            let text = DraftCard.trimmed(String(line))
+            let text = String(line).trimmed
             guard !text.isEmpty, let left = used[text], left > 0 else { return true }  // blank lines stay: they part the paragraphs
             used[text] = left - 1
             return false
         }.joined(separator: "\n")
-        return DraftCard.trimmed(new).isEmpty ? "" : new
+        return new.trimmed.isEmpty ? "" : new
     }
 
     private var hasCards: Bool { cards.contains { $0.state != .empty } }

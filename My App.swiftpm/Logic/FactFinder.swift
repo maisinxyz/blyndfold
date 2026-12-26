@@ -175,12 +175,14 @@ struct FactFinder {
 
     // MARK: Repeats
 
-    /// One of each fact. A term that is explained elsewhere in the notes needs no help. "bb" is not explained by "Bb".
+    /// One of each fact. A term that is explained elsewhere in the notes needs no help. "bb" is not explained by "Bb", but "ox" is by "Ox".
     private func withoutRepeats(_ found: FoundFacts) -> FoundFacts {
         var found = found, seen = Set<String>()
         found.facts = found.facts.filter { seen.insert($0.key).inserted }
-        var known = Set(found.facts.map { ($0.link == .question ? $0.meaningSide : $0.termSide).key })
-        found.open = found.open.filter { known.insert(NoteWords.compared($0.known, keepsSymbols: true).joined(separator: " ")).inserted }
+        var known = Set(found.facts.map { NoteWords.withoutCapital(($0.link == .question ? $0.meaningSide : $0.termSide).key) })
+        found.open = found.open.filter {
+            known.insert(NoteWords.withoutCapital(NoteWords.compared($0.known, keepsSymbols: true).joined(separator: " "))).inserted
+        }
         return found
     }
 }

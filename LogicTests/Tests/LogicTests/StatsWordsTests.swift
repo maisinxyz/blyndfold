@@ -64,6 +64,6 @@ struct StatsWordsTests {
 
     @Test func minutesAreRoundedDown() {
         #expect([0, 59.9, 60, 119, -5, .nan].map(StatsWords.minutes) == ["0 min", "0 min", "1 min", "1 min", "0 min", "0 min"])
-        #expect(StatsWords.count(1, "day") == "1 day" && StatsWords.count(0, "day") == "0 days" && StatsWords.count(7, "day") == "7 days")
+        #expect(1.counted("day") == "1 day" && 0.counted("day") == "0 days" && 7.counted("day") == "7 days")
     }
 }

@@ -28,8 +28,18 @@ enum NoteWords {
     private static let amounts: Set = ["many", "much", "long", "old", "far", "often", "big", "large", "tall", "high", "deep", "fast", "heavy", "hot"]
     static let articles: Set = ["a", "an", "the"]
     /// Words of one or two letters that are no symbols when text stands behind them. Any other, such as "kg", is taken for one.
-    static let short: Set = ["a", "am", "an", "as", "at", "be", "by", "do", "go", "he", "i", "if", "in", "is", "it", "me", "my", "no", "of", "on",
-                             "or", "so", "to", "up", "us", "we"]
+    static let short: Set = ["a", "am", "an", "as", "at", "be", "by", "do", "go", "he", "i", "if", "im", "in", "is", "it", "me", "my", "no", "of", "on",
+                             "op", "or", "ox", "so", "to", "up", "us", "we"]
+
+    /// They get a capital in front of a name, "dr Smith". Elsewhere they can be symbols: "dr over dt", "ms per beat".
+    static let titles: Set = ["dr", "mr", "ms", "mt", "st"]
+    /// Terms that are the same with a capital. Of other short ones nobody can tell: "Mg" and "mg", "Ab" and "ab" are two things [P].
+    private static let sameWithCapital: Set = ["ax", "go", "ox", "pi"]
+    /// The key of a term, the same for "Ox" and "ox".
+    static func withoutCapital(_ key: String) -> String {
+        let small = key.lowercased()
+        return sameWithCapital.contains(small) && key.dropFirst() == small.dropFirst() ? small : key
+    }
 
     /// "Note: ...", "Homework: ...": words about the notes, not terms.
     static let asides = keys("note", "nb", "n.b", "don't forget", "don’t forget", "remember", "important", "tip", "reminder", "example", "for example", "homework", "source",
@@ -122,7 +132,6 @@ enum NoteWords {
 }
 
 extension String {
-    var trimmed: String { trimmingCharacters(in: .whitespacesAndNewlines) }
     /// "$", "°", "+". Not "?" or "-": they stand for a meaning that is still to come.
     var isOneSign: Bool { count == 1 && !saysSomething && !"?？؟._…-–—*".contains(self) && !allSatisfy(\.isWhitespace) }
     /// "kg", "Tt", "n"

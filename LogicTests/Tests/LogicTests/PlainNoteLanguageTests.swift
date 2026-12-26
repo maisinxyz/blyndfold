@@ -129,7 +129,7 @@ struct PlainNoteLanguageTests {
     }
 
     /// 10,000 words are about 1,000 facts. The limit is wide, because the machine that tests can be busy.
-    @Test func isFastEnoughForLongNotes() {
+    @Test func isFastEnoughForLongNotes() throws {
         let words = ["water", "membrane", "energy", "cell", "pressure", "river", "empire", "moving", "through", "carries"]
         var texts: [String] = []
         for n in 0..<1_000 {
@@ -137,10 +137,10 @@ struct PlainNoteLanguageTests {
             for place in 0..<8 { text += " " + words[(n * (place + 3) + place * place) % 10] + "\(n % 7)" }
             texts.append(text)
         }
-        let start = ContinuousClock.now
+        let start = ThreadTime.now()
         var sum = 0.0
         for n in 0..<50_000 { sum += language.distance(texts[n % 1_000], texts[(n * 7 + n / 1_000) % 1_000]) }
-        let time = ContinuousClock.now - start
+        let time = try #require(ThreadTime.now().since(start))
         print("50,000 distances:", time)
         #expect(sum > 0)
         #expect(time < .seconds(5))

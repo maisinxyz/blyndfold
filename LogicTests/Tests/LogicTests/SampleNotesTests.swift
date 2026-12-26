@@ -54,14 +54,10 @@ struct SampleNotesTests {
         #expect(texts(try await makeCards(SampleNote.colons.text, seed: 5)) == first)
     }
 
-    /// The best of three tries counts, because other tests run at the same time.
     @Test(arguments: [SampleNote.longList, .longParagraph]) func tenThousandWordsTakeUnderTwoSeconds(_ note: SampleNote) async throws {
         #expect(note.text.split(whereSeparator: \.isWhitespace).count >= 10_000)
-        var best = Duration.seconds(1000)
-        for seed in 1...3 as ClosedRange<UInt64> where best >= .seconds(2) {
-            let start = ContinuousClock.now
+        let best = try await ThreadTime.best(under: .seconds(2)) { seed in
             let made = try await makeCards(note.text, seed: seed)
-            best = min(best, ContinuousClock.now - start)
             #expect(!made.cards.isEmpty)
         }
         #expect(best < .seconds(2))

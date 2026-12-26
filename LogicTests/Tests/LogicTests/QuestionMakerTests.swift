@@ -293,6 +293,24 @@ struct QuestionMakerTests {
         #expect(text.withCapital == expected)
     }
 
+    /// "i" and "a" are words, but not in a formula of single letters. "a T cell" and "a C" have an article (D-35).
+    @Test(arguments: [("i x R", "i x R"), ("a x b", "a x b"), ("i r", "i r"), ("i R", "i R"), ("a x b matrix", "a x b matrix"), ("i x R = 5", "i x R = 5"),
+                      ("a x chromosome", "A x chromosome"), ("a T cell", "A T cell"), ("a C", "A C"), ("a B b plant", "A B b plant"),
+                      ("i am here", "I am here"), ("a 5 m rope", "A 5 m rope"), ("a cell", "A cell")])
+    func aFormulaOfSingleLettersKeepsThem(text: String, expected: String) async throws {
+        #expect(text.withCapital == expected)
+        #expect(try await cards("Some name here: \(text)").first?.answer == expected)
+    }
+
+    /// Short words that are no units. A title only in front of a name: "dr" and "st" are also symbols (D-35).
+    @Test(arguments: [("ox bow lake", "Ox bow lake"), ("op art", "Op art"), ("im Kern der Zelle", "Im Kern der Zelle"),
+                      ("dr Smith", "Dr Smith"), ("mt Everest", "Mt Everest"), ("st Paul's", "St Paul's"), ("mr Darcy", "Mr Darcy"),
+                      ("dr over dt", "dr over dt"), ("mt DNA", "mt DNA"), ("st (stone)", "st (stone)"), ("ms Rosa", "Ms Rosa"), ("ms per beat", "ms per beat"),
+                      ("kg Water", "kg Water"), ("ox", "ox")])
+    func shortWordsAndTitlesGetTheirCapital(text: String, expected: String) {
+        #expect(text.withCapital == expected)
+    }
+
     @Test func signsStayInEveryCard() async throws {
         let notes = "Absolute zero is - 273 °C\nCharge of an electron: -1\nFreezer at home: −18 °C\nOxide ion: 2-\nCharge of a proton: +1\nCl- is the chloride ion"
         let values = ["- 273 °C", "-1", "−18 °C", "2-", "+1", "Cl-"]
@@ -341,17 +359,13 @@ struct QuestionMakerTests {
         await #expect(throws: CancellationError.self) { try await task.value }
     }
 
-    /// The best of three tries counts, because other tests run at the same time.
     /// A list, one long paragraph of sentences, one line without any end mark, and questions with answers.
     @Test(arguments: [("Term#: meaning number # of the list here", "\n", 1250), ("The part# is meaning number # of the list.", " ", 1100),
                       ("loose words here", " ", 3300), ("the word is a thing: and - so on", " ", 1250), ("is", " ", 10_000), ("x:", " ", 10_000),
                       ("Romeo: he says line # to you all\nJuliet: she says line # to you all", "\n", 700), ("What is number # of the list? It is answer#.", "\n", 1000)])
     func tenThousandWordsAreFast(_ pattern: String, _ separator: String, _ times: Int) async throws {
         let notes = (1...times).map { pattern.replacingOccurrences(of: "#", with: "\($0)") }.joined(separator: separator)
-        var best = Duration.seconds(1000)
-        for _ in 1...3 where best >= .seconds(2) {
-            best = min(best, try await ContinuousClock().measure { _ = try await cards(notes) })
-        }
+        let best = try await ThreadTime.best(under: .seconds(2)) { _ in _ = try await cards(notes) }
         #expect(best < .seconds(2))
     }
 }

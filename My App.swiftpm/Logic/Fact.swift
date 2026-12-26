@@ -73,15 +73,28 @@ extension String {
         return first.uppercased() + dropFirst()
     }
 
-    /// "m/s", "x²", "f(x)", and a word of one or two letters: "kg", "bb x Bb", "cm, mm". Not a short English word with text behind it:
-    /// "a cell". But "in (inch)" is a symbol. A short foreign word stays small too: "la casa" [P].
+    /// "m/s", "x²", "f(x)", and a word of one or two letters: "kg", "bb x Bb", "cm, mm". Not a short word with text behind it:
+    /// "a cell", "dr Smith". But "in (inch)" is a symbol. Most short foreign words stay small too: "la casa" [P].
     private var startsWithSymbol: Bool {
-        let words = split(separator: " ", maxSplits: 2)
+        let words = split(separator: " ", maxSplits: 3)
         guard let word = words.first else { return false }
         if word.contains(where: { $0.isNumber || "/*^+=<>±°%·×÷_!".contains($0) }) || word.dropFirst().contains("(") { return true }
         let letters = String(word.prefix(while: \.isLetter))
         guard letters.isShortSymbol, !word.dropFirst(letters.count).saysSomething else { return false }  // "I'm" and "x-axis" are none
-        return words.count == 1 || !String(words[1]).saysSomething || words[1].hasPrefix("(") || !NoteWords.short.contains(letters)
+        guard words.count > 1, words[1].saysSomething, !words[1].hasPrefix("("), !Self.isFormula(words.prefix(3)) else { return true }
+        return !(NoteWords.short.contains(letters) || (NoteWords.titles.contains(letters) && Self.isName(words[1])))
+    }
+
+    /// Single letters, like "i x R" and "a x b". In "a T cell" and "a C" the "a" is an article.
+    private static func isFormula(_ words: ArraySlice<Substring>) -> Bool {
+        let letters = words.map { $0.filter(\.isLetter) }
+        return letters.count > 1 && letters.prefix(2).allSatisfy { $0.count == 1 } && letters.allSatisfy { $0.count <= 1 }
+            && !(letters[0] == "a" && letters[1].contains(where: \.isUppercase))
+    }
+
+    /// "Smith", "Paul's". Not "DNA".
+    private static func isName(_ word: Substring) -> Bool {
+        word.first?.isUppercase == true && word.dropFirst().first?.isLowercase == true
     }
 
     /// "The" becomes "the", for the middle of a sentence.

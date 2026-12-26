@@ -150,12 +150,12 @@ struct MadeCardCheckTests {
         #expect(MadeCardCheck(notes: "Water").passed(cards).map(\.card.kind) == [.flashcard])
     }
 
-    @Test func longNotesAreFast() {
+    @Test func longNotesAreFast() throws {
         let notes = (0..<10_000).map { "word\($0)" }.joined(separator: " ")
         let cards = (0..<500).map { made(.flashcard, "Term \($0)", "word\($0 * 19) word\($0 * 19 + 1)") }
-        let start = ContinuousClock.now
+        let start = ThreadTime.now()
         #expect(MadeCardCheck(notes: notes).passed(cards).count == 500)
-        let time = ContinuousClock.now - start
+        let time = try #require(ThreadTime.now().since(start))
         print("500 cards checked:", time)
         #expect(time < .seconds(5))
     }
